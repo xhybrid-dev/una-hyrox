@@ -731,8 +731,10 @@ in rectangles; a one- or two-word headline that speaks only when a rule fires; f
 wishes (27 November): **VO2max progression** (X Run's `vo2max.json`), **today's plan if X Training is
 installed** (its `training_today.json`), and **the ring of seven segments graded none, low, high**
 ("activity level" is not yet defined: the family's training load, the watch's all-day activity, or both;
-NOTES "Jon's wish list"). **Gate F0, the Clock Probe, is built and on Jon's side to test**: nothing else is
-built, and no face design is decided. It is independent of the other apps but reads their shared files.
+NOTES "Jon's wish list"). **Gate F0, the Clock Probe, ran on Jon's watch (27 to 29 November; NOTES "Gate F0:
+results")**: an LVGL face works, reads and lists the shared folder, writes its own, and is ticked at 10 a second
+even in the dark; wrist events fire on any arm movement; the wrist's battery cost is not seen but not excluded; the
+face can be stopped by the kernel (once, during a GPS run). **No face is built and no design is decided.** It is independent of the other apps but reads their shared files.
 - **Docs:** phases (F0-F4), findings, what is verified and what is not, the wish list: `x-clock/docs/NOTES.md`;
   Jon's step-by-step for the probe: `PROBE.md`. Read `NOTES.md` at the start of each phase, and work only on
   that phase.

@@ -114,7 +114,7 @@ do; the log marks it. Take a photo of the screen at a few different times of day
 
 ## Step 6: what to send back
 
-1. Connect the watch by USB. (This stops the probe cleanly; it starts again when you unplug and choose it.)
+1. Connect the watch by USB. (This stops the probe cleanly. The watch restarted it by itself after an activity and after a reboot, so it should come back after USB too; if the screen shows another face, choose Clock Probe again.)
 2. Copy the whole folder **`Apps/ClockProbe/Logs`** to the computer and send it to me. It holds:
    - `events.csv`: starts, scans, wrist raises, the face waking and sleeping, the watch's settings;
    - `scan_*.txt`: **the shared folder as the watch sees it, and the real contents of each family

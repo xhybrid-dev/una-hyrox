@@ -1,8 +1,8 @@
 # X Clock: notes
 
-A watch face for the UNA Watch that shows the HybridX family's data. **Phase F0 (the Clock Probe) is
-built and at its gate; its first look on Jon's watch is good (below), the logs are still to come**; no face has
-been designed or built yet. Read this at the start of each X Clock
+A watch face for the UNA Watch that shows the HybridX family's data. **Phase F0 (the Clock Probe) has run on
+Jon's watch for three days and its main questions are answered (below); the wrist's battery cost is not settled**;
+no face has been designed or built yet. Read this at the start of each X Clock
 phase, and work only on that phase.
 
 - Probe steps for Jon: `PROBE.md`.
@@ -13,7 +13,7 @@ phase, and work only on that phase.
 
 | Phase | Work | Status |
 |---|---|---|
-| F0 | The Clock Probe: what a Clockface-type app can do on the watch | Built; first look on the watch good (one photo). **Jon is wearing it; the logs are next.** |
+| F0 | The Clock Probe: what a Clockface-type app can do on the watch | **Done on Jon's watch (27 to 29 November): see "Gate F0: results".** Open: the wrist subscription's cost, and the colours. |
 | F1 | The pure core: the face's mood rules, the week view, host tests | After F0 |
 | F2 | The face: rim, time, simulator captures, a text-fit audit | After F1 |
 | F3 | On Jon's wrist: a week of wear, the wrist subscription's battery cost | After F2 |
@@ -179,9 +179,124 @@ Still to come from the logs: the wrist timing and how many raises, whether the G
 dark, the battery cost by mode, the real contents of every family file, the full listing, and the daily figures.
 The memory test (the big apps with the face resident) is Jon's, from PROBE.md step B.
 
-## Not verified (Jon's gate)
+## Gate F0: results from Jon's logs (27 to 29 November 2026)
 
-Everything that needs the watch:
+Three days of logs (1,412 events, 3,235 minute rows, 54 hourly rows, 308 scans), from Friday 09:25 to Sunday
+19:11, over a long outdoor run, a 97-minute workout, a flat battery and a recharge. `probe_report.py` makes the
+tables; the analysis below was checked by hand. **Confidence is marked: "seen" means the log shows it directly.**
+
+### The answers
+
+| Question | Answer |
+|---|---|
+| An LVGL face installs, is listed and draws | **Yes** (seen) |
+| A face can write its own folder | **Yes** (seen): about 350 KB over three days |
+| A face can read `../SharedData/HybridX` | **Yes** (seen): 11 of 12 known files, all accepted by the family's own readers. The twelfth is `act_race.json`: no Race session has been saved |
+| A face can list `../SharedData` and `../SharedData/HybridX` | **Yes** (seen), 4 and 25 entries |
+| The GUI is ticked while the screen is dark | **Yes** (seen): 10 frames a second, and **717 of 720 minutes between 00:00 and 06:00 ticked the whole minute**. A face runs its GUI loop all the time, backlight or not |
+| `WRIST_MOTION` reaches a face | **Yes** (seen), but it is **arm movement, not "raise to look"**: 236 events on Friday and 237 on Sunday, about 14 an hour awake and 9 an hour asleep (46 between 00:00 and 06:00). Median gap 58 s, 22% more than five minutes after the last: it comes in bursts |
+| `GESTURE_RECOGNITION` | **Does not connect** (seen) |
+| The daily sensors and `BATTERY_METRICS` connect for a face | **Yes** (seen) |
+| The wrist subscription's battery cost | **No cost seen, not excluded** (see "Battery") |
+| A resident face stops the big apps opening | **Not seen**: no app failed to open that the logs show (Jon to confirm). But the face itself was **stopped once** (see "Lifecycle") |
+
+### What the shared folder holds (the real contents are in the scan dumps)
+
+- `HybridX/` has **25 entries**, twice our twelve names: each family file's `.bak`, `training_vo2_0..2.json`,
+  `trail_vo2_0.json`, `weighin_units.txt`, and two **4,096-byte `._vo2max.json` / `._stride.json` files** (macOS
+  resource forks, made when files were copied to the watch from a Mac). `../SharedData` itself holds `stride.json`,
+  `._stride.json` and **`focus.json` (157 bytes), which is not ours**: Jon to say which app writes it.
+  A face that lists must skip `._*`, `.bak` and anything it does not know; reading by fixed name, as the family does,
+  is simpler and is what the face should do. The listing is for diagnostics.
+- **Ride's file has rows of seven numbers** (no load, the older format), which the reader takes as load 0.
+  Run's first two entries are only 12 and 15 seconds long.
+- **`training_today.json` is as documented**, `plan` 2 (half marathon, 12 weeks). Rows carry `kind`, `status`, `what`
+  and `pace`. **The kinds seen map to words** (X Training's `Kind`): 2 easy with strides, 3 long, 5 tempo, 6 cruise
+  intervals, 7 intervals, 9 hills, 13 5K time trial, 0 rest. **A long run has no pace** (`"85 min"`, `""`), and the
+  face should say the kind: "Long run, 85 min". Friday's row had `status` 2 (part done; the run recorded 81 of the planned 85 minutes).
+- `vo2max.json`: `vo2maxX10` 497, four runs, trend `[452,479,485,497]`; it became 49.7 (+1.2) after Friday's run.
+- `streak_now.json` carries Streak's weekly goal and its load window `lw` (14 daily loads), as documented.
+
+### Lifecycle (seen)
+
+- **The face's service was stopped (`COMMAND_APP_STOP`) at Fri 13:56:07, 19 seconds before X Training's outdoor
+  run began recording, and restarted by itself at 15:29:01**, after the run was saved (15:25) and the app closed. 94 minutes
+  of no log. The GUI's resume and suspend before and after were normal. **The same did not happen** during Saturday's
+  97-minute X Workout (07:31 to 09:09) or Sunday's two long app stretches: there the service kept running and the
+  GUI got no ticks (zero-tick minutes), as designed. So the kernel does not simply stop a face for every activity.
+  **Why it stopped is not known**; memory for an outdoor activity is the first suspect (the outdoor run is the only
+  one with GPS that we know of; Jon to say which apps ran in each stretch). For the face: it can be stopped and
+  restarted by the kernel at any time, so it must not depend on anything but the shared files and the clock.
+- It **restarted by itself** after that run and after the flat-battery reboot. After USB (Sunday 19:11 the log ends)
+  is not yet known: the next logs will say.
+- **A probe flaw:** `gui_resume` and `gui_suspend` are logged together, in that order, when the face comes back from
+  an app, because a GUI that is not ticked handles its flags only on its first tick. Their order and timing mean
+  nothing; the minute rows' tick counts are the reliable signal. Not worth fixing.
+- **A scan on every resume** (251 of 308) is harmless (a few milliseconds, files opened one at a time) but the face
+  should debounce: the signature changed only seven times in three days.
+
+### Battery (the most careful part; read the caveat)
+
+- **What the long run cost:** 54% to 31% in 94 minutes (about 28 mAh, 18 mA on average). With the day starting at
+  56% and several short stretches away from the face that evening (the zero-tick minutes), that is most of why the battery was at 6% by Saturday 07:00 and ran flat at
+  15:40. The face is not shown to be the cause.
+- **Quiet minutes** (face in front all minute, no steps, not charging): median discharge **0.63 mA** either way;
+  mean 1.15 mA with the wrist subscription on (1,415 minutes) and 1.11 mA off (939). **On minus off: +0.04 mA, 95%
+  interval -0.41 to +0.47 mA** (resampled by hour). Overnight means: 0.79 mA on (Sunday), 0.72 mA off (Saturday).
+  Whole watch, face ticking at 10 Hz all night, wrist events and a scan an hour: under 0.8 mA.
+- **The gauge's remaining-capacity counter disagrees**: it fell 0.30 mA-equivalent on the off night and 2.71 on the
+  on night. **It is not reliable**: before the flat it read about 123 mAh for a full battery; after the full charge it
+  read **215 mAh at "100%"** and fell about 3 mAh an hour for a day, while the percent stayed 100. The percent itself
+  is voltage-based: it climbed from 86% to 100% on Sunday between 11:00 and 13:00 with no charging. So the
+  difference in the counter is almost certainly the gauge recovering from a flat-to-full cycle, not the wrist.
+- **Verdict:** no cost seen; a cost under about 0.5 mA is not excluded (about as much as the night baseline).
+  A decisive test would alternate the subscription hour by hour within one night, so nothing else changes. It is
+  only worth building if the face wants wrist events at all, which the always-ticking GUI makes optional.
+- For X Energy's notes: the gauge's mAh is unreliable around a full charge, and its battery is not 132 mAh by this
+  evidence (123 mAh before the flat, then a re-learn).
+
+### The watch's own daily figures
+
+- Friday 18,182 steps, 128 active minutes, 19 floors; Saturday 4,816, 62, 6 (the flat battery lost two hours);
+  Sunday to 19:00 14,576, 104, 4.
+- **The three counters roll over differently.** At midnight steps go to 0, but active minutes and floors keep
+  yesterday's value until their first change (hour 0 of Saturday: 0 steps, 128 active minutes, 21 floors, then 0 and 0
+  an hour later). **The face must do its own midnight rollover**, not trust a figure of unknown age.
+- Steps survive a reboot.
+
+### The activity-level decision (needs Jon)
+
+Training load per day from the family's files, against the watch's own figures:
+
+| Day | Family sessions | Load | Steps | Active min |
+|---|---|---|---|---|
+| Mon 23 | 5 (4 workouts, a run) | 221 | not recorded | |
+| Tue 24 | a trail run, 35 min | 116 | | |
+| Wed 25 | a training run, 50 min | 180 | | |
+| Thu 26 | none | 0 | | |
+| Fri 27 | a training run, 81 min | 286 | 18,182 | 128 |
+| Sat 28 | a workout, 97 min (HR 91) | 58 | 4,816 | 62 |
+| Sun 29 | **not known**: two Sunday scans saw a change (09:00 and 10:38), but `scan_20261129.txt` was not sent | | 14,576 (to 19:00) | 104 |
+
+- Seventeen days in the files have a session. Sorted loads: 32, 43, 58, 74, 84, 85, 106, 116, 127, 137, 140,
+  180, 184, 184, 221, 286, 292. **Median 127, terciles 85 and 140.** The placeholder threshold of 100 would call 11 of
+  17 days "high"; about 140 to 150 calls 6 of 17 high, a better spread. Streak's fitness today is about 46, so a
+  **relative scale** (high is about three times fitness) would also move as you get fitter.
+- Saturday shows why the choice matters: a 97-minute low-intensity workout is a low training load (58) but 62 active
+  minutes. Decide: training load (what the family measures), all-day activity (what the watch measures), or both.
+
+### Still to ask Jon
+
+1. Which app was running in each no-tick stretch (Sat 07:33 to 09:09, Sun 08:45 to 10:38, Sun 17:45 to 19:11) and
+   in Friday's run: does an outdoor GPS app stop the face?
+2. Did any app fail to open or open slowly?
+3. On days the wrist was on: did the screen light by itself on a raise, and was the time already right?
+4. `scan_20261129.txt`, and whether the probe came back by itself after USB.
+5. Which app writes `focus.json` in `../SharedData`?
+
+## Not verified (before the logs came back; now mostly answered, see "Gate F0: results")
+
+Everything that needed the watch:
 - that the face appears in Settings, Watch Face and draws;
 - that a face may read `../SharedData/` and write its own folder, and what listing returns;
 - that a wrist raise reaches it, and whether the face is ticked while the screen is dark;

@@ -8,8 +8,10 @@ It reads events.csv, min_*.csv, days.csv, scan_*.txt and state.txt, and says for
 log shows, or that it cannot tell from this log (and what to do about it).
 """
 import csv
+import datetime
 import glob
 import os
+import random
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -25,6 +27,10 @@ def num(v):
         return int(v)
     except (TypeError, ValueError):
         return None
+
+
+def utc_day(u, tz_minutes):
+    return (datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=u + tz_minutes * 60)).strftime("%a %d")
 
 
 def kv(detail):
@@ -58,6 +64,14 @@ def main():
     days = rows(os.path.join(d, "days.csv")) if os.path.exists(os.path.join(d, "days.csv")) else []
     scans = sorted(glob.glob(os.path.join(d, "scan_*.txt")))
 
+    random.seed(1)
+    tz = 0
+    if mins:
+        r0 = mins[0]
+        lh, lm = int(r0["local"][:2]), int(r0["local"][3:5])
+        uh = (int(r0["utc"]) // 3600) % 24
+        um = (int(r0["utc"]) // 60) % 60
+        tz = ((lh * 60 + lm) - (uh * 60 + um) + 720) % 1440 - 720   # local minus UTC, minutes
     p("# Clock Probe report")
     p("")
     p(f"Logs: `{d}`: {len(events)} events, {len(mins)} minute rows, {len(days)} day rows, {len(scans)} scan dumps.")
@@ -107,51 +121,116 @@ def main():
     gs = [e for e in events if e["event"] == "gesture"]
     p(f"- {len(wr)} wrist event(s) logged, {len(gs)} gesture event(s).")
     if wr:
-        resume = [num(kv(e["detail"]).get("resume_ago_ms")) for e in wr]
-        report = [num(kv(e["detail"]).get("report_ago_ms")) for e in wr]
-        resume = [v for v in resume if v is not None]
-        report = [v for v in report if v is not None]
-        if resume:
-            near = sum(1 for v in resume if v < 2000)
-            p(f"- time since the GUI's last resume at each raise: median {statistics.median(resume)/1000:.1f} s; "
-              f"{near} of {len(resume)} within 2 s (the face woke with the raise).")
-        if report:
-            quiet = sum(1 for v in report if v > 6000)
-            p(f"- time since the GUI's last tick report: median {statistics.median(report)/1000:.1f} s; "
-              f"{quiet} of {len(report)} over 6 s (the GUI had not been ticking before the raise).")
+        us = [int(e["utc"]) for e in wr]
+        per_day = Counter(utc_day(u, tz) for u in us)
+        p("- per day: " + ", ".join(f"{k} {v}" for k, v in sorted(per_day.items())))
+        gaps = [b - a for a, b in zip(us, us[1:]) if b - a < 10800]
+        if gaps:
+            g = sorted(gaps)
+            p(f"- gap to the previous event: median {statistics.median(g):.0f} s, "
+              f"{100*sum(1 for x in g if x > 60)//len(g)}% over a minute, {100*sum(1 for x in g if x > 300)//len(g)}% over five. "
+              "They come in bursts, so anything driven by them needs a quiet period first.")
+        night = [u for u in us if 0 <= (u + tz * 60) % 86400 // 3600 < 6]
+        p(f"- {len(night)} of them between 00:00 and 06:00: it fires on arm movement in sleep, not only on a raise to look.")
     else:
         p("- none heard. If the mode was `on` that day and the wrist was raised, then a face does not get them: "
           "say so, and the face needs another way to wake.")
-    gr = [e for e in events if e["event"] in ("gui_resume", "gui_suspend")]
-    p(f"- GUI resumes: {sum(1 for e in gr if e['event']=='gui_resume')}, suspends: {sum(1 for e in gr if e['event']=='gui_suspend')}")
+    p("- the GUI's resume and suspend lines are logged together when the face comes back (it gets no ticks while "
+      "away, so its flags are handled on the first tick after): their order and timing are not reliable. The "
+      "minute rows' tick reports are.")
     if mins:
         full = sum(1 for r in mins if (num(r["gui_reports"]) or 0) >= 10)
         none = sum(1 for r in mins if (num(r["gui_reports"]) or 0) == 0)
-        p(f"- of {len(mins)} minutes: {full} had 10 or more tick reports (ticked the whole minute), "
-          f"{none} had none (not ticked at all). A face with the screen dark and no ticks shows as zeros here.")
+        p(f"- of {len(mins)} minutes: {full} had 10 or more tick reports (ticked the whole minute), {none} had none.")
+        nt = [r for r in mins if 0 <= (num(r["local"][:2]) or 0) < 6]
+        if nt:
+            p(f"- between 00:00 and 06:00: {sum(1 for r in nt if (num(r['gui_reports']) or 0) >= 10)} of {len(nt)} minutes "
+              "ticked the whole minute, so a dark screen does not stop the ticks.")
         fps = [num(r["gui_fps_x10"]) for r in mins if num(r["gui_fps_x10"])]
         if fps:
             p(f"- frame rate when ticked: median {statistics.median(fps)/10:.1f} a second (the watch's is 10).")
+        # stretches with no ticks: another app was in front, or the watch was charging
+        st_, i = [], 0
+        while i < len(mins):
+            if (num(mins[i]["gui_reports"]) or 0) == 0:
+                j = i
+                while j + 1 < len(mins) and (num(mins[j + 1]["gui_reports"]) or 0) == 0 and \
+                        int(mins[j + 1]["utc"]) - int(mins[j]["utc"]) <= 120:
+                    j += 1
+                if j - i + 1 >= 3:
+                    st_.append((mins[i], mins[j], j - i + 1))
+                i = j + 1
+            else:
+                i += 1
+        if st_:
+            p("- stretches of 3 or more minutes with no ticks (another app in front, or charging; match them to what you did):")
+            for a, z, k in st_:
+                p(f"  - {a['_day']} {a['local']} to {z['local']}, {k} min")
+    # gaps in the minute rows: the service was not running
+    if mins:
+        gp = [(mins[i], mins[i + 1]) for i in range(len(mins) - 1) if int(mins[i + 1]["utc"]) - int(mins[i]["utc"]) > 300]
+        if gp:
+            p("- gaps in the minute rows (the face's service was not running):")
+            for a, z in gp:
+                p(f"  - {a['_day']} {a['local']} to {z['_day']} {z['local']}, {(int(z['utc'])-int(a['utc']))//60} min")
     p("")
 
     # ---- 5: the cost of the wrist subscription ------------------------------------------------------
     p("## 5. What the wrist subscription costs")
-    by = defaultdict(list)
-    drain = defaultdict(list)
-    for r in mins:
-        a = num(r["avg_ma_x100"])
-        if a is not None and num(r["charging"]) != 1:
-            by[r["wrist_mode"]].append(a / 100.0)
-    for mode in ("on", "off"):
-        if by[mode]:
-            p(f"- wrist {mode}: {len(by[mode])} minutes, mean discharge current {-statistics.mean(by[mode]):.3f} mA "
-              f"(median {-statistics.median(by[mode]):.3f})")
-    if by["on"] and by["off"]:
-        diff = -statistics.mean(by["on"]) + statistics.mean(by["off"])
-        p(f"- difference, on minus off: {diff:+.3f} mA. Compare with the watch's whole-day average (about 0.55 mA, "
-          f"Energy NOTES); the days differ in use, so look at several.")
+    sel = []
+    for a, b in zip(mins, mins[1:]):
+        if int(b["utc"]) - int(a["utc"]) != 60 or num(b["charging"]) == 1:
+            continue
+        if (num(b["gui_reports"]) or 0) < 10:
+            continue                                   # an app was in front: not a quiet minute
+        if num(a["steps"]) is None or num(a["steps"]) != num(b["steps"]):
+            continue                                   # you were moving
+        c = num(b["ma_x100"])
+        if c is None:
+            continue
+        sel.append((b["wrist_mode"], b["_day"] + b["local"][:2], -c / 100.0))
+    if sel:
+        p("Quiet minutes only: the face in front all minute, no steps, not charging.")
+        flat = {}
+        for mode in ("on", "off"):
+            xs = [x for x in sel if x[0] == mode]
+            flat[mode] = xs
+            if xs:
+                v = [x[2] for x in xs]
+                p(f"- wrist {mode}: {len(xs)} minutes, instantaneous discharge mean {statistics.mean(v):.2f} mA, median {statistics.median(v):.2f}")
+        if flat["on"] and flat["off"]:
+            def blocks(xs):
+                d = defaultdict(list)
+                for _, k, v in xs:
+                    d[k].append(v)
+                return list(d.values())
+            bon, boff = blocks(flat["on"]), blocks(flat["off"])
+            mean_of = lambda bl: statistics.mean([v for b in bl for v in b])
+            diffs = sorted(mean_of([random.choice(bon) for _ in bon]) - mean_of([random.choice(boff) for _ in boff])
+                           for _ in range(3000)) if len(bon) > 2 and len(boff) > 2 else []
+            d0 = mean_of(bon) - mean_of(boff)
+            if diffs:
+                p(f"- on minus off: {d0:+.2f} mA, 95% interval {diffs[75]:+.2f} to {diffs[2925]:+.2f} mA "
+                  f"(resampled by hour, {len(bon)} hours on, {len(boff)} off). An interval holding 0 means no cost was seen.")
+            else:
+                p(f"- on minus off: {d0:+.2f} mA (too few hours for an interval).")
     else:
-        p("- needs minutes with the gauge reading in both modes: leave it a few days, or pin a mode with mode.txt.")
+        p("- no quiet minutes with the gauge reading: leave it a few days, or pin a mode with mode.txt.")
+    p("")
+    p("The gauge's remaining-capacity counter (`mah_x10`) is shown per night for comparison, but it is not reliable "
+      "as an absolute: after a flat-to-full charge it read 215 mAh at '100%' on a battery that read about 123 mAh "
+      "full the day before, and it then fell by 3 mAh an hour for a day. Do not read a mode's cost from it unless "
+      "both nights start under the same conditions.")
+    nights = defaultdict(list)
+    for r in mins:
+        h = num(r["local"][:2])
+        if h is not None and 1 <= h < 6 and num(r["charging"]) != 1 and num(r["mah_x10"]) is not None:
+            nights[(r["_day"], r["wrist_mode"])].append(r)
+    for (day, mode), rs in sorted(nights.items()):
+        if len(rs) >= 120:
+            mins_ = (int(rs[-1]["utc"]) - int(rs[0]["utc"])) / 60
+            drop = (num(rs[0]["mah_x10"]) - num(rs[-1]["mah_x10"])) / 10.0
+            p(f"- night of {day} (wrist {mode}), 01:00 to 06:00: counter fell {drop:.1f} mAh in {mins_:.0f} min = {drop/(mins_/60):.2f} mA")
     p("")
 
     # ---- 8: the history of activity ---------------------------------------------------------------
