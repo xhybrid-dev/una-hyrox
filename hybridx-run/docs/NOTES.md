@@ -1259,8 +1259,8 @@ the odometer restarted or carried on. **Unverified on a watch.**
 2. `JournalFile::finishReplay` reopens `run.bin` with `open(true, false)` and `seek(size())` to carry the
    journal on. The simulator's file system allows it; FatFs on the watch is unproven. If it fails the run
    continues but cannot be parked again (logged: "this run cannot be parked again").
-3. How long a replay takes on the watch (an hour is about 3,600 ticks and 10,000 records; the simulator
-   does 355 in about 10 ms). Slices are 300 records; tune if the GUI stalls.
+3. How long a replay takes on the watch (an hour is about 3,600 ticks and 29,000 records, 355 records for
+   every 44 s of the simulator's run; the simulator replayed 355 in about 12 ms). Slices are 300 records; tune if the GUI stalls.
 4. Journal writes during every plain run (512-byte blocks, a flush every 30 s, as the `.fit` does): watch the
    battery and any stutter.
 5. Battery fields in the replayed `.fit`: `ThrottledSample` uses the real clock, so which records carry a
