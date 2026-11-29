@@ -54,6 +54,8 @@ struct MinuteRow {
     uint16_t resumes      = 0;
     uint16_t suspends     = 0;
     uint32_t starts       = 0;
+    bool     lightOn      = false;      ///< F0b: today the probe asks for the backlight on a raise
+    uint32_t litToday     = 0;          ///< lights sent so far today
 };
 
 const char* minuteHeader();
@@ -84,6 +86,9 @@ void rowList(ViewRow& row, const ScanData& scan);
 /// @p state: -1 not tried yet, 0 failed, 1 worked.
 void rowLog(ViewRow& row, int8_t state);
 void rowWrist(ViewRow& row, bool modeOn, uint32_t today, bool any, uint32_t ageMs);
+/// The wrist row when the light is in play (F0b). With the light off today it is exactly rowWrist's. With it on:
+/// "Wrist 7 lit 3 12s ago" (green once a light was sent, amber if raises came and none was sent), counts shown to 99.
+void rowWristLight(ViewRow& row, bool wristOn, bool lightOn, uint32_t today, uint32_t lit, bool any, uint32_t ageMs);
 void rowFrames(ViewRow& row, bool haveRate, uint16_t fpsX10, uint16_t resumes);
 /// @p todayYmd is yyyymmdd, 0 when the clock is unset.
 void rowPlan(ViewRow& row, const ScanData& scan, uint32_t todayYmd);

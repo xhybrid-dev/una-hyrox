@@ -10,6 +10,13 @@
 # 75 s), then reads the probe's own Logs/ and prints what it found. The simulator has no wrist
 # sensor on a real wrist, so the raise is the SDK's key; no daily sensors, so steps read nothing.
 #
+# The light on a raise (Gate F0b): light.txt is written beside mode.txt, "on 3000 0 0" by default (the light on, 3 s,
+# no quiet hours, because the container's clock may be at night). LIGHT_TXT="off" tries a light-off day (a control
+# raise), LIGHT_TXT="on 3000 22 6" the quiet hours (SIM_TZ="UTC-6" moves only the simulator's local clock six hours
+# on, so a daytime run is inside them), LIGHT_TXT="" the default (auto: on for an odd day). The simulator
+# has no battery gauge with a current, so the ten-second current window cannot be sampled here (it logs burst_failed,
+# the fallback); the window itself is tested on the host, and its samples are for the watch.
+#
 # Needs Xvfb, xdotool and ImageMagick. Build first:
 #   cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests
 #   (cd x-clock/Tools/Probe/Software/Apps/LVGL-GUI/simulator && cmake -S . -B build -G Ninja && cmake --build build)
@@ -34,6 +41,9 @@ rm -rf "$WATCH"
 mkdir -p "$WATCH/a/b/c/d/e" "$WATCH/Output"
 "$MAKE" "$WATCH/SharedData" "$SCEN"
 echo "${MODE_TXT:-on}" > "$WATCH/Output/mode.txt"   # the wrist sensor on, so the key is heard
+LIGHT_DEFAULT="on 3000 0 0"
+LIGHT_NOW=${LIGHT_TXT-$LIGHT_DEFAULT}
+echo "$LIGHT_NOW" > "$WATCH/Output/light.txt"
 
 Xvfb $DISP -screen 0 800x800x24 >/dev/null 2>&1 & XPID=$!
 SIMPID=""
@@ -42,7 +52,7 @@ trap cleanup EXIT
 sleep 2
 
 : > "$LOG"
-( cd "$WATCH/a/b/c/d/e" && exec env DISPLAY=$DISP stdbuf -oL -eL "$BIN/ClockProbeSimulator" >> "$LOG" 2>&1 ) & SIMPID=$!
+( cd "$WATCH/a/b/c/d/e" && exec env DISPLAY=$DISP ${SIM_TZ:+TZ=$SIM_TZ} stdbuf -oL -eL "$BIN/ClockProbeSimulator" >> "$LOG" 2>&1 ) & SIMPID=$!
 sleep 7
 WID=$(DISPLAY=$DISP xdotool search --name 'Clock Probe' | tail -1)
 [ -n "$WID" ] || { echo "FATAL: no simulator window" >&2; tail -20 "$LOG" >&2; exit 1; }
@@ -71,6 +81,9 @@ echo
 echo "== events.csv"
 cat "$LOGS/events.csv" 2>/dev/null | cut -c1-170 | sed 's/^/  /' || true
 echo
+echo "== the backlight, as the simulator's mock kernel saw it"
+grep -i "backlight" "$LOG" 2>/dev/null | cut -c1-150 | sed 's/^/  /' || true
+echo
 for f in "$LOGS"/scan_*.txt; do
     [ -f "$f" ] || continue
     echo "== $(basename "$f")"
@@ -95,6 +108,25 @@ case "$SCEN" in
         check "the full dump has the family's text" "grep -q 'file act_run: exists' \"$LOGS\"/scan_*.txt"
         check "weighins.csv is listed but never read" "grep -q 'file weighins: exists.*size only' \"$LOGS\"/scan_*.txt && ! grep -q 'date,time,kg' \"$LOGS\"/scan_*.txt"
         check "three wrist raises were logged" "[ \$(grep -c ',wrist,' \"$LOGS/events.csv\") -ge 3 ]"
+        check "light.txt was read" "grep -q ',light_mode,' \"$LOGS/events.csv\""
+        if [ "$LIGHT_NOW" = "$LIGHT_DEFAULT" ]; then
+            check "the first raise asked for the light, 3000 ms" "grep -q ',light,sent send_ok=1 timeout_ms=3000' \"$LOGS/events.csv\""
+            check "the next two raises, a second apart, were debounced" "[ \$(grep -c ',light,skip=debounce' \"$LOGS/events.csv\") -eq 2 ]"
+            check "the mock kernel received a backlight request of 3000 ms from the service" "grep -q 'Backlight::on.*timeout = 3000' \"$LOG\""
+            check "the current window fell back cleanly (no gauge in the simulator)" "grep -q ',burst_failed,' \"$LOGS/events.csv\" && ! grep -q ',burst,' \"$LOGS/events.csv\""
+        elif [ "$LIGHT_NOW" = "off" ]; then
+            check "a light-off day sends nothing" "! grep -q ',light,sent' \"$LOGS/events.csv\" && ! grep -q 'Backlight::on.*timeout = 3000' \"$LOG\""
+            # "off" outranks "debounce" in the decision, so the later raises read skip=off; the control sample's own
+            # debounce keeps them from sampling again.
+            check "the first raise is a control sample, the next two are skipped as off" "grep -q ',light,control' \"$LOGS/events.csv\" && [ \$(grep -c ',light,skip=off' \"$LOGS/events.csv\") -eq 2 ]"
+        elif [ "$LIGHT_NOW" = "on 3000 22 6" ]; then
+            hr=$(env ${SIM_TZ:+TZ=$SIM_TZ} date +%H); hr=$((10#$hr))
+            if [ $hr -ge 22 ] || [ $hr -lt 6 ]; then
+                check "inside the quiet hours nothing is sent" "[ \$(grep -c ',light,skip=quiet' \"$LOGS/events.csv\") -ge 3 ] && ! grep -q ',light,sent' \"$LOGS/events.csv\""
+            else
+                check "outside the quiet hours the first raise is sent" "grep -q ',light,sent' \"$LOGS/events.csv\""
+            fi
+        fi
         ;;
     empty)
         check "no files found, no crash" "grep -q 'scan,start: 0 of 12 found; 0 bad; list no/no' \"$LOGS/events.csv\""

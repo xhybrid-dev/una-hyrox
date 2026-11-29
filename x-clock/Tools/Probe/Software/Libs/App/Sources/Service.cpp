@@ -51,6 +51,8 @@ constexpr uint32_t kStartupGraceMs   = 5000;          ///< a GUI that has not co
 constexpr uint32_t kScanGapMs        = 30000;         ///< a resume asks for a scan at most this often
 constexpr uint16_t kMaxWristLogged   = 400;           ///< raises written to events.csv a day; the count goes on
 constexpr uint16_t kMaxGestureLogged = 100;
+constexpr uint16_t kMaxLightLogged   = 400;           ///< light decisions written to events.csv a day (F0b)
+constexpr uint32_t kBurstPeriodMs    = 1000;          ///< the battery gauge's period inside a ten second window
 
 const char* kLogDir       = "Logs";
 const char* kStatePath    = "Logs/state.txt";
@@ -58,6 +60,7 @@ const char* kStateNew     = "Logs/state.new";
 const char* kEventsPath   = "Logs/events.csv";
 const char* kDaysPath     = "Logs/days.csv";
 const char* kModePath     = "mode.txt";
+const char* kLightPath    = "light.txt";
 
 /// A row of text into a fixed buffer, if it fits.
 bool put(char* buf, size_t cap, size_t& len, const char* text, size_t n)
@@ -125,10 +128,22 @@ void Service::run()
         if (c.utc / 60u != mMinuteKey) {
             onMinute(c);
         }
+        // A ten second current window (F0b) that has run its time: write it, and go back to a sample a minute.
+        if (mBurst.finished(mKernel.sys.getTimeMs())) {
+            finishBurst(true);
+        }
 
         // Wait for a message, or for the next minute: sized from this reading, so a late wake-up
         // cannot add up to drift.
         uint32_t wait = (60u - c.utc % 60u) * 1000u;
+        if (mBurst.active()) {
+            // ... or for the end of the current window, whichever is first (at least a millisecond).
+            const uint32_t left = mBurst.remainingMs(mKernel.sys.getTimeMs());
+            const uint32_t till = left == 0u ? 1u : left;
+            if (till < wait) {
+                wait = till;
+            }
+        }
         if (!mGuiStarted) {
             const uint32_t elapsed = static_cast<uint32_t>(mKernel.sys.getTimeMs() - startMs);
             if (elapsed >= kStartupGraceMs) {
@@ -224,8 +239,10 @@ Service::Clock Service::clockNow() const
         c.minute = static_cast<uint8_t>(tm.tm_min % 60);
         const CivilDate d = civilFromDays(c.day);
         const unsigned  y = d.year < 0 ? 0u : (d.year > 9999 ? 9999u : static_cast<unsigned>(d.year));
-        std::snprintf(c.text, sizeof(c.text), "%04u-%02u-%02uT%02u:%02u", y, static_cast<unsigned>(d.month),
-                      static_cast<unsigned>(d.day), static_cast<unsigned>(c.hour), static_cast<unsigned>(c.minute));
+        // Each field is cut to two digits so the text provably fits its 20 bytes (the values are in range anyway).
+        std::snprintf(c.text, sizeof(c.text), "%04u-%02u-%02uT%02u:%02u", y, static_cast<unsigned>(d.month) % 100u,
+                      static_cast<unsigned>(d.day) % 100u, static_cast<unsigned>(c.hour) % 100u,
+                      static_cast<unsigned>(c.minute) % 100u);
     } else {
         c.day    = static_cast<int32_t>(c.utc / 86400u);
         c.hour   = static_cast<uint8_t>((c.utc / 3600u) % 24u);
@@ -268,6 +285,7 @@ void Service::start()
     mMinuteKey = c.utc / 60u;
 
     readModeFile();
+    readLightFile();
     connectSensors();
     refreshSettings();
     doScan("start", 0);
@@ -276,6 +294,9 @@ void Service::start()
 
 void Service::stop()
 {
+    if (mBurst.active()) {
+        finishBurst(false);   // keep what the window saw; the gauge is disconnected below
+    }
     flush();
     saveState();
     applyWristMode(false);
@@ -305,9 +326,15 @@ void Service::connectSensors()
     tryConnect(mSteps, "STEP_COUNTER_DAILY");
     tryConnect(mActive, "ACTIVITY_TIME_DAILY");
     tryConnect(mFloors, "FLOOR_COUNTER_DAILY");
-    // The wrist sensors are the thing whose cost is being measured: on or off by today's mode.
+    // The wrist sensors are the thing whose cost is being measured: on or off by today's mode. The light
+    // (F0b) needs the event, so a light day always listens.
     const Clock c = clockNow();
-    applyWristMode(wristOn(mModeSetting, c.day));
+    applyWristMode(wantWrist(c.day));
+}
+
+bool Service::wantWrist(int32_t day) const
+{
+    return wristOn(mModeSetting, day) || lightOn(mLight.setting, day);
 }
 
 void Service::applyWristMode(bool on)
@@ -351,6 +378,119 @@ void Service::readModeFile()
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// The light on a raise (Gate F0b): LightPolicy.hpp says when, this does it and writes down what happened
+// ---------------------------------------------------------------------------------------------
+
+void Service::readLightFile()
+{
+    mLight = LightConfig{};
+    if (mKernel.fs.exist(kLightPath)) {
+        auto file = mKernel.fs.file(kLightPath);
+        if (file && file->open(false, false)) {
+            char text[48] = {};
+            size_t got = 0;
+            const bool ok = file->read(text, sizeof(text) - 1, got);
+            file->close();
+            if (ok) {
+                mLight = parseLightText(text, got);
+            }
+        }
+    }
+    char d[80];
+    std::snprintf(d, sizeof(d), "%s timeout_ms=%u quiet=%u-%u", lightSettingName(mLight.setting),
+                  static_cast<unsigned>(mLight.timeoutMs), static_cast<unsigned>(mLight.quietFrom),
+                  static_cast<unsigned>(mLight.quietTo));
+    event("light_mode", d);
+}
+
+bool Service::backlightOn(uint32_t timeoutMs)
+{
+    auto bl = SDK::make_msg<SDK::Message::RequestBacklightSet>(mKernel);
+    if (!bl) {
+        return false;
+    }
+    bl->brightness       = 100;
+    bl->autoOffTimeoutMs = timeoutMs;
+    return bl.send();
+}
+
+void Service::maybeLight(uint32_t nowMs)
+{
+    const Clock c = clockNow();
+    LightInput in;
+    in.lightToday     = lightOn(mLight.setting, c.day);
+    in.clockValid     = c.valid;
+    in.charging       = mCharging == 1;
+    in.hour           = c.hour;
+    in.guiReportAgeMs = mFrames.sinceReportMs(nowMs);   // the GUI reports every five seconds while it is on screen
+    in.sinceLastMs    = mLightLog.sinceLastMs(nowMs);
+
+    const LightDecision d = decideLight(mLight, in);
+    mLightLog.count(d);
+
+    char detail[96];
+    bool important = false;
+    if (d == LightDecision::Send) {
+        const bool sent = backlightOn(mLight.timeoutMs);
+        mLightLog.markLight(nowMs);
+        const bool sampling = startBurst(BurstKind::Sent, nowMs);
+        std::snprintf(detail, sizeof(detail), "sent send_ok=%d timeout_ms=%u burst=%d raises=%lu", sent ? 1 : 0,
+                      static_cast<unsigned>(mLight.timeoutMs), sampling ? 1 : 0,
+                      static_cast<unsigned long>(mRaises.today()));
+        important = true;
+    } else if (isControlRaise(mLight, in)) {
+        // A raise on a day the light is off, that would have been lit otherwise: sample the current anyway, to see
+        // whether the kernel lights the screen by itself.
+        mLightLog.countControl();
+        mLightLog.markLight(nowMs);
+        const bool sampling = startBurst(BurstKind::Control, nowMs);
+        std::snprintf(detail, sizeof(detail), "control burst=%d raises=%lu", sampling ? 1 : 0,
+                      static_cast<unsigned long>(mRaises.today()));
+        important = true;
+    } else {
+        std::snprintf(detail, sizeof(detail), "skip=%s raises=%lu", lightDecisionName(d),
+                      static_cast<unsigned long>(mRaises.today()));
+    }
+    if (mLightLogged < kMaxLightLogged) {
+        ++mLightLogged;
+        event("light", detail, important);
+    }
+}
+
+bool Service::startBurst(BurstKind kind, uint32_t nowMs)
+{
+    if (!mBurst.begin(nowMs, kind)) {
+        return false;   // one at a time, and a daily cap on each kind
+    }
+    // The gauge is read once a minute the rest of the time; for ten seconds, once a second. A connection's period
+    // cannot change while it is connected, so it is dropped and made again (its handle stays).
+    mBattMetrics.disconnect();
+    if (!mBattMetrics.connect(static_cast<float>(kBurstPeriodMs), 0)) {
+        event("burst_failed", "BATTERY_METRICS at 1 s");
+        mBurst.end();
+        if (!mBattMetrics.connect(static_cast<float>(kBattPeriodMs), 0)) {
+            event("connect_failed", "BATTERY_METRICS");
+        }
+        return false;
+    }
+    return true;
+}
+
+void Service::finishBurst(bool resume)
+{
+    char d[256];
+    mBurst.format(d, sizeof(d));
+    event("burst", d, true);
+    mBurst.end();
+    if (resume) {
+        mBattMetrics.disconnect();
+        if (!mBattMetrics.connect(static_cast<float>(kBattPeriodMs), 0)) {
+            event("connect_failed", "BATTERY_METRICS");
+        }
+    }
+}
+
 void Service::onSensor(uint16_t handle, SDK::Sensor::DataBatch& batch)
 {
     const uint16_t n = batch.size();
@@ -379,6 +519,20 @@ void Service::onSensor(uint16_t handle, SDK::Sensor::DataBatch& batch)
             mAvgMa = scaledOrUnknown(p.getAverageCurrent(), 100, -10000000, 10000000);
             mMah   = scaledOrUnknown(p.getCapacity(), 10, 0, 1000000);
         }
+        if (mBurst.active()) {
+            // Inside a ten second window every reading counts, not only the batch's last (F0b).
+            const uint32_t nowMs = mKernel.sys.getTimeMs();
+            for (uint16_t i = 0; i < n; ++i) {
+                SDK::SensorDataParser::BatteryMetrics s(batch[i]);
+                if (!s.isDataValid()) {
+                    continue;
+                }
+                const int32_t ma = scaledOrUnknown(s.getCurrent(), 100, -10000000, 10000000);
+                if (ma != kUnknown) {
+                    mBurst.add(nowMs, ma);
+                }
+            }
+        }
     } else if (mWrist.matchesDriver(handle)) {
         for (uint16_t i = 0; i < n; ++i) {
             SDK::SensorDataParser::WristMotion p(batch[i]);
@@ -403,6 +557,7 @@ void Service::onSensor(uint16_t handle, SDK::Sensor::DataBatch& batch)
                               static_cast<unsigned long>(mRaises.today()), resume, report);
                 event("wrist", d, true);
             }
+            maybeLight(nowMs);
             sendView(false);
         }
     } else if (mGesture.matchesDriver(handle)) {
@@ -468,10 +623,15 @@ void Service::onNewDay(const Clock& c)
     mGestureToday  = 0;
     mWristLogged   = 0;
     mGestureLogged = 0;
+    mLightLogged   = 0;
+    mLightLog.newDay();
+    mBurst.newDay();
     readModeFile();
-    applyWristMode(wristOn(mModeSetting, c.day));
-    char d[48];
-    std::snprintf(d, sizeof(d), "%s wrist=%s", modeName(mModeSetting), mWristOn ? "on" : "off");
+    readLightFile();
+    applyWristMode(wantWrist(c.day));
+    char d[64];
+    std::snprintf(d, sizeof(d), "%s wrist=%s light=%s", modeName(mModeSetting), mWristOn ? "on" : "off",
+                  lightOn(mLight.setting, c.day) ? "on" : "off");
     event("day", d);
     mWeek = makeWeek(mScan, c.day);
 }
@@ -512,6 +672,8 @@ void Service::closeRow(const Clock& c)
     r.resumes      = mFrames.resumes();
     r.suspends     = mFrames.suspends();
     r.starts       = mState.starts;
+    r.lightOn      = lightOn(mLight.setting, c.day);
+    r.litToday     = mLightLog.sent();
     mFrames.startMinute();
 
     char line[192];
@@ -717,7 +879,7 @@ void Service::flush()
 
 void Service::event(const char* what, const char* detail, bool flushNow)
 {
-    char line[200];
+    char line[320];   // a "burst" event is the longest: about 230 bytes with its prefix
     const size_t n = formatEventLine(line, sizeof(line), static_cast<uint32_t>(std::time(nullptr)),
                                      mKernel.sys.getTimeMs() / 1000u, what, detail);
     if (n == 0) {
@@ -823,7 +985,8 @@ void Service::buildView(ViewData& v) const
     rowFiles(v.rows[0], mScan);
     rowList(v.rows[1], mScan);
     rowLog(v.rows[2], mWriteOk);
-    rowWrist(v.rows[3], mWristOn, mRaises.today(), mRaises.any(), mRaises.lastAgeMs(now));
+    rowWristLight(v.rows[3], mWristOn, lightOn(mLight.setting, c.day), mRaises.today(), mLightLog.sent(),
+                  mRaises.any(), mRaises.lastAgeMs(now));
     rowFrames(v.rows[4], mFrames.haveRate(), mFrames.fpsX10(), mFrames.resumes());
     rowPlan(v.rows[5], mScan, c.valid ? yyyymmdd(c.day) : 0u);
     rowVo2(v.rows[6], mScan);

@@ -12,6 +12,9 @@
  *   - the shared folder: listed, and every known file asked after and parsed,
  *     at start, on each GUI resume (30 s apart at most), and every hour;
  *   - wrist raises (and gestures), when today's mode has the sensors on;
+ *   - the backlight on a wrist raise (Gate F0b): a RequestBacklightSet, debounced, never at night and never while
+ *     another app is in front, and the battery current for ten seconds after it (ClockProbe::LightPolicy,
+ *     CurrentBurst; light.txt in the probe's folder sets the mode, timeout and quiet hours);
  *   - the GUI's own ticking, from its reports;
  *   - the battery gauge every minute, tagged with the wrist mode;
  *   - the watch's day figures, once an hour: the history the ring needs.
@@ -27,7 +30,10 @@
 #include <cstdint>
 
 #include "Commands.hpp"
+#include "CurrentBurst.hpp"
 #include "FrameWatch.hpp"
+#include "LightLog.hpp"
+#include "LightPolicy.hpp"
 #include "ProbeState.hpp"
 #include "ProbeText.hpp"
 #include "Scan.hpp"
@@ -73,8 +79,20 @@ private:
     // --- sensors ---
     void connectSensors();
     void applyWristMode(bool on);
+    /// The wrist subscription is wanted today: by the wrist's own alternation, or because the light needs it.
+    bool wantWrist(int32_t day) const;
     void onSensor(uint16_t handle, SDK::Sensor::DataBatch& batch);
     void readModeFile();
+
+    // --- the light on a raise (Gate F0b) ---
+    void readLightFile();
+    void maybeLight(uint32_t nowMs);
+    /// RequestBacklightSet at full brightness for @p timeoutMs; false if the message could not be made or sent.
+    bool backlightOn(uint32_t timeoutMs);
+    /// Open the ten-second window and sample the battery current once a second inside it.
+    bool startBurst(ClockProbe::BurstKind kind, uint32_t nowMs);
+    /// Write the window's event; with @p resume, put the battery subscription back to once a minute.
+    void finishBurst(bool resume);
 
     // --- the scan ---
     void doScan(const char* why, uint32_t minGapMs);
@@ -132,6 +150,12 @@ private:
     ClockProbe::FrameWatch  mFrames;
     uint32_t                mLastResumeMs = 0;
     bool                    mHaveResume   = false;
+
+    // The light on a raise, and the current after it.
+    ClockProbe::LightConfig mLight;
+    ClockProbe::LightLog    mLightLog;
+    ClockProbe::CurrentBurst mBurst;
+    uint16_t                mLightLogged  = 0;    ///< light lines written to events.csv today (capped)
 
     // State.
     ClockProbe::ProbeState  mState;

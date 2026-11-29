@@ -52,9 +52,11 @@ TEST(LogText, AMinuteRowHasOneFieldPerHeaderColumn)
     r.resumes = 2;
     r.suspends = 1;
     r.starts = 4;
+    r.lightOn = true;
+    r.litToday = 2;
     char buf[256];
     const size_t n = formatMinuteRow(buf, sizeof(buf), r);
-    EXPECT_EQ(std::string(buf, n), "1795000060,09:05,on,6653,3950,-1,-2,88,0,1812,11,4,3,1,12,100,5000,2,1,4\n");
+    EXPECT_EQ(std::string(buf, n), "1795000060,09:05,on,6653,3950,-1,-2,88,0,1812,11,4,3,1,12,100,5000,2,1,4,on,2\n");
     auto commas = [](const std::string& s) { return std::count(s.begin(), s.end(), ','); };
     EXPECT_EQ(commas(std::string(buf, n)), commas(minuteHeader()));
 }
@@ -245,6 +247,35 @@ TEST(ScreenText, WristRow)
     EXPECT_EQ(r.light, static_cast<uint8_t>(Light::Green));
     rowWrist(r, true, 123456, true, 5 * 86400 * 1000u);
     EXPECT_STREQ(r.text, "Wrist 999, 5d ago");
+    expectFits(r);
+}
+
+TEST(ScreenText, WristRowWithTheLightOffIsTheOldRow)
+{
+    ViewRow a, b;
+    rowWrist(a, true, 12, true, 4000);
+    rowWristLight(b, true, false, 12, 0, true, 4000);
+    EXPECT_STREQ(a.text, b.text);
+    EXPECT_EQ(a.light, b.light);
+    rowWrist(a, false, 0, false, 0);
+    rowWristLight(b, false, true, 0, 0, false, 0);   // no wrist, so no light either
+    EXPECT_STREQ(b.text, "Wrist off today");
+}
+
+TEST(ScreenText, WristRowWithTheLightOn)
+{
+    ViewRow r;
+    rowWristLight(r, true, true, 0, 0, false, 0xFFFFFFFFu);
+    EXPECT_STREQ(r.text, "Wrist 0, light on");
+    EXPECT_EQ(r.light, static_cast<uint8_t>(Light::Grey));
+    rowWristLight(r, true, true, 7, 3, true, 12 * 1000u);
+    EXPECT_STREQ(r.text, "Wrist 7 lit 3 12s ago");
+    EXPECT_EQ(r.light, static_cast<uint8_t>(Light::Green));
+    rowWristLight(r, true, true, 7, 0, true, 12 * 1000u);   // raises came, no light went: every one was skipped
+    EXPECT_STREQ(r.text, "Wrist 7 lit 0 12s ago");
+    EXPECT_EQ(r.light, static_cast<uint8_t>(Light::Amber));
+    rowWristLight(r, true, true, 123456, 4000, true, 59u * 60u * 1000u);
+    EXPECT_STREQ(r.text, "Wrist 99 lit 99 59m ago");   // shown to 99; the log has the true counts
     expectFits(r);
 }
 

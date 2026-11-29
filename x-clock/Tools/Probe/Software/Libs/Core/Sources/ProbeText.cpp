@@ -84,7 +84,8 @@ constexpr size_t kPlanChars = 20;
 const char* minuteHeader()
 {
     return "utc,local,wrist_mode,batt_pct_x100,mv,ma_x100,avg_ma_x100,mah_x10,charging,steps,active_min,floors,"
-           "wrist_today,gesture_today,gui_reports,gui_fps_x10,gui_max_gap_ms,resumes,suspends,starts\n";
+           "wrist_today,gesture_today,gui_reports,gui_fps_x10,gui_max_gap_ms,resumes,suspends,starts,"
+           "light_mode,lit_today\n";
 }
 
 size_t formatMinuteRow(char* out, size_t cap, const MinuteRow& r)
@@ -135,6 +136,10 @@ size_t formatMinuteRow(char* out, size_t cap, const MinuteRow& r)
     o.u(r.suspends);
     o.ch(',');
     o.u(r.starts);
+    o.ch(',');
+    o.str(r.lightOn ? "on" : "off");
+    o.ch(',');
+    o.u(r.litToday);
     o.ch('\n');
     return o.len();
 }
@@ -365,6 +370,25 @@ void rowWrist(ViewRow& row, bool modeOn, uint32_t today, bool any, uint32_t ageM
     formatAge(age, sizeof(age), ageMs);
     std::snprintf(t, sizeof(t), "Wrist %lu, %s ago", static_cast<unsigned long>(today > 999 ? 999 : today), age);
     setRow(row, Light::Green, t);
+}
+
+void rowWristLight(ViewRow& row, bool wristOn, bool lightOn, uint32_t today, uint32_t lit, bool any, uint32_t ageMs)
+{
+    if (!wristOn || !lightOn) {
+        rowWrist(row, wristOn, today, any, ageMs);
+        return;
+    }
+    const unsigned long t = static_cast<unsigned long>(today > 99 ? 99 : today);
+    const unsigned long l = static_cast<unsigned long>(lit > 99 ? 99 : lit);
+    char text[kRowChars + 12];
+    if (!any || ageMs == 0xFFFFFFFFu) {
+        setRow(row, Light::Grey, "Wrist 0, light on");
+        return;
+    }
+    char age[8];
+    formatAge(age, sizeof(age), ageMs);
+    std::snprintf(text, sizeof(text), "Wrist %lu lit %lu %s ago", t, l, age);
+    setRow(row, lit > 0 ? Light::Green : Light::Amber, text);
 }
 
 void rowFrames(ViewRow& row, bool haveRate, uint16_t fpsX10, uint16_t resumes)

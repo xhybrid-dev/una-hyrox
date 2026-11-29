@@ -12,6 +12,7 @@ import datetime
 import glob
 import os
 import random
+import re
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -40,6 +41,60 @@ def kv(detail):
             k, v = part.split("=", 1)
             out[k] = v
     return out
+
+
+def quiet_minutes(mins):
+    """The minutes a battery comparison can use: the face in front all minute (10 or more GUI reports), no
+    steps, not charging, a current reading, and a full minute since the row before. [(row, discharge mA)]."""
+    out = []
+    for a, b in zip(mins, mins[1:]):
+        if int(b["utc"]) - int(a["utc"]) != 60 or num(b["charging"]) == 1:
+            continue
+        if (num(b["gui_reports"]) or 0) < 10:
+            continue                                   # an app was in front: not a quiet minute
+        if num(a["steps"]) is None or num(a["steps"]) != num(b["steps"]):
+            continue                                   # you were moving
+        c = num(b["ma_x100"])
+        if c is None:
+            continue
+        out.append((b, -c / 100.0))
+    return out
+
+
+def bootstrap_diff(on, off):
+    """on and off are [(hour key, mA)]. Mean on minus mean off, and its 95% interval resampled by hour.
+    Returns (diff, low, high, hours on, hours off); low and high are None with too few hours."""
+    def blocks(xs):
+        d = defaultdict(list)
+        for k, v in xs:
+            d[k].append(v)
+        return list(d.values())
+    bon, boff = blocks(on), blocks(off)
+    mean_of = lambda bl: statistics.mean([v for b in bl for v in b])
+    d0 = mean_of(bon) - mean_of(boff)
+    if len(bon) > 2 and len(boff) > 2:
+        diffs = sorted(mean_of([random.choice(bon) for _ in bon]) - mean_of([random.choice(boff) for _ in boff])
+                       for _ in range(3000))
+        return d0, diffs[75], diffs[2925], len(bon), len(boff)
+    return d0, None, None, len(bon), len(boff)
+
+
+BURST = re.compile(r"kind=(\w+) n=(\d+) dropped=(\d+) peak=(-?\d+) s=(.*)")
+LIT_X100 = 500   # a reading beyond 5 mA of discharge counts as lit (a quiet face draws 0.6 mA, a backlight 20 to 50)
+
+
+def parse_burst(detail):
+    """{"kind", "dropped", "samples": [(ms after the request, discharge mA)]} from a burst event, or None."""
+    m = BURST.match(detail)
+    if not m:
+        return None
+    samples = []
+    for tok in m.group(5).split(";"):
+        if "/" in tok:
+            t, c = tok.split("/", 1)
+            if num(t) is not None and num(c) is not None:
+                samples.append((num(t), -num(c) / 100.0))
+    return {"kind": m.group(1), "dropped": int(m.group(3)), "samples": samples}
 
 
 def main():
@@ -177,18 +232,8 @@ def main():
 
     # ---- 5: the cost of the wrist subscription ------------------------------------------------------
     p("## 5. What the wrist subscription costs")
-    sel = []
-    for a, b in zip(mins, mins[1:]):
-        if int(b["utc"]) - int(a["utc"]) != 60 or num(b["charging"]) == 1:
-            continue
-        if (num(b["gui_reports"]) or 0) < 10:
-            continue                                   # an app was in front: not a quiet minute
-        if num(a["steps"]) is None or num(a["steps"]) != num(b["steps"]):
-            continue                                   # you were moving
-        c = num(b["ma_x100"])
-        if c is None:
-            continue
-        sel.append((b["wrist_mode"], b["_day"] + b["local"][:2], -c / 100.0))
+    quiet = quiet_minutes(mins)
+    sel = [(b["wrist_mode"], b["_day"] + b["local"][:2], cur) for b, cur in quiet]
     if sel:
         p("Quiet minutes only: the face in front all minute, no steps, not charging.")
         flat = {}
@@ -199,19 +244,11 @@ def main():
                 v = [x[2] for x in xs]
                 p(f"- wrist {mode}: {len(xs)} minutes, instantaneous discharge mean {statistics.mean(v):.2f} mA, median {statistics.median(v):.2f}")
         if flat["on"] and flat["off"]:
-            def blocks(xs):
-                d = defaultdict(list)
-                for _, k, v in xs:
-                    d[k].append(v)
-                return list(d.values())
-            bon, boff = blocks(flat["on"]), blocks(flat["off"])
-            mean_of = lambda bl: statistics.mean([v for b in bl for v in b])
-            diffs = sorted(mean_of([random.choice(bon) for _ in bon]) - mean_of([random.choice(boff) for _ in boff])
-                           for _ in range(3000)) if len(bon) > 2 and len(boff) > 2 else []
-            d0 = mean_of(bon) - mean_of(boff)
-            if diffs:
-                p(f"- on minus off: {d0:+.2f} mA, 95% interval {diffs[75]:+.2f} to {diffs[2925]:+.2f} mA "
-                  f"(resampled by hour, {len(bon)} hours on, {len(boff)} off). An interval holding 0 means no cost was seen.")
+            d0, lo, hi, non, noff = bootstrap_diff([(k, v) for _, k, v in flat["on"]],
+                                                   [(k, v) for _, k, v in flat["off"]])
+            if lo is not None:
+                p(f"- on minus off: {d0:+.2f} mA, 95% interval {lo:+.2f} to {hi:+.2f} mA "
+                  f"(resampled by hour, {non} hours on, {noff} off). An interval holding 0 means no cost was seen.")
             else:
                 p(f"- on minus off: {d0:+.2f} mA (too few hours for an interval).")
     else:
@@ -249,6 +286,109 @@ def main():
           "training load per day is in the scan dump's `act_*` lines (the eighth number of each entry).")
     else:
         p("- no days.csv: the daily sensors did not connect, or the probe ran less than an hour.")
+    p("")
+
+    # ---- 9: the light on a raise (Gate F0b) -------------------------------------------------------
+    p("## 9. The light on a raise (Gate F0b)")
+    lights = [e for e in events if e["event"] == "light"]
+    lmodes = [e for e in events if e["event"] == "light_mode"]
+    burst_ev = [e for e in events if e["event"] == "burst"]
+    burst_fail = [e for e in events if e["event"] == "burst_failed"]
+    ymd = lambda u: (datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=u + tz * 60)).strftime("%Y%m%d")
+    if not lights and not lmodes:
+        p("- no light lines: this log is from the F0 build (0.1.0), or the light never ran.")
+    else:
+        if lmodes:
+            p("- light.txt as read: " + "; ".join(sorted({e["detail"] for e in lmodes})))
+        # what happened to each raise, a day at a time
+        def outcome(detail):
+            first = detail.split()[0] if detail.split() else "?"
+            return first[len("skip="):] if first.startswith("skip=") else first
+        per = defaultdict(Counter)
+        bad_send = 0
+        for e in lights:
+            per[ymd(int(e["utc"]))][outcome(e["detail"])] += 1
+            if e["detail"].startswith("sent") and "send_ok=0" in e["detail"]:
+                bad_send += 1
+        mode_of = {}
+        for dkey in {r["_day"] for r in mins}:
+            c = Counter(r.get("light_mode", "") for r in mins if r["_day"] == dkey)
+            mode_of[dkey] = c.most_common(1)[0][0] or "?"
+        cols = ["sent", "control", "quiet", "hidden", "debounce", "charging", "off", "noclock"]
+        p("")
+        p("| day | light | " + " | ".join(cols) + " |")
+        p("|---|---|" + "---|" * len(cols))
+        for dkey in sorted(per):
+            p(f"| {dkey} | {mode_of.get(dkey, '?')} | " + " | ".join(str(per[dkey].get(c, 0)) for c in cols) + " |")
+        p("")
+        p("  *sent*: a request went to the kernel. *control*: a raise on a light-off day that would have been lit. "
+          "The others are why a raise was left alone (*hidden*: another app was in front).")
+        if bad_send:
+            p(f"- **{bad_send} request(s) could not be sent** (`send_ok=0`): the kernel message could not be made or queued.")
+
+        # the ten-second current windows
+        wins = [(e, parse_burst(e["detail"])) for e in burst_ev]
+        wins = [(e, w) for e, w in wins if w]
+        p("")
+        p(f"- current windows: {len(wins)} written, {len(burst_fail)} could not start "
+          "(`burst_failed`: the gauge would not report once a second).")
+        base = statistics.median([cur for _, cur in quiet]) if quiet else 0.6
+        for kind, title in (("sent", "after a request"), ("control", "a raise with no request (control)")):
+            ws = [w for _, w in wins if w["kind"] == kind and w["samples"]]
+            if not ws:
+                continue
+            peaks = sorted(max(c for _, c in w["samples"]) for w in ws)
+            lit = sum(1 for pk in peaks if pk * 100 > LIT_X100)
+            nsamp = sorted(len(w["samples"]) for w in ws)
+            p(f"- {title}: {len(ws)} window(s), {nsamp[len(nsamp)//2]} samples each (median); peak discharge "
+              f"median {peaks[len(peaks)//2]:.1f} mA, largest {peaks[-1]:.1f} mA; **{lit} of {len(ws)} rose above "
+              f"{LIT_X100/100:.0f} mA**.")
+            if kind == "sent":
+                secs = [sum(1 for _, c in w["samples"] if c * 100 > LIT_X100) for w in ws]
+                p(f"  - readings above that, a second apart, so about {statistics.median(secs):.0f} s lit (median)")
+                mah = []
+                for w in ws:
+                    sm = w["samples"]
+                    if len(sm) >= 3:
+                        area = sum(((sm[i][1] + sm[i + 1][1]) / 2 - base) * (sm[i + 1][0] - sm[i][0]) / 1000.0
+                                   for i in range(len(sm) - 1))
+                        mah.append(max(0.0, area) / 3600.0)
+                if mah:
+                    per_light = statistics.median(mah)
+                    sent_days = [per[k].get("sent", 0) for k in per if per[k].get("sent", 0)]
+                    p(f"  - charge above the quiet baseline ({base:.2f} mA): about {per_light*1000:.1f} uAh a light (median of "
+                      f"{len(mah)}); at {max(sent_days) if sent_days else 0} lights on the busiest day that is "
+                      f"{per_light * (max(sent_days) if sent_days else 0):.2f} mAh")
+        if wins:
+            sent_w = [w for _, w in wins if w["kind"] == "sent" and w["samples"]]
+            ctl_w = [w for _, w in wins if w["kind"] == "control" and w["samples"]]
+            rose = lambda ws: sum(1 for w in ws if max(c for _, c in w["samples"]) * 100 > LIT_X100)
+            if sent_w:
+                if rose(sent_w) * 2 >= len(sent_w):
+                    p("- **Reading:** the current rose after the request, so the light drew power: the kernel acted on a "
+                      "face's request. Jon's eyes are the other half of the answer.")
+                else:
+                    p("- **Reading:** the current did not rise after most requests. Either the gauge does not show a "
+                      "short load (look at the samples in events.csv) or the request was ignored. Jon's eyes decide.")
+            if ctl_w and rose(ctl_w) * 2 >= len(ctl_w):
+                p("- **Reading:** raises with no request also drew power: something lights the screen on a raise by itself.")
+        elif lights and any(e["detail"].startswith("sent") for e in lights):
+            p("- no current windows came back: only Jon's eyes and the minute rows can say what the light did.")
+
+        # the battery over whole days: light on against light off, quiet minutes only
+        if quiet and any("light_mode" in b for b, _ in quiet):
+            on = [(b["_day"] + b["local"][:2], cur) for b, cur in quiet if b.get("light_mode") == "on"]
+            off = [(b["_day"] + b["local"][:2], cur) for b, cur in quiet if b.get("light_mode") == "off"]
+            p("")
+            if on and off:
+                d0, lo, hi, non, noff = bootstrap_diff(on, off)
+                p(f"- quiet minutes, light on {len(on)} against off {len(off)}: on minus off {d0:+.2f} mA"
+                  + (f", 95% interval {lo:+.2f} to {hi:+.2f} mA (by hour, {non} on, {noff} off)." if lo is not None
+                     else " (too few hours for an interval)."))
+                p("  An interval holding 0 means no whole-day cost shows in the quiet minutes. The light itself is on for "
+                  "seconds, so its real cost is in the current windows above, not here.")
+            else:
+                p("- light-on and light-off quiet minutes are not both there yet: leave it a few days in `auto`.")
     p("")
 
     text = "\n".join(out)

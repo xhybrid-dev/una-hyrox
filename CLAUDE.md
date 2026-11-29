@@ -724,7 +724,7 @@ of each part can be measured against the Off nights.
   - a local watch compile check: Trail Quest's recipe with `x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake`
     into `x-energy/build/arm`.
 
-## X Clock (`x-clock/`) — Gate F0
+## X Clock (`x-clock/`) — Gates F0 and F0b
 A fifteenth app (27 November 2026): a watch face for the UNA Watch that shows the HybridX family's data.
 The concept (26 November): the rim is the week, seven segments, each graded by that day's activity; the time
 in rectangles; a one- or two-word headline that speaks only when a rule fires; form from Streak's model. Jon's
@@ -734,7 +734,14 @@ installed** (its `training_today.json`), and **the ring of seven segments graded
 NOTES "Jon's wish list"). **Gate F0, the Clock Probe, ran on Jon's watch (27 to 29 November; NOTES "Gate F0:
 results")**: an LVGL face works, reads and lists the shared folder, writes its own, and is ticked at 10 a second
 even in the dark; wrist events fire on any arm movement; the wrist's battery cost is not seen but not excluded; the
-face can be stopped by the kernel (once, during a GPS run). **No face is built and no design is decided.** It is independent of the other apps but reads their shared files.
+face was stopped by the kernel once (at the start of an X Training session; X Workout and X Run did not). **Gate F0b
+(29 November; probe 0.2.0, built and simulator-checked, waiting for Jon's watch):** a raise did not light the screen
+because the probe never sent `RequestBacklightSet` (the SDK's own apps do, on every `WRIST_MOTION`); 0.2.0 asks, debounced,
+by day (`light.txt`), never in quiet hours, never while another app is in front, and reads the battery once a second for 10 s
+after a light (a "control" window on light-off days) to see whether the screen really drew power. Whether the kernel honours
+a face's request is the open question; NOTES "The backlight on a raise" and "Gate F0b: built". Activity level: Jon wants it
+adjustable, relative to fitness and not heart rate alone for lifting (NOTES "The activity-level decision"; rule proposed, not
+agreed). **No face is built and no design is decided.** It is independent of the other apps but reads their shared files.
 - **Docs:** phases (F0-F4), findings, what is verified and what is not, the wish list: `x-clock/docs/NOTES.md`;
   Jon's step-by-step for the probe: `PROBE.md`. Read `NOTES.md` at the start of each phase, and work only on
   that phase.
@@ -751,10 +758,11 @@ face can be stopped by the kernel (once, during a GPS run). **No face is built a
 - **Layout:** `Tools/Probe` as X Energy's: the pure core `Software/Libs/Core` (header-only where the GUI uses
   it: `ProbeView.hpp`, `CivilDate.hpp`, `Fixed.hpp`), the service and messages `Software/Libs/App`, the GUI
   `Software/Apps/LVGL-GUI` (one screen), the watch build `Software/Apps/ClockProbe-CMake` (`APP_TYPE
-  Clockface`; app folder `ClockProbe`). Copies: `Libs/Link` (`hybridx-link/Utilities/check-link-copies.sh`),
+  Clockface`; app folder `ClockProbe`). F0b's pure parts are `LightPolicy.hpp` (`light.txt`: `on|off|auto [timeoutMs
+  [quietFrom [quietTo]]]`, the decision and its order), `LightLog.hpp` and `CurrentBurst.hpp`. Copies: `Libs/Link` (`hybridx-link/Utilities/check-link-copies.sh`),
   `Libs/Training` and `Libs/Vo2` and Streak's `TreeFileSystem` for the tests (`x-clock/Utilities/check-copies.sh
   [--sync]`; CI checks both).
-- **Watch builds come from CI**, as for the others (`ClockProbe_0.1.0.uapp` in `watch-apps`). Development
+- **Watch builds come from CI**, as for the others (`ClockProbe_0.2.0.uapp` in `watch-apps`). Development
   APP_ID `D3D9144125A884DD`; the probe is never for the store.
 - **Commands:**
   - host tests: `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && x-clock/build-tests/x-clock-host-tests`;
@@ -765,7 +773,9 @@ face can be stopped by the kernel (once, during a GPS run). **No face is built a
     `x-clock/build-tests/make_family <dir>/SharedData [full|noplan|empty|none|bad]`;
   - the probe on a pretend watch, with screenshots, three key-press wrist raises and its own log checked:
     `x-clock/docs/experiments/sim_probe.sh [scenario] [out-dir]` (`MINUTE=1` waits through a minute row;
-    needs Xvfb, xdotool, ImageMagick; keys: `5` raises the wrist, Escape stops it as USB mode does);
+    needs Xvfb, xdotool, ImageMagick; keys: `5` raises the wrist, Escape stops it as USB mode does). F0b: it writes
+    `light.txt` (`LIGHT_TXT="off"` a light-off day, `LIGHT_TXT="on 3000 22 6" SIM_TZ=UTC-6` the quiet hours) and checks the
+    mock kernel received the request; the simulator has no battery current, so the 10 s window falls back (`burst_failed`);
   - the logs Jon sends back: `python3 x-clock/docs/experiments/probe_report.py <Logs dir> [--md out.md]`;
   - a local watch compile check: Trail Quest's recipe ("Toolchain notes") with
     `x-clock/Tools/Probe/Software/Apps/ClockProbe-CMake` into `x-clock/build/arm`; icons:

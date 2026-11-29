@@ -41,6 +41,7 @@ add_executable(x-clock-host-tests
     ScanTest.cpp
     WeekViewTest.cpp
     LogsTest.cpp
+    LightTest.cpp
     ProbeTextTest.cpp
     ProbeStateTest.cpp
     support/TreeFileSystem.cpp

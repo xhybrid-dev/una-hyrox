@@ -62,7 +62,7 @@ target_compile_definitions(ClockProbeSimulator PRIVATE
     APP_ID="D3D9144125A884DD"
     APP_NAME="ClockProbe"
     DEV_ID="HybridX Simulator"
-    BUILD_VERSION="0.1.0-sim"
+    BUILD_VERSION="0.2.0-sim"
 )
 
 find_package(Threads REQUIRED)

@@ -86,7 +86,7 @@ ProbeScreen::ProbeScreen(Model& model)
         mBar[i] = Draw::box(mRoot, kTrendRight - kBarW, kRowsY + (kRows - 1) * kRowStep + 18, kBarW, 2, Color::TEAL);
         Draw::setHidden(mBar[i], true);
     }
-    mFoot = Draw::label(mRoot, &poppins_regular_14, "Probe 0.1.0", 60, 196, 120, LV_TEXT_ALIGN_CENTER, Color::GRAY_DARK);
+    mFoot = Draw::label(mRoot, &poppins_regular_14, "Probe 0.2.0", 60, 196, 120, LV_TEXT_ALIGN_CENTER, Color::GRAY_DARK);
 
     mModel.bind(this);
     draw();

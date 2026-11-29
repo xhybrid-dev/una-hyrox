@@ -74,6 +74,17 @@ int main()
     out(3, r);
     rowWrist(r, true, 999, true, 99u * 86400u * 1000u);
     out(3, r);
+    // ... and with the light on (F0b): both counts at their cap, and each age's widest form.
+    rowWristLight(r, true, true, 999, 999, true, 59u * 1000u);
+    out(3, r);
+    rowWristLight(r, true, true, 999, 999, true, 59u * 60u * 1000u);
+    out(3, r);
+    rowWristLight(r, true, true, 999, 999, true, 23u * 3600u * 1000u);
+    out(3, r);
+    rowWristLight(r, true, true, 999, 0, true, 99u * 86400u * 1000u);
+    out(3, r);
+    rowWristLight(r, true, true, 0, 0, false, 0xFFFFFFFFu);
+    out(3, r);
     // Row 4: the ticks.
     rowFrames(r, true, 999, 99);
     out(4, r);

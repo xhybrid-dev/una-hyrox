@@ -32,7 +32,7 @@ include(${GUI_PATH}/lvgl-gui.cmake)
 project(${APP_NAME})
 
 # A probe has no release tags: a fixed version.
-set(BUILD_VERSION "0.1.0")
+set(BUILD_VERSION "0.2.0")
 
 set(SERVICE_SOURCES
     ${LIBS_SOURCES}

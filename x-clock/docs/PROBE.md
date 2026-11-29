@@ -1,4 +1,97 @@
-# The Clock Probe: Gate F0, step by step
+# The Clock Probe: Gate F0 and F0b, step by step
+
+**Version 0.2.0 (Gate F0b) is first, below. The original version 0.1.0 steps (Gate F0, done 27 to 29 November)
+follow it and still describe the screen.**
+
+---
+
+## Version 0.2.0 (Gate F0b): can a face light the screen when you raise your wrist?
+
+Gate F0 found that a raise did **not** light the screen with this face. The reason is in the SDK: its own apps
+ask the kernel for the light themselves, each time the wrist moves, and the probe never did. Version 0.2.0 asks.
+It is the same face with one change, and it answers three things: does the kernel light the screen when a face
+asks, for how long, and what does it cost the battery?
+
+**What it does.** On a wrist event it sends the kernel the same request the SDK's apps send, at full brightness
+for 3 seconds. It does that only if **all** of these are true: the light is on today; the face is the app in
+front (another app is never lit by the face); the watch is not charging; the hour is not between 22:00 and
+06:00; and it is at least 10 seconds since the last light. Every raise it leaves alone is written down with the
+reason. For ten seconds after a light it also reads the battery once a second, which shows whether the screen
+really drew power, whatever you saw.
+
+**Which days it lights.** The light is on for **odd** days and off for **even** days, so the battery can be
+compared. Tonight (Sunday 29 November) is an **off** day, so it is the control. From midnight:
+
+| Mon 30 Nov | Tue 1 Dec | Wed 2 Dec | Thu 3 Dec | Fri 4 Dec | Sat 5 Dec |
+|---|---|---|---|---|---|
+| light **on** | off | **on** | off | **on** | off |
+
+### Step 1: install the new build
+
+1. On GitHub, **Actions**, the newest **Watch builds** run with a green tick on `claude/brave-cannon-bjrzzn`.
+   Download **watch-apps** and unzip it. Inside is `ClockProbe_0.2.0.uapp`.
+2. Connect the watch by USB. In `Apps/ClockProbe/`, **delete `ClockProbe_0.1.0.uapp`** and copy
+   `ClockProbe_0.2.0.uapp` in. Leave `Logs` alone (I already have what is in it; deleting it to start clean is also fine).
+3. Eject safely, unplug, and **power the watch off and on**. Check Settings, Watch Face, that Clock Probe is still
+   your face. The footer under the rows now says **`Probe 0.2.0`**.
+
+If the face is missing, blank, or the watch restarts, stop and tell me what you saw.
+
+### Step 2: tonight, the control (a few minutes, **before 22:00** if you can)
+
+On a light-off day the probe does not ask for the light, but it still reads the battery after the first few
+raises, so the log shows whether anything lit the screen. It only does that between 06:00 and 22:00; after 22:00
+your notes alone still answer the question. In a dim room, let the screen go dark and **raise your wrist to look,
+ten times**, a minute or so apart. Write down, for each: did the screen light **by itself**? Row 4 of the face
+reads like `Wrist 7, 12s ago` (raises counted).
+
+*This answers: does the kernel light the screen for a face on its own? (We expect not, which is what you saw.)*
+
+### Step 3: tomorrow, Monday, the test
+
+Any time between 06:00 and 22:00, in a dim room, let the screen go dark and raise your wrist ten times, a minute
+or so apart, over an hour or more. For each, write down:
+
+- Did the screen light **by itself**, with no button pressed?
+- Was the **time already right** when it lit?
+- About **how long** did it stay lit? (It should be 3 seconds.)
+- Did it ever light when you did **not** expect it?
+
+Row 4 now reads like `Wrist 7 lit 3 12s ago`: 7 raises, 3 of them lit. Raises that came too soon after a light
+are counted as raises but not lit, which is on purpose.
+
+*This answers: can a face light the screen when it asks, how long, and does it feel right?*
+
+If you want to try it in the evening, after 22:00, or on an off day: put a text file called **`light.txt`** in
+`Apps/ClockProbe/` containing `on 3000 0 0` (the light on, 3 seconds, no quiet hours), then power the watch off
+and on (it is read when the face starts and at midnight). Other words: `off`, or `auto` (the alternation above).
+After the word come three optional numbers: how long the light stays on in milliseconds (1000 to 10000), then the
+hour the quiet period starts and the hour it ends (`on 5000 23 5`; the same number twice means no quiet hours).
+Delete the file to go back to `auto`.
+
+### Step 4: wear it for three days
+
+Wear it as your face across at least one on day and one off day, with your usual training. Nothing else to do.
+The log marks every raise, every light it asked for and every one it held back.
+
+### Step 5: what to send back
+
+1. Connect the watch by USB (this stops the probe cleanly) and copy the whole folder **`Apps/ClockProbe/Logs`**
+   to the computer. It holds `events.csv` (the `light` and `burst` lines are new), `min_*.csv`, `scan_*.txt`,
+   `days.csv` and `state.txt`.
+2. Your notes from steps 2 and 3.
+3. A photo of the face once, so I can see the new row 4.
+
+I turn the logs into answers with `python3 x-clock/docs/experiments/probe_report.py <Logs dir>`; its new section 9
+reads the lights, the battery windows and the day-by-day battery.
+
+**What I cannot tell without you:** whether the screen really lit, and how long (the app cannot read the
+backlight; your eyes and the battery windows are the two witnesses). And whether the battery gauge reports once a
+second when asked: if it does not, the log says `burst_failed` and your notes are the answer.
+
+---
+
+## Version 0.1.0 (Gate F0): the original steps
 
 The Clock Probe is a watch face that does nothing but find things out. It answers, on your own watch,
 the questions that decide whether the X Clock face can be built the way we want:
@@ -26,7 +119,7 @@ You wear it as your watch face for a few days. It runs only while it is your fac
 1. On GitHub, open the repository and choose the **Actions** tab.
 2. Pick the newest **Watch builds** run with a green tick on the branch `claude/brave-cannon-bjrzzn`.
 3. At the bottom of the run page, under **Artifacts**, download **watch-apps** and unzip it. Inside is
-   `ClockProbe_0.1.0.uapp`. Only use this GitHub-built copy.
+   `ClockProbe_0.1.0.uapp` (now `ClockProbe_0.2.0.uapp`: see the top of this page). Only use this GitHub-built copy.
 4. Connect the watch by USB and wait for its drive to appear.
 5. On the watch drive, open `Apps/`, create a folder named exactly **`ClockProbe`**, and copy the
    `.uapp` into it.
@@ -57,7 +150,7 @@ The screen is one face. Take a photo of it.
 | 1 | `Files 7 of 12` | It found the family's files, and read them |
 | 2 | `List ok 2 + 10` | It could list the shared folder and the HybridX folder in it |
 | 3 | `Log write ok` | It could write its own log |
-| 4 | `Wrist 3, 12s ago` | Wrist raises heard today, and the last one |
+| 4 | `Wrist 3, 12s ago` | Wrist raises heard today, and the last one. On a light day (0.2.0): `Wrist 7 lit 3 12s ago`, green once a light has been asked for, amber if raises came and none was |
 | 5 | `Ticks 10.0/s, R2` | How fast the face is being redrawn, and how often it has been resumed (R) |
 | 6 | `4 x 4 min 4:18/km` | Today's session from X Training (or "Plan: no file" if it has not run) |
 | 7 | `VO2 52.3 (+0.4)` | X Run's VO2max and its change, with the trend as bars on the right |

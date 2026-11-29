@@ -1,8 +1,9 @@
 # X Clock: notes
 
 A watch face for the UNA Watch that shows the HybridX family's data. **Phase F0 (the Clock Probe) has run on
-Jon's watch for three days and its main questions are answered (below); the wrist's battery cost is not settled**;
-no face has been designed or built yet. Read this at the start of each X Clock
+Jon's watch for three days and its main questions are answered (below); the wrist's battery cost is not settled.
+Phase F0b (version 0.2.0 of the probe, which asks the kernel for the backlight on a raise) is built and
+simulator-checked, and waits for Jon's watch ("Gate F0b: built")**; no face has been designed or built yet. Read this at the start of each X Clock
 phase, and work only on that phase.
 
 - Probe steps for Jon: `PROBE.md`.
@@ -14,7 +15,7 @@ phase, and work only on that phase.
 | Phase | Work | Status |
 |---|---|---|
 | F0 | The Clock Probe: what a Clockface-type app can do on the watch | **Done on Jon's watch (27 to 29 November): see "Gate F0: results".** Open: the wrist subscription's cost, the colours, and **whether a face can light the screen on a raise** (the probe never asked). |
-| F0b | A small change to the probe: ask for the backlight on a wrist event, debounced, with quiet hours | **Proposed, waiting for Jon.** See "The backlight on a raise". |
+| F0b | A small change to the probe: ask for the backlight on a wrist event, debounced, with quiet hours | **Built and simulator-checked (29 Nov); waiting for Jon's watch.** Version 0.2.0; his steps are at the top of `PROBE.md`. See "Gate F0b: built". |
 | F1 | The pure core: the face's mood rules, the week view, host tests | After F0 |
 | F2 | The face: rim, time, simulator captures, a text-fit audit | After F1 |
 | F3 | On Jon's wrist: a week of wear, the wrist subscription's battery cost | After F2 |
@@ -74,7 +75,7 @@ What he wants the face to be able to show. Not designed yet; the probe collects 
 ## What the probe is
 
 `Tools/Probe` (started from the Energy Probe's layout, `x-energy/Tools/Probe`). **App name `ClockProbe`**
-("Clock Probe" on the watch), `APP_TYPE Clockface`, version 0.1.0, development APP_ID `D3D9144125A884DD`
+("Clock Probe" on the watch), `APP_TYPE Clockface`, version 0.1.0 (F0) and **0.2.0 (F0b)**, development APP_ID `D3D9144125A884DD`
 (first 16 hex of md5("ClockProbe")); not autostarted. A throwaway tool, never for the store.
 
 - **Service** (`Software/Libs/App`): reads the clock once a turn and sizes its wait from it; on start, on each
@@ -279,6 +280,57 @@ a new one.
 4. The screen's ring may also be retuned to the colours that were hard to tell apart in the photo, to be decided when
    the first look at the real panel is reviewed (the SDK's palette has four levels a channel).
 
+### Gate F0b: built (29 November 2026; not yet on a watch)
+
+Jon agreed to the plan above ("let's go ahead with building it further"). **Probe version 0.2.0**, one change to
+the face and nothing in the design:
+
+- **Pure core, header-only, 31 new host tests** (`Tests/Host/LightTest.cpp`; 103 pass in all):
+  - `LightPolicy.hpp`: `light.txt` (`on|off|auto [timeoutMs [quietFrom [quietTo]]]`, junk is Auto with the defaults,
+    the timeout clamps to 1000 to 10000 ms, an hour above 23 ends the line), `lightOn` (Auto is on for an **odd**
+    local day, so with the wrist's even-day alternation the wrist always listens), `inQuietHours` (wraps midnight;
+    equal is none), `decideLight` (off, no clock, charging, quiet, hidden, debounce, in that order) and
+    `isControlRaise`;
+  - `LightLog.hpp`: the day's counts by outcome and the age of the last light;
+  - `CurrentBurst.hpp`: a ten-second window of up to ten (time, mA x 100) samples, a daily cap (30 after a request,
+    10 control), one at a time, and the event text (integers only).
+- **Service:** on `WRIST_MOTION` it decides, then sends `RequestBacklightSet` (brightness 100, the timeout) only when
+  every rule allows. **"The face is in front" means its GUI reported within 8 s** (it reports every 5 s only while on
+  screen; a hidden face is not ticked). A raise on a light-off day that would otherwise have been lit starts a
+  **control** window. Each window sets `BATTERY_METRICS` to one reading a second, then back to one a minute (a
+  connection's period cannot change while connected, and `disconnect()` keeps the handle, read in the SDK's
+  `SensorConnection.cpp`). The loop's wait is shortened to the window's end. Everything is logged: `light_mode`,
+  `light` (`sent send_ok=1 timeout_ms=3000 burst=1 raises=7`, `skip=<reason>`, `control`), `burst` (`kind=sent n=10
+  dropped=0 peak=-4120 s=0/-55;1000/-4120;...`, mA x 100) and `burst_failed`. The minute rows gain `light_mode` and
+  `lit_today` **at the end**, so F0's logs still read.
+- **Screen:** row 4 reads `Wrist 7 lit 3 12s ago` on a light day (green once a light was sent, amber if raises came and
+  none was), as before otherwise. The audit (`audit.py`) measures the widest forms against the disc: all fit.
+- **`probe_report.py` section 9:** the day-by-day outcomes, the windows (peak current after a request against a control,
+  seconds lit, charge above the quiet baseline per light) and the quiet-minute battery by light mode with the wrist
+  test's bootstrap. The F0 report on Jon's real logs is **byte for byte unchanged** (the shared analysis was
+  refactored and diffed), and section 9 says "no light lines" on them.
+- Also: the clock text's `snprintf` (a compiler warning that was already there) now cuts each field to two digits.
+
+**Verified in the container.** Host tests (103), the audit, the simulator build with no warnings, and
+`docs/experiments/sim_probe.sh` in three scenarios on a pretend watch: the light on (the first of three raises a second
+apart sends, the next two are `skip=debounce`, and **the SDK's mock kernel logs `Backlight::on, timeout = 3000`
+once and `off` 3 s later**, so the request reaches the kernel as built); a light-off day (`control`, then
+`skip=off`; no request); the quiet hours (`TZ` shifted for the simulator only: three `skip=quiet`, nothing
+sent). The simulator does **not** light the screen on a raise by itself, so the only light there is ours. ARM
+compile check: `ClockProbe_0.2.0.uapp` 206,660 bytes (F0: 203,308); the GUI image is unchanged (165 KB), so the
+3.3 KB is the service. The largest new stack frames are `maybeLight` 192 B and `finishBurst` 336 B, on top of
+`event` 384 B (its line buffer grew from 200 to 320 B for the longest burst line): the worst chain is about 1 KB below
+the loop, well inside the service's 10 KB stack.
+
+**Not verified; only the watch can say:**
+- that the kernel honours the request from a face, and that the screen lights and for how long;
+- that `BATTERY_METRICS` reports once a second when asked (the simulator has no current gauge, so it logs
+  `burst_failed`, the fallback, and **the sampling path is only tested in the host tests with made-up readings**);
+- the real current of a lit screen (the 20 to 50 mA is the SDK's table, not a measurement) and the whole-day cost;
+- that "the GUI reported within 8 s" really is "the face is in front" when another app is.
+
+If the kernel ignores the request, that is the finding (see Risks in the F0b plan): the face cannot rely on its own light.
+
 ### Battery (the most careful part; read the caveat)
 
 - **What the long run cost:** 54% to 31% in 94 minutes (about 28 mAh, 18 mA on average). With the day starting at
@@ -379,8 +431,9 @@ raise"); (4) the Sunday scan arrived; (5) Jon thought `focus.json` was X Trainin
 
 Still open:
 1. Sunday's stretches at 17:45 to 19:11: which app, and was the run outdoors?
-2. Did the probe come back by itself after USB (the log after Sunday 19:11 shows two starts, at 19:16 and 19:35: Jon
-   to say what he did)?
+2. ~~Did the probe come back by itself after USB?~~ **Answered (Jon, 29 Nov):** the two starts after Sunday 19:11
+   (19:16 and 19:35) were the watch plugged into his phone to fetch the logs. So **it does restart by itself after
+   a connection**, twice here.
 3. Which apps and faces are installed that could write `focus.json` (the folder names under `Apps/` on the drive)?
 4. The activity-level numbers: does the table under "The activity-level decision" match how those sessions felt?
 5. Go-ahead for F0b (the backlight test), or straight to F1 with the light as an open risk.
