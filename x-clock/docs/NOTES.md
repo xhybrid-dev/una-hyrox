@@ -13,7 +13,8 @@ phase, and work only on that phase.
 
 | Phase | Work | Status |
 |---|---|---|
-| F0 | The Clock Probe: what a Clockface-type app can do on the watch | **Done on Jon's watch (27 to 29 November): see "Gate F0: results".** Open: the wrist subscription's cost, and the colours. |
+| F0 | The Clock Probe: what a Clockface-type app can do on the watch | **Done on Jon's watch (27 to 29 November): see "Gate F0: results".** Open: the wrist subscription's cost, the colours, and **whether a face can light the screen on a raise** (the probe never asked). |
+| F0b | A small change to the probe: ask for the backlight on a wrist event, debounced, with quiet hours | **Proposed, waiting for Jon.** See "The backlight on a raise". |
 | F1 | The pure core: the face's mood rules, the week view, host tests | After F0 |
 | F2 | The face: rim, time, simulator captures, a text-fit audit | After F1 |
 | F3 | On Jon's wrist: a week of wear, the wrist subscription's battery cost | After F2 |
@@ -196,6 +197,7 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
 | The GUI is ticked while the screen is dark | **Yes** (seen): 10 frames a second, and **717 of 720 minutes between 00:00 and 06:00 ticked the whole minute**. A face runs its GUI loop all the time, backlight or not |
 | `WRIST_MOTION` reaches a face | **Yes** (seen), but it is **arm movement, not "raise to look"**: 236 events on Friday and 237 on Sunday, about 14 an hour awake and 9 an hour asleep (46 between 00:00 and 06:00). Median gap 58 s, 22% more than five minutes after the last: it comes in bursts |
 | `GESTURE_RECOGNITION` | **Does not connect** (seen) |
+| A raise lights the screen | **No** (Jon, 29 Nov: "doesn't work at all with this face"). **Expected, and not yet a finding about faces**: the probe never sends `RequestBacklightSet`. In the SDK's Running, Cycling and Hiking apps, and our Sauna, a `WRIST_MOTION` event makes the app's own service call `backlightOn()` (100%, 5 s), which implies the kernel does not do it for an app. Whether it honours the request **from a face** is untested: it is the first question for F0b (see "The backlight on a raise") |
 | The daily sensors and `BATTERY_METRICS` connect for a face | **Yes** (seen) |
 | The wrist subscription's battery cost | **No cost seen, not excluded** (see "Battery") |
 | A resident face stops the big apps opening | **Not seen**: no app failed to open that the logs show (Jon to confirm). But the face itself was **stopped once** (see "Lifecycle") |
@@ -205,7 +207,13 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
 - `HybridX/` has **25 entries**, twice our twelve names: each family file's `.bak`, `training_vo2_0..2.json`,
   `trail_vo2_0.json`, `weighin_units.txt`, and two **4,096-byte `._vo2max.json` / `._stride.json` files** (macOS
   resource forks, made when files were copied to the watch from a Mac). `../SharedData` itself holds `stride.json`,
-  `._stride.json` and **`focus.json` (157 bytes), which is not ours**: Jon to say which app writes it.
+  `._stride.json` and **`focus.json` (157 bytes), which is not ours**. Jon thought it was X Training's; it is not:
+  X Training's file is `HybridX/training_today.json`, nothing in this repository writes `focus.json`, and the family's
+  files all carry `"v":1,"app":...`. Its content (29 Nov, Jon sent it) is `{"v":1,"set":{"g":4,"lang":0},"cd":-1,"ct":0,
+  "wk":[{"d":-1,"s":0} x 7]}`: a goal of 4, seven empty day slots and a language, the look of a weekly-goal tracker
+  that has recorded nothing yet. It was rewritten at 20:44:18 UTC on Saturday, the very second of a `charging` event in
+  the probe's log, and at 19:16:46 on Sunday, five minutes after the next one. **Writer unknown** (a store app or UNA's
+  own, not ours); the face never reads it. To find out: the folder names under `Apps/` on the watch's drive.
   A face that lists must skip `._*`, `.bak` and anything it does not know; reading by fixed name, as the family does,
   is simpler and is what the face should do. The listing is for diagnostics.
 - **Ride's file has rows of seven numbers** (no load, the older format), which the reader takes as load 0.
@@ -219,13 +227,17 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
 
 ### Lifecycle (seen)
 
-- **The face's service was stopped (`COMMAND_APP_STOP`) at Fri 13:56:07, 19 seconds before X Training's outdoor
-  run began recording, and restarted by itself at 15:29:01**, after the run was saved (15:25) and the app closed. 94 minutes
-  of no log. The GUI's resume and suspend before and after were normal. **The same did not happen** during Saturday's
-  97-minute X Workout (07:31 to 09:09) or Sunday's two long app stretches: there the service kept running and the
-  GUI got no ticks (zero-tick minutes), as designed. So the kernel does not simply stop a face for every activity.
-  **Why it stopped is not known**; memory for an outdoor activity is the first suspect (the outdoor run is the only
-  one with GPS that we know of; Jon to say which apps ran in each stretch). For the face: it can be stopped and
+- **The face's service was stopped (`COMMAND_APP_STOP`) at Fri 13:56:07, 19 seconds before X Training's run began
+  recording (13:56:26, in `act_training.json`), and restarted by itself at 15:29:01**, after the run was saved (15:25)
+  and the app closed. 94 minutes of no log. The GUI's resume and suspend before and after were normal.
+  **Jon's answers (29 Nov):** Friday was X Training; Saturday's gym session was recorded by X Workout
+  (`act_workout.json`, 07:31 to 09:09; Jon called it "X Training in the gym", the file says X Workout); Sunday's was
+  X Run (08:43, 13 minutes). **Neither Saturday nor Sunday stopped the face**: the service kept running and the GUI got
+  no ticks (zero-tick minutes), as designed. So of three apps seen, **only X Training stopped it, once**: one observation,
+  not a pattern. **Why is not known.** Memory is a guess (the SDK says a launch that does not fit fails rather than
+  evicts, which is not what happened here), and whether Sunday's run was outdoors is not recorded, so GPS is not
+  excluded either. Checks that cost nothing: start an X Training session again with the face selected and see whether
+  the log stops; and compare the two `.uapp`s' sizes (the CI artifact has both). For the face: it can be stopped and
   restarted by the kernel at any time, so it must not depend on anything but the shared files and the clock.
 - It **restarted by itself** after that run and after the flat-battery reboot. After USB (Sunday 19:11 the log ends)
   is not yet known: the next logs will say.
@@ -234,6 +246,38 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
   nothing; the minute rows' tick counts are the reliable signal. Not worth fixing.
 - **A scan on every resume** (251 of 308) is harmless (a few milliseconds, files opened one at a time) but the face
   should debounce: the signature changed only seven times in three days.
+
+### The backlight on a raise (Jon, 29 Nov: it does not light; the SDK says why)
+
+- The probe subscribes to `WRIST_MOTION` and logs it, and **never asks for the backlight**, so the screen stays dark.
+  In the SDK's Running, Cycling and Hiking apps (`Docs/Examples/Running-Architecture.md`, "WRIST_MOTION Backlight
+  Activation") and our X Sauna (`Service::backlightOn`), the app's own service does it: on `WRIST_MOTION` it sends
+  `RequestBacklightSet` (brightness 100, `autoOffTimeoutMs` 5000). `Docs/writing-a-clockface.md` says nothing about it.
+- **Unknown, and the first thing to find out:** whether the kernel honours that request from a *face's* service. Jon's
+  wording ("with this face") implies his other faces do light on a raise, so something does it for them: the kernel for
+  built-in faces, or each face asking. A face that cannot get the screen to light on a raise would not be usable, so this
+  decides the design.
+- **What the SDK calls the sensor:** "the physical `WRIST_MOTION` sensor handles the watch-look gesture"
+  (`WristTiltDetector.hpp`). In our logs it also fired about 9 an hour asleep (46 between 00:00 and 06:00) and in bursts,
+  so it is a motion trigger of the IMU, not a certain "looking at it". Lighting the screen at 100% for 5 seconds on every
+  one would light it about nine times an hour while Jon sleeps. A face needs **debounce** (at least 10 s between lights),
+  **quiet hours** (no light at night, from the clock; later the watch's own sleep time if it exposes one), and a short
+  timeout (3 s, not 5).
+- The software alternative, RunLVGL's `WristTiltDetector`, needs `FUSION_RAW` at 100 Hz, which Running keeps only while
+  tracking. **Too costly for a resident face; not planned.**
+- **Battery cost of the light is unmeasured.** The minute rows give an average discharge in mA per minute, so a day
+  with the light on a raise against a day without would show it (as the wrist test did).
+
+**F0b, the proposal (Jon to agree before anything is built; it starts in plan mode):** a small change to the probe, not
+a new one.
+1. On `WRIST_MOTION` in "light" mode, the service sends `RequestBacklightSet` (100%, a timeout from `mode.txt`,
+   default 3 s), debounced to once in 10 s and silent between 22:00 and 06:00 local. It logs every request it sends and
+   every one it skips, and why.
+2. Light mode alternates by local day like the wrist mode does, so the minute rows can price it; `mode.txt` can force it.
+3. Jon's test is five lines: raise the wrist in the dark ten times, say whether it lit, whether it lit **by itself**,
+   whether the time was right, whether 3 s feels long enough or short.
+4. The screen's ring may also be retuned to the colours that were hard to tell apart in the photo, to be decided when
+   the first look at the real panel is reviewed (the SDK's palette has four levels a channel).
 
 ### Battery (the most careful part; read the caveat)
 
@@ -276,7 +320,12 @@ Training load per day from the family's files, against the watch's own figures:
 | Thu 26 | none | 0 | | |
 | Fri 27 | a training run, 81 min | 286 | 18,182 | 128 |
 | Sat 28 | a workout, 97 min (HR 91) | 58 | 4,816 | 62 |
-| Sun 29 | **not known**: two Sunday scans saw a change (09:00 and 10:38), but `scan_20261129.txt` was not sent | | 14,576 (to 19:00) | 104 |
+| Sun 29 | an X Run, 13 min, 1.6 km, HR 122 (the scan arrived: `act_run.json`, 08:43) | 28 | 14,576 (to 19:00) | 104 |
+
+Sunday's plan row (`training_today.json`, last written by X Training on Friday) says hills, 10 x 45 s, `status` 0:
+Jon ran X Run instead, so the plan stays "to come" and the ring shows 28, a low day. X Run's VO2max went 49.7 to
+**50.7** (five runs, trend `[452,479,485,497,507]`); its `utc` field is Tuesday's Trail run, which X Run counted when it
+opened, not Sunday's 13 minutes.
 
 - Seventeen days in the files have a session. Sorted loads: 32, 43, 58, 74, 84, 85, 106, 116, 127, 137, 140,
   180, 184, 184, 221, 286, 292. **Median 127, terciles 85 and 140.** The placeholder threshold of 100 would call 11 of
@@ -285,14 +334,56 @@ Training load per day from the family's files, against the watch's own figures:
 - Saturday shows why the choice matters: a 97-minute low-intensity workout is a low training load (58) but 62 active
   minutes. Decide: training load (what the family measures), all-day activity (what the watch measures), or both.
 
+**Jon's answer (29 Nov): adjustable, based on fitness, and heart rate is not the whole picture for lifting.** "Saturday
+was a gym lifting workout, so HR stayed low, but the load was still high (muscle fatigue); HR doesn't tell the full
+picture on workouts that are lifting and strength based." This is the same weakness Streak's own load has (it is
+heart-rate based); the ring only inherits it.
+
+**Proposed, not yet agreed** (to calibrate with Jon, then F1 builds it as pure code with host tests):
+1. **A day's score is the sum of its sessions' scores; a session's score is `max(heart-rate load, minutes x floor)`**,
+   where the floor is per sport: 0 for runs, trail and rides (heart rate is a fair measure), and about 1.5 a minute for
+   X Workout (strength, circuit, free) as a placeholder. The floor only lifts long, low-heart-rate sessions; it never
+   lowers a score.
+2. **The thresholds follow fitness.** "High" is a multiple of Streak's fitness figure (about 46 now, so about 138: three
+   times), "low" a fraction of it (say 0.65 times, about 30). As Jon gets fitter the bar rises; the multiples are the
+   adjustable part (a setting on the phone later, constants until then).
+3. **A day with no session could still tell a walking day from a sofa day**: the watch's own steps and active minutes
+   could tint a *none* segment faintly. Left for F1 to decide; the probe's `days.csv` gives the numbers.
+4. A **session-effort field** (how hard did that feel, 1 to 5) in X Workout's own summary would be the honest answer
+   for strength work, and the score would use it instead of the floor. It is a change to X Workout and the link, so it is
+   a question for Jon, not part of this phase.
+
+How the placeholder floor (1.5 a minute) treats Jon's 16 X Workout sessions (the three oldest have load 0 because the
+load field did not exist yet):
+
+| Session | Minutes | Avg HR | Load | Floor | Score | Ring |
+|---|---|---|---|---|---|---|
+| Wed 28 Oct | 62 | 76 | 0 | 94 | 94 | low |
+| Thu 29 Oct | 44 | 105 | 0 | 66 | 66 | low |
+| Thu 5 Nov | 59 | 116 | 87 | 88 | 88 | low |
+| Tue 10 Nov | 93 | 101 | 74 | 139 | 139 | **high** (just) |
+| Mon 16 Nov | 72 | 109 | 85 | 109 | 109 | low |
+| Mon 16 Nov | 30 | 127 | 64 | 45 | 64 | low |
+| Sat 21 Nov | 78 | 108 | 84 | 117 | 117 | low |
+| Sat 28 Nov | 97 | 91 | 58 | 146 | 146 | **high** |
+
+(Eight of the sixteen; the short ones, 3 to 19 minutes, stay under 30 and are not shown.) Saturday and 10 November
+become "high"; the 60 to 80 minute sessions stay "low". **Whether that matches how those sessions felt is what Jon must
+say**: the number 1.5 is a guess and the table is the way to correct it.
+
 ### Still to ask Jon
 
-1. Which app was running in each no-tick stretch (Sat 07:33 to 09:09, Sun 08:45 to 10:38, Sun 17:45 to 19:11) and
-   in Friday's run: does an outdoor GPS app stop the face?
-2. Did any app fail to open or open slowly?
-3. On days the wrist was on: did the screen light by itself on a raise, and was the time already right?
-4. `scan_20261129.txt`, and whether the probe came back by itself after USB.
-5. Which app writes `focus.json` in `../SharedData`?
+Answered 29 November: (1) Friday X Training, Saturday X Workout (Jon said "X Training in the gym"), Sunday X Run;
+(2) every app worked as expected; (3) the screen does not light on a raise, on any day (see "The backlight on a
+raise"); (4) the Sunday scan arrived; (5) Jon thought `focus.json` was X Training's, which the files do not support.
+
+Still open:
+1. Sunday's stretches at 17:45 to 19:11: which app, and was the run outdoors?
+2. Did the probe come back by itself after USB (the log after Sunday 19:11 shows two starts, at 19:16 and 19:35: Jon
+   to say what he did)?
+3. Which apps and faces are installed that could write `focus.json` (the folder names under `Apps/` on the drive)?
+4. The activity-level numbers: does the table under "The activity-level decision" match how those sessions felt?
+5. Go-ahead for F0b (the backlight test), or straight to F1 with the light as an open risk.
 
 ## Not verified (before the logs came back; now mostly answered, see "Gate F0: results")
 
@@ -313,7 +404,11 @@ Everything that needed the watch:
   is shorter. Not decided.
 - **Toolkit.** LVGL, as the family. If the probe does not run as a face, the fallback is TouchGFX from the SDK's
   Retro example, which needs Jon's Windows Designer. Decide only if F0 fails.
-- **Activity level.** See the wish list. Decide after F0's logs.
+- **Activity level.** Direction from Jon (29 Nov): adjustable, relative to fitness, and not heart rate alone for
+  lifting and strength work. A concrete rule is proposed under "The activity-level decision"; its numbers are
+  placeholders until Jon has said how his real sessions felt.
+- **The backlight on a raise.** Unsolved: the probe never asked for it. F0b is proposed (see "The backlight on a
+  raise") and waits for Jon's go-ahead; the face cannot be designed around a light that may not be available.
 - **Which of the concept's moods ship.** Decide at F1.
 
 ## Design notes kept for F1 and F2
