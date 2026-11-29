@@ -32,6 +32,7 @@ public:
 
     // ModelListener
     void onTrackData(const Track::Data& data) override;
+    void onParkResult(uint8_t code) override;   // Resume later
 
 protected:
     void build() override;
@@ -43,9 +44,13 @@ private:
     void updateCarousel(int16_t index);
     /// The item shown in row @p row.
     uint16_t itemAt(uint16_t row) const;
+    uint16_t mRowId[Menu::ID_COUNT] {};   ///< the action in each row: End workout and Resume later come and go
+    uint16_t mRows = 0;
+    lv_obj_t* mParkFail = nullptr;        ///< "Couldn't keep run", shown if the service refused
 
     WheelMenu::Item mItems[Menu::ID_COUNT] {};
     bool  mWorkoutMode  = false;
+    bool  mParking      = false;   ///< Resume later was chosen; the service has not answered
     bool  mIsImperial   = false;
     float mAvgPaceConv  = 0.0f;
     float mDistanceConv = 0.0f;

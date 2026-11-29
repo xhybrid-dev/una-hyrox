@@ -270,6 +270,17 @@ void Model::discardTrack()
     SDK::send_msg<CustomMessage::TrackStop>(mKernel, true);
 }
 
+void Model::parkTrack()
+{
+    SDK::send_msg<CustomMessage::TrackPark>(mKernel);
+}
+
+void Model::answerParkedRun(bool resume)
+{
+    mParkedValid = false;
+    SDK::send_msg<CustomMessage::ParkedRunAnswer>(mKernel, resume);
+}
+
 void Model::sendTreadmillDistance(float metres)
 {
     SDK::send_msg<CustomMessage::TreadmillDistance>(mKernel, metres);
@@ -539,6 +550,21 @@ bool Model::customMessageHandler(SDK::MessageBase* message)
             std::memcpy(mBests.month, b->month, sizeof(mBests.month));
             mBests.newMask = b->newMask;
             modelListener->onBests();
+        } break;
+
+        case CustomMessage::PARKED_RUN_INFO: {   // Resume later
+            const auto* info = static_cast<CustomMessage::ParkedRunInfo*>(message);
+            mParkedValid  = true;
+            mParkedAgoMin = info->agoMin;
+            modelListener->onParkedRun();
+        } break;
+
+        case CustomMessage::PARK_RESULT: {   // Resume later
+            const auto code = static_cast<uint8_t>(static_cast<CustomMessage::ParkResult*>(message)->code);
+            if (code == static_cast<uint8_t>(CustomMessage::ParkResult::Code::NoJournal) && mParkedValid) {
+                mParkedValid = false;   // a parked run that could not be read is gone
+            }
+            modelListener->onParkResult(code);
         } break;
 
         case CustomMessage::TREADMILL_ASK: {   // HybridX Run

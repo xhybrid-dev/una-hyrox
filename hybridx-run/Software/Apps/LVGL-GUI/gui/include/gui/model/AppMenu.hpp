@@ -157,9 +157,9 @@ struct TrackView {
               ID_FORM,   // HybridX Run: cadence and step length (after the lap face in L2 order)
               ID_COUNT, ID_DEFAULT = ID_WORKOUT_GAUGE };
 
-    // End workout shows only while a structured workout runs.
+    // End workout shows only while a structured workout runs; Resume later only in a plain run.
     struct Action {
-        enum Id { ID_RESUME = 0, ID_END_WORKOUT, ID_SUMMARY, ID_SAVE, ID_DISCARD,
+        enum Id { ID_RESUME = 0, ID_END_WORKOUT, ID_RESUME_LATER, ID_SUMMARY, ID_SAVE, ID_DISCARD,
                   ID_COUNT, ID_DEFAULT = ID_RESUME };
     };
 };

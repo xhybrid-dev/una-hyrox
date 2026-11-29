@@ -49,6 +49,8 @@ namespace CustomMessage {
     constexpr SDK::MessageType::Type TREADMILL_ASK             = 0x0000001C;   // HybridX Run: the treadmill's distance, please
     constexpr SDK::MessageType::Type BESTS_UPDATE              = 0x0000001E;   // HybridX Run: personal bests
     constexpr SDK::MessageType::Type STREAK_LINE               = 0x0000001F;   // the Streak line after a save
+    constexpr SDK::MessageType::Type PARKED_RUN_INFO           = 0x00000022;   // Resume later: a run is parked
+    constexpr SDK::MessageType::Type PARK_RESULT               = 0x00000023;   // Resume later: parked, or why not
 
     // GUI --> Service
     constexpr SDK::MessageType::Type SETTINGS_SAVE         = 0x0000000A;
@@ -61,6 +63,8 @@ namespace CustomMessage {
     constexpr SDK::MessageType::Type WORKOUT_DETAILS_REQUEST = 0x00000017;
     constexpr SDK::MessageType::Type WORKOUT_END             = 0x00000018;
     constexpr SDK::MessageType::Type TREADMILL_DISTANCE      = 0x0000001D;  ///< HybridX Run: the answer to TREADMILL_ASK
+    constexpr SDK::MessageType::Type TRACK_PARK              = 0x00000020;  ///< Resume later: keep this paused run for next time
+    constexpr SDK::MessageType::Type PARKED_RUN_ANSWER       = 0x00000021;  ///< Resume later: the answer to PARKED_RUN_INFO
 
     // Service <-> GUI
     struct SettingsUpd : public SDK::MessageBase {
@@ -314,6 +318,32 @@ namespace CustomMessage {
         explicit TreadmillDistance(float metres) : TreadmillDistance() { this->metres = metres; }
     };
 
+    // Resume later (NOTES, "Resume later"): the GUI asks to park the paused run.
+    struct TrackPark : public SDK::MessageBase {
+        TrackPark() : SDK::MessageBase(TRACK_PARK) {}
+    };
+
+    // The service says whether it parked it. Only after an Ok does the GUI leave.
+    struct ParkResult : public SDK::MessageBase {
+        enum class Code : uint8_t { Ok = 0, NotPaused, NotPlain, NoJournal };
+        Code code = Code::Ok;
+        ParkResult() : SDK::MessageBase(PARK_RESULT) {}
+        explicit ParkResult(Code c) : ParkResult() { code = c; }
+    };
+
+    // A run was parked when the app opened: the GUI asks what to do with it.
+    struct ParkedRunInfo : public SDK::MessageBase {
+        uint32_t agoMin  = 0;   ///< how long ago it was parked, minutes
+        ParkedRunInfo() : SDK::MessageBase(PARKED_RUN_INFO) {}
+    };
+
+    // Resume: replay the run, leaving it paused. Discard: the run goes, no file made.
+    struct ParkedRunAnswer : public SDK::MessageBase {
+        bool resume = true;
+        ParkedRunAnswer() : SDK::MessageBase(PARKED_RUN_ANSWER) {}
+        explicit ParkedRunAnswer(bool resume) : ParkedRunAnswer() { this->resume = resume; }
+    };
+
     // HybridX Run: the athlete's numbers set on the watch (0 = not set /
     // automatic), written back to app_config.json by the service.
     struct Vo2ProfileSave : public SDK::MessageBase {
@@ -557,6 +587,7 @@ namespace CustomMessage {
     // The live data goes to the GUI as a whole struct every second; the running form fields
     // (cadence, step length) were added to it (136 bytes of data, 176 with the header on the host).
     static_assert(sizeof(TrackDataUpd) <= kMaxMessageBytes, "TrackDataUpd exceeds the 256-byte kernel pool block");
+    static_assert(sizeof(ParkedRunInfo) <= kMaxMessageBytes, "ParkedRunInfo exceeds the 256-byte kernel pool block");
 
 
     // The kernel's largest message block is 256 bytes.

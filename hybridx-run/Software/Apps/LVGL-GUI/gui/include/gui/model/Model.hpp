@@ -100,7 +100,7 @@ public:
     uint8_t getAccessoryState() const;
 
     // Hold-to-confirm: which action the shared TrackHoldConfirmation screen performs.
-    enum class HoldConfirmMode { Finish, Discard, EndWorkout };
+    enum class HoldConfirmMode { Finish, Discard, EndWorkout, DiscardParked };
     void setHoldConfirmMode(HoldConfirmMode mode);
     HoldConfirmMode getHoldConfirmMode() const;
 
@@ -138,6 +138,12 @@ public:
     /// HybridX Run: the personal bests (all zero until the service sends them).
     const CustomMessage::BestsUpd& getBests() const { return mBests; }
     void  sendTreadmillDistance(float metres);
+
+    // Resume later (NOTES, "Resume later"): keep the paused run for next time, and answer a parked one.
+    void     parkTrack();                       ///< the service parks it, answers ParkResult, and the GUI leaves on Ok
+    void     answerParkedRun(bool resume);      ///< Resume (replays it, paused) or Discard (it goes)
+    bool     hasParkedRun() const { return mParkedValid; }
+    uint32_t parkedAgoMin() const { return mParkedAgoMin; }
     /// The athlete's numbers set on the watch (R5): sent to the service, which
     /// saves them and answers with a fresh Vo2Info.
     void saveVo2Profile(uint16_t birthYear, uint8_t birthMonth, uint8_t maxHr, uint8_t restHr, bool tuningLog);
@@ -258,6 +264,8 @@ private:
     CustomMessage::Vo2Info mVo2Info              {};   ///< HybridX Run
     RunVo2::RunStatsResult mRunStats             {};   ///< HybridX Run: the run detail page
     float                  mTreadEstimateM       = 0.0f;   ///< HybridX Run: the treadmill run's estimate, metres
+    bool                   mParkedValid          = false;  ///< Resume later: a parked run waits for an answer
+    uint32_t               mParkedAgoMin         = 0;
     CustomMessage::BestsUpd mBests               {};       ///< HybridX Run: personal bests
 
     // Structured workouts
