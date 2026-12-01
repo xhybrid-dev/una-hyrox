@@ -1,4 +1,8 @@
-# X Clock: notes
+# Hybrid Clock (the watch face; code in `x-clock/`): notes
+
+**The face is named Hybrid Clock (Jon, 2 December 2026) and is being built in the HybridX brand: see `DESIGN.md` for the
+look and voice, and "Hybrid Clock: phases F1 and F2" below for what is built.** The rest of this file is the project's
+history under its working name "X Clock", from the Clock Probe (F0 and F0b) that settled what a face can do.
 
 A watch face for the UNA Watch that shows the HybridX family's data. **Phase F0 (the Clock Probe) has run on
 Jon's watch for three days and its main questions are answered (below); the wrist's battery cost is not settled.
@@ -10,16 +14,40 @@ phase, and work only on that phase.
 - The concept, shown to Jon on 26 November 2026 (a private page, 64-colour mock-up with ten states and the
   rule list): https://claude.ai/artifact/UyshHJqNEqoQuHCBsqEqjf. It is a concept, not a decision.
 
+## Hybrid Clock: phases F1 and F2 (from 2 December 2026)
+
+Jon's decisions: **name Hybrid Clock**; the activity-level rule and the colours as proposed; **the HybridX brand, with Space
+Grotesk for headers**. The plan (approved 2 December): the face in the brand, a generated and committed asset pipeline,
+the pure core with host tests, then the service and the GUI iterated on simulator captures, with the checks and a handover
+for Jon's Gate F2 (he installs `HybridClock_0.1.0.uapp` and wears it).
+
+**Step 1 done (scaffold and brand pipeline):**
+- `Software/Libs/Core` (pure), `Libs/App` (service), `Apps/LVGL-GUI`, `Apps/HybridClock-CMake`; identity and App ID in `DESIGN.md`.
+  Forked from the probe's headers (one time, **not drift-checked**, since the probe is frozen): `CivilDate`, `Fixed`,
+  `LightPolicy`, `LightLog`, `FrameWatch`, namespace `HybridClock`. Copied with drift checks (`check-copies.sh`,
+  `hybridx-link/Utilities/check-link-copies.sh`, both now cover the face): the activity link, X Training's `TodayFile`, X Run's `GlanceView`.
+- **Fonts and the X image generated and committed** by `assets/gen_assets.py`: Space Grotesk Bold 56 (the time) and Bold 20,
+  Medium 16 and 14, Anton 32, the blade X at 28 px (37 wide). `fonttools` cuts Medium and Bold from the variable font
+  (its default is Light); `lv_font_conv@1.5.3`, 2 bits, uncompressed. `pip` (fonttools, pypng, lz4, Pillow) and `npx` both work in the container.
+- **The screen is drawn** (`FaceScreen`) from `FaceView` (the data contract, header-only) and rendered by
+  `docs/experiments/capture_face.sh` over eight demo states (`Demo.hpp`). First look at the captures: the brand type and the
+  width, brightness and length coding of the rim read clearly; the time had to shrink from 64 to 56 px to clear the date
+  and the ring, and the VO2 trend moved beside its figure to clear the rim.
+- The icon: a `clock` colourway in the brand module (graphite disc, yellow seven-segment ring, white blade X), written to `x-clock/Resources/`.
+- The watch build links (local compile check): **`HybridClock_0.1.0.uapp` 193 KB** (the probe's was 206 KB; GUI 185 KB with the
+  fonts, service 3.6 KB for now). CI builds and collects it as `hybrid-clock`; `ctest` runs both host-test binaries
+  (probe 103 tests, face 21 so far).
+
 ## Phases
 
 | Phase | Work | Status |
 |---|---|---|
 | F0 | The Clock Probe: what a Clockface-type app can do on the watch | **Done on Jon's watch (27 to 29 November): see "Gate F0: results".** Open: the wrist subscription's cost, the colours, and **whether a face can light the screen on a raise** (the probe never asked). |
 | F0b | A small change to the probe: ask for the backlight on a wrist event, debounced, with quiet hours | **Done on Jon's watch (29 Nov to 2 Dec): a face can light the screen on a raise by asking** (Jon: "Lift to raise works well"; the kernel accepted all 98 requests; battery peaks agree). Open: the light-off-day control in his words, and how long it stays lit. See "Gate F0b: first results". |
-| F1 | The pure core: the face's mood rules, the week view, host tests | After F0 |
-| F2 | The face: rim, time, simulator captures, a text-fit audit | After F1 |
-| F3 | On Jon's wrist: a week of wear, the wrist subscription's battery cost | After F2 |
-| F4 | The store listing | After F3 |
+| F1 | The pure core: the activity-level rule, the week's grades, the voice, the face's clock, host tests | **In progress** (3 Dec; step 2 of the plan) |
+| F2 | The face: rim, time, X colon, headline, bottom band, night, the wake, the service; simulator captures; text-fit audit | **In progress**: the screen is drawn (step 1) |
+| F3 | On Jon's wrist: a week of wear, the face's battery cost and stability | After F2 (Gate F2) |
+| F4 | The store listing, a phone settings page | After F3 |
 
 ## Jon's wish list (27 November 2026)
 

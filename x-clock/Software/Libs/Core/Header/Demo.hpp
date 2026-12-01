@@ -1,0 +1,155 @@
+/**
+ ******************************************************************************
+ * @file    Demo.hpp
+ * @brief   Made-up faces, for designing the screen and for the captures: the simulator's
+ *          HYBRIDCLOCK_DEMO=n draws demoView(n) at demoClock(n) and ignores the service.
+ *          Header-only, no SDK. The host tests also run every scenario through the text-fit
+ *          checks, so a demo never shows something the real face could not.
+ ******************************************************************************
+ */
+
+#ifndef HYBRID_CLOCK_DEMO_HPP
+#define HYBRID_CLOCK_DEMO_HPP
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+#include "FaceView.hpp"
+
+namespace HybridClock
+{
+
+inline constexpr int kDemoCount = 8;
+
+inline void demoSet(char* dst, size_t cap, const char* src)
+{
+    std::snprintf(dst, cap, "%s", src);
+}
+
+inline ClockData demoClock(int n)
+{
+    ClockData c;
+    c.valid      = 1;
+    c.is12h      = 0;
+    c.monthFirst = 0;
+    c.month      = 12;
+    c.second     = 0;
+    c.day        = 20788;   // Tuesday 1 December 2026
+    switch (n) {
+        case 0:  c.hour = 18; c.minute = 42; c.wday = 2; c.mday = 2;  c.day = 20789; break;   // Wednesday evening
+        case 1:  c.hour = 23; c.minute = 14; c.wday = 4; c.mday = 4;  c.day = 20791; break;   // Friday night
+        case 2:  c.hour = 8;  c.minute = 5;  c.wday = 3; c.mday = 3;  c.day = 20790; break;
+        case 3:  c.hour = 7;  c.minute = 30; c.wday = 1; c.mday = 1;  break;
+        case 4:  c.hour = 12; c.minute = 6;  c.wday = 0; c.mday = 30; c.month = 11; c.day = 20787; break;
+        case 5:  c.hour = 9;  c.minute = 15; c.wday = 0; c.mday = 7;  c.day = 20794; break;
+        case 6:  c.hour = 21; c.minute = 58; c.wday = 5; c.mday = 5;  c.day = 20792; break;
+        default: c.hour = 17; c.minute = 3;  c.wday = 6; c.mday = 6;  c.day = 20793; break;
+    }
+    return c;
+}
+
+/// Scenario n: 0 banked (a busy week, a run today), 1 night, 2 ease off, 3 the plan today, 4 an engine
+/// gain, 5 a first week with nothing yet, 6 charging, 7 week closed.
+inline FaceView demoView(int n)
+{
+    FaceView v;
+    auto week = [&](const uint8_t (&lv)[kDays], const uint8_t (&fl)[kDays], const uint8_t (&mv)[kDays]) {
+        for (uint8_t i = 0; i < kDays; ++i) {
+            v.level[i] = lv[i];
+            v.fill[i]  = fl[i];
+            v.move[i]  = mv[i];
+        }
+    };
+    v.vo2x10     = 507;
+    v.vo2delta10 = 0;
+    v.trendCount = 5;
+    const uint8_t tr[5] = {2, 8, 11, 15, 19};
+    std::memcpy(v.trend, tr, sizeof(tr));
+    v.formZone   = static_cast<int8_t>(FormZone::Steady);
+    v.formMarker = 52;
+    v.battery    = 71;
+    v.today      = static_cast<int8_t>(demoClock(n).wday);
+
+    switch (n) {
+        case 0: {   // Wednesday evening: Monday's gym (high), Tuesday a run (low), today a run
+            week({2, 1, 1, 0, 0, 0, 0}, {100, 70, 55, 0, 0, 0, 0}, {60, 45, 80, 0, 0, 0, 0});
+            v.planned = 0x50;   // Friday and Sunday
+            v.trained = 1;
+            v.mood = static_cast<uint8_t>(Mood::Banked);
+            v.tone = static_cast<uint8_t>(Tone::Yellow);
+            demoSet(v.head, sizeof(v.head), "BANKED");
+            demoSet(v.line, sizeof(v.line), "3 of 4 this week");
+            break;
+        }
+        case 1: {   // Friday night: the week so far, no voice
+            week({2, 1, 1, 2, 2, 0, 0}, {100, 70, 55, 100, 90, 0, 0}, {60, 45, 80, 30, 70, 0, 0});
+            v.night = 1;
+            v.trained = 1;
+            demoSet(v.line, sizeof(v.line), "");
+            break;
+        }
+        case 2: {   // form below -30%
+            week({2, 2, 2, 1, 0, 0, 0}, {100, 100, 100, 60, 0, 0, 0}, {70, 60, 90, 20, 0, 0, 0});
+            v.mood = static_cast<uint8_t>(Mood::EaseOff);
+            v.tone = static_cast<uint8_t>(Tone::Orange);
+            v.formZone = static_cast<int8_t>(FormZone::EaseOff);
+            v.formMarker = 12;
+            demoSet(v.head, sizeof(v.head), "EASE OFF");
+            demoSet(v.line, sizeof(v.line), "Easy means easy.");
+            break;
+        }
+        case 3: {   // the plan today (X Training)
+            week({2, 0, 0, 0, 0, 0, 0}, {100, 0, 0, 0, 0, 0, 0}, {55, 0, 0, 0, 0, 0, 0});
+            v.planned = 0x6A;
+            v.mood = static_cast<uint8_t>(Mood::PlanToday);
+            v.tone = static_cast<uint8_t>(Tone::White);
+            demoSet(v.head, sizeof(v.head), "TEMPO");
+            demoSet(v.line, sizeof(v.line), "20 min 4:16/km");
+            break;
+        }
+        case 4: {   // X Run's VO2max rose
+            week({1, 1, 2, 1, 0, 2, 1}, {50, 65, 100, 40, 0, 100, 60}, {40, 60, 90, 30, 10, 85, 50});
+            v.trained = 1;
+            v.vo2delta10 = 10;
+            v.mood = static_cast<uint8_t>(Mood::Engine);
+            v.tone = static_cast<uint8_t>(Tone::Red);
+            demoSet(v.head, sizeof(v.head), "ENGINE +1.0");
+            demoSet(v.line, sizeof(v.line), "VO2max, from X Run");
+            break;
+        }
+        case 5: {   // a first week
+            v.trendCount = 0;
+            v.vo2x10 = 0;
+            v.formZone = -1;
+            v.mood = static_cast<uint8_t>(Mood::FirstX);
+            v.tone = static_cast<uint8_t>(Tone::White);
+            demoSet(v.head, sizeof(v.head), "FIRST X");
+            break;
+        }
+        case 6: {   // on the charger
+            week({2, 1, 2, 1, 2, 1, 0}, {100, 60, 100, 50, 100, 70, 0}, {60, 45, 80, 30, 70, 20, 0});
+            v.charging = 1;
+            v.battery = 78;
+            v.mood = static_cast<uint8_t>(Mood::Charging);
+            v.tone = static_cast<uint8_t>(Tone::Green);
+            demoSet(v.head, sizeof(v.head), "CHARGING");
+            demoSet(v.line, sizeof(v.line), "78%");
+            break;
+        }
+        default: {  // the week closed
+            week({2, 1, 2, 1, 2, 1, 1}, {100, 60, 100, 50, 100, 70, 55}, {60, 45, 80, 30, 70, 20, 40});
+            v.trained = 1;
+            v.mood = static_cast<uint8_t>(Mood::WeekClosed);
+            v.tone = static_cast<uint8_t>(Tone::Yellow);
+            demoSet(v.head, sizeof(v.head), "WEEK CLOSED");
+            demoSet(v.line, sizeof(v.line), "5-week streak");
+            break;
+        }
+    }
+    return v;
+}
+
+} // namespace HybridClock
+
+#endif // HYBRID_CLOCK_DEMO_HPP

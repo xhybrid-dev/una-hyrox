@@ -116,6 +116,9 @@ jobs:
           # do on the watch (read the family's shared files, hear a wrist raise) -- see
           # x-clock/docs/PROBE.md.
           build x-clock/Tools/Probe/Software/Apps/ClockProbe-CMake clock-probe
+          # Hybrid Clock (x-clock, phases F1 and F2): the face itself, in the HybridX brand -- see
+          # x-clock/docs/NOTES.md.
+          build x-clock/Software/Apps/HybridClock-CMake hybrid-clock
 
       - name: Collect
         run: |
@@ -142,6 +145,7 @@ jobs:
           cp hybridx-training/Output/Glance/*.uapp watch-apps/
           cp x-energy/Tools/Probe/Output/*.uapp watch-apps/
           cp x-clock/Tools/Probe/Output/*.uapp watch-apps/
+          cp x-clock/Output/*.uapp watch-apps/
           ls -l watch-apps
 
       - name: Upload
@@ -609,6 +613,8 @@ jobs:
       - name: X Clock host tests
         # The Clock Probe's core: the scan of the shared folder with the family's own readers, the
         # week view, the wrist and frame logs, every log row and screen line (and that each fits).
+        # And Hybrid Clock's (hybrid-clock-host-tests): the activity-level rule, the week's grades, the
+        # voice, the face's own clock and every string; ctest runs both binaries.
         run: |
           export UNA_SDK=$GITHUB_WORKSPACE/una-sdk
           cmake -S x-clock/Tests/Host -B ci-build/x-clock-tests -DCMAKE_BUILD_TYPE=Debug

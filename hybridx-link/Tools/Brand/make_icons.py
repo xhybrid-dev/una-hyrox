@@ -146,8 +146,19 @@ def g_training(pen, c, c2):
     pen.line([(11.5, base + 4.2), (48.5, base + 4.2)], 2.6, c)
 
 
+def g_clock(pen, c, c2):
+    # The face: the week's seven segments round the HybridX blade X (Hybrid Clock).
+    cx, cy, r = 30, 30, 22.5
+    step = 360.0 / 7
+    for i in range(7):
+        pen.arc(cx, cy, r, 270 + i * step + 4.5, 270 + (i + 1) * step - 4.5, 5.0, c)
+    h = round(pen.p(17))
+    x = brand.xmark(h, c2)
+    pen.img.alpha_composite(x, (round(pen.p(30) - x.width / 2), round(pen.p(30) - h / 2)))
+
+
 GLYPHS = {"race": g_race, "run": g_run, "trail": g_trail, "ride": g_ride,
-          "workout": g_workout, "streak": g_streak, "training": g_training}
+          "workout": g_workout, "streak": g_streak, "training": g_training, "clock": g_clock}
 
 
 def icon(kind, size, disc, glyph, glyph2, ss=4):
@@ -170,6 +181,7 @@ def master_colours(kind, glance=False):
         "workout": (cw["accent"], cw["dark"], cw["dark"]),
         "streak":  (cw["dark"], cw["accent"], cw["light"]),
         "training": (cw["accent"], (255, 255, 255), cw["accent2"]),
+        "clock":   (cw["dark"], cw["accent"], (255, 255, 255)),
     }
     disc, g1, g2 = table[kind]
     if glance:
@@ -196,7 +208,7 @@ def grid_colours(kind, glance=False):
 
 def main():
     os.makedirs(OUT_MASTERS, exist_ok=True)
-    listings = [(k, False) for k in brand.FAMILY] + [("streak", True), ("run", True), ("training", True)]
+    listings = [(k, False) for k in brand.FAMILY] + [("clock", False), ("streak", True), ("run", True), ("training", True)]
     previews = []
     for kind, glance in listings:
         cw = brand.COLOURWAYS[kind]

@@ -724,7 +724,22 @@ of each part can be measured against the Off nights.
   - a local watch compile check: Trail Quest's recipe with `x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake`
     into `x-energy/build/arm`.
 
-## X Clock (`x-clock/`) — Gates F0 and F0b
+## Hybrid Clock (`x-clock/`) — the watch face; Gates F0 and F0b done, phases F1 and F2 in progress
+**Hybrid Clock** (Jon, 2 December 2026; first called X Clock): the face for the UNA Watch, in the HybridX brand (Space Grotesk
+for headers, Anton for the headline, the blade X as the colon). Code stays in `x-clock/`; the shown name is "Hybrid Clock",
+the app folder `HybridClock`, the development App ID `F065DA9CE845FB7A`. **`x-clock/docs/DESIGN.md` is the look-and-voice
+contract and `NOTES.md` has the decisions and what is verified.** Layout: `x-clock/Software/Libs/Core` (pure; header-only for
+what the GUI uses: `FaceView.hpp`, `Demo.hpp`), `Libs/App` (service), `Apps/LVGL-GUI` (the screen, `gui/Palette.hpp` on the
+watch's grid), `Apps/HybridClock-CMake`; the probe stays in `Tools/Probe`. Fonts and the X image are **generated and
+committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node). Commands:
+host tests `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && ctest --test-dir
+x-clock/build-tests` (two binaries: `x-clock-host-tests` for the probe, `hybrid-clock-host-tests` for the face); the simulator
+`x-clock/Software/Apps/LVGL-GUI/simulator` (Ninja, `build/bin/HybridClockSimulator`; `HYBRIDCLOCK_DEMO=n` draws a demo state);
+every demo state captured: `x-clock/docs/experiments/capture_face.sh [out-dir]`; a local watch compile check as the others,
+with `x-clock/Software/Apps/HybridClock-CMake` into `x-clock/build/arm-face`. **The GUI keeps its own clock** (the service is
+sometimes dead for an hour after another app runs). Below: the Clock Probe's history, which settled what a face can do.
+
+### The Clock Probe (Gates F0 and F0b)
 A fifteenth app (27 November 2026): a watch face for the UNA Watch that shows the HybridX family's data.
 The concept (26 November): the rim is the week, seven segments, each graded by that day's activity; the time
 in rectangles; a one- or two-word headline that speaks only when a rule fires; form from Streak's model. Jon's

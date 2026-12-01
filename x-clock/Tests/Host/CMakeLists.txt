@@ -102,5 +102,34 @@ target_include_directories(worst_rows PRIVATE
     "${UNA_SDK_ROOT}/ThirdParty/coreJSON/source/include"
 )
 
+# ---- Hybrid Clock (x-clock/Software): the face's own pure core ---------------------------------------
+set(FACE_LIBS "${CMAKE_CURRENT_LIST_DIR}/../../Software/Libs")
+file(GLOB FACE_CORE_SOURCES     CONFIGURE_DEPENDS "${FACE_LIBS}/Core/Sources/*.cpp")
+file(GLOB FACE_LINK_SOURCES     CONFIGURE_DEPENDS "${FACE_LIBS}/Link/Sources/*.cpp")
+file(GLOB FACE_TRAINING_SOURCES CONFIGURE_DEPENDS "${FACE_LIBS}/Training/Sources/*.cpp")
+file(GLOB FACE_VO2_SOURCES      CONFIGURE_DEPENDS "${FACE_LIBS}/Vo2/Sources/*.cpp")
+file(GLOB FACE_TEST_SOURCES     CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/Face/*Test.cpp")
+
+add_executable(hybrid-clock-host-tests
+    ${FACE_TEST_SOURCES}
+    support/TreeFileSystem.cpp
+    ${FACE_CORE_SOURCES}
+    ${FACE_LINK_SOURCES}
+    ${FACE_TRAINING_SOURCES}
+    ${FACE_VO2_SOURCES}
+    ${SDK_JSON_SOURCES}
+)
+target_include_directories(hybrid-clock-host-tests PRIVATE
+    "${FACE_LIBS}/Core/Header"
+    "${FACE_LIBS}/Link/Header"
+    "${FACE_LIBS}/Training/Header"
+    "${FACE_LIBS}/Vo2/Header"
+    "${CMAKE_CURRENT_LIST_DIR}/support"
+    "${UNA_SDK_ROOT}/Libs/Header"
+    "${UNA_SDK_ROOT}/ThirdParty/coreJSON/source/include"
+)
+target_link_libraries(hybrid-clock-host-tests PRIVATE GTest::gtest_main)
+
 enable_testing()
 add_test(NAME x-clock-host-tests COMMAND x-clock-host-tests)
+add_test(NAME hybrid-clock-host-tests COMMAND hybrid-clock-host-tests)
