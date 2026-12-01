@@ -80,9 +80,12 @@ takes the line's place, so the plan is always visible (Jon's wish 2).
 
 A session scores **`max(heart-rate load, minutes x floor)`**, the floor 0 for runs, trail and rides and **1.5 a minute for
 X Workout**, because lifting's load is not in the heart rate (Jon's Saturday: 97 minutes at an average of 91 bpm, load 58).
-A day is the sum of its sessions. **High is 3.0 x Streak's fitness figure and low 0.65 x** (fitness from `streak_now.json`'s
-`lw`, floored at 20 for a new watch), so the bar rises as the wearer gets fitter. The three numbers live in `face.txt`
-(read at start and at midnight) until the store phase gives them a phone page.
+A day is the sum of its sessions. **High is 3.0 x Streak's fitness figure and low 0.25 x** (fitness from `streak_now.json`'s
+`lw`, floored at 20 for a new watch), so the bar rises as the wearer gets fitter. At a fitness of 46 that is about 138 points
+for high and 11 for low, so any real session shows a bar (the 0.65 x floated on 2 December would have left a 20-minute easy
+jog looking like a day off). A low day's bar is never shorter than 12% of its segment. The numbers live in `face.txt` (read at
+start and at midnight) until the store phase gives them a phone page: `high = 3.0`, `low = 0.25`, `floor = 1.5`, and the
+light's `light = on|off|auto`, `light_ms = 3000`, `quiet = 22-6` (`Core/FaceConfig`).
 
 ## The light and the wake
 

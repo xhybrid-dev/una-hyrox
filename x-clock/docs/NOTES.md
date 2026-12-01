@@ -38,6 +38,28 @@ for Jon's Gate F2 (he installs `HybridClock_0.1.0.uapp` and wears it).
   fonts, service 3.6 KB for now). CI builds and collects it as `hybrid-clock`; `ctest` runs both host-test binaries
   (probe 103 tests, face 21 so far).
 
+**Step 2 done (F1, the pure core; 3 December 2026, 122 face tests, probe's 103 unchanged):**
+- `Core/Header` + `Sources` (namespace `HybridClock`, the GUI-used ones header-only): `FaceConfig` (`face.txt`), `ActivityScore`
+  (the agreed rule: `max(HR load, minutes x floor)`, floor 1.5 a minute for X Workout's three kinds; thresholds from Streak's
+  fitness; `gradeDay`), `DayHistory` (14 days of the watch's own active minutes, saved as text; **a new day's first active-minutes
+  reading that still equals yesterday's final one is ignored until it changes**, which is what Jon's `days.csv` shows the sensor
+  doing just after midnight), `FaceClock` (the GUI's own clock: reading + kernel tick, rolls the day, wrap-safe), `FaceText`
+  (date, time, VO2 text), `FormBand` (Streak's four zones; marker 0..100, 20 points of form-over-fitness a zone), `WeekGrades`
+  (the rim: level, fill, movement, planned), `FaceMood` (the twelve rules, in order), `FaceBuilder` (the service's one call:
+  `buildFace(FaceInputs)`, plus `vo2RunUtc`/`ageSeconds`).
+- **`StreakProjector::loadFigures()`** is new in the link's original (and the nine synced copies): Streak's fitness and fatigue
+  moved to today even while the form word is still Learning. Additive; the link's 60 and Streak's 214 host tests pass.
+- Decisions made while building, **for Jon to hear**:
+  1. **`low` is 0.25 x fitness, not the 0.65 x floated.** At Jon's fitness of about 46 that is 11 points, not 30, so a 20-minute easy
+     jog shows a (short) bar instead of a day off. `face.txt` takes `low = 0.65` to restore it.
+  2. **The face lights on every raise by default** (`light = on`); the probe alternated days only to measure the battery.
+  3. **"A session counted today" (the X colon, BANKED) is Streak's own test**: at least Streak's minimum minutes and, if the goal is
+     one kind, that kind (`streak_now.json`'s `min`, `sc`). A 5-minute walk does not light the X.
+  4. **ENGINE +x.x uses X Run's `utc` (its latest run's end), not the file's modification time**: opening X Run rewrites the file,
+     which would have kept the headline alive for a day after every open. A tiny scan (`vo2RunUtc`) reads it; X Run's reader is untouched.
+  5. **No headline for a miss, and none for an unreachable week**: "n TO GO" fires only when the sessions left can still be done
+     and need all but at most one of the days left.
+
 ## Phases
 
 | Phase | Work | Status |
