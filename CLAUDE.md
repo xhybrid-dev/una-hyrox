@@ -735,7 +735,7 @@ committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install p
 host tests `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && ctest --test-dir
 x-clock/build-tests` (two binaries: `x-clock-host-tests` for the probe, `hybrid-clock-host-tests` for the face); the simulator
 `x-clock/Software/Apps/LVGL-GUI/simulator` (Ninja, `build/bin/HybridClockSimulator`; `HYBRIDCLOCK_DEMO=n` draws a demo state);
-every demo state captured: `x-clock/docs/experiments/capture_face.sh [out-dir]`; a local watch compile check as the others,
+every demo state captured (and every pixel checked against the panel's grid): `x-clock/docs/experiments/capture_face.sh [out-dir]`; the live face on pretend watches with the real service and files, its voice, light and flourish checked: `x-clock/docs/experiments/sim_face.sh [scenario] [out-dir]` (`make_face_family`; `SIM_TZ` moves the hour); the text-fit audit, pixel by pixel with the real fonts, after any change to text, font or layout: `x-clock/docs/experiments/audit.sh`; a local watch compile check as the others,
 with `x-clock/Software/Apps/HybridClock-CMake` into `x-clock/build/arm-face`. **The GUI keeps its own clock** (the service is
 sometimes dead for an hour after another app runs). Below: the Clock Probe's history, which settled what a face can do.
 

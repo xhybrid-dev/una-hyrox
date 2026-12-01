@@ -224,7 +224,7 @@ void Service::stop(const char* why)
 void Service::loadSettingsFiles()
 {
     bool found = false;
-    mCfg = loadConfig(mKernel.fs, mScratch, kStoreScratch, &found);
+    mCfg = loadConfig(mKernel.fs, mScratch, sizeof(mScratch), &found);
     if (!loadHistory(mKernel.fs, mScratch, kStoreScratch, mHistory)) {
         mHistory.clear();
     }
@@ -278,7 +278,7 @@ void Service::onNewDay(const ClockData& c)
         // The day turned while running: the settings may have been edited over USB, and the file log may be long.
         saveHistoryNow();
         bool found = false;
-        mCfg = loadConfig(mKernel.fs, mScratch, kStoreScratch, &found);
+        mCfg = loadConfig(mKernel.fs, mScratch, sizeof(mScratch), &found);
         rotateLog();
     }
     applyWrist(mCfg.light.setting != LightSetting::Off);
