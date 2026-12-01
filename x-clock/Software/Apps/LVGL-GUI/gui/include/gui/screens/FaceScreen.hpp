@@ -37,6 +37,7 @@ public:
 
     void onChanged() override;
     void onWake() override;
+    void onFrame() override;
 
 private:
     void draw();
@@ -46,6 +47,11 @@ private:
 
     Model&    mModel;
     lv_obj_t* mRoot = nullptr;
+
+    /// The wake flourish: the week's bars draw in, one day after another, for the first second after a raise lit
+    /// the screen. -1 when it is not playing; otherwise the frames since it began.
+    static constexpr int32_t kWakeFrames = 10;
+    int32_t mWake = -1;
 
     // The rim.
     lv_obj_t* mTrack[HybridClock::kDays] = {};

@@ -66,6 +66,7 @@ struct FaceView {
     char    line[kLineChars] = {}; ///< the line under it, or the plan's session, or empty
     int8_t  formZone     = -1;     ///< FormZone
     uint8_t formMarker   = 0;      ///< 0..100 across the band
+    uint8_t pad0         = 0;      ///< explicit, so no byte of a view is padding: the service compares views bytewise
     int16_t vo2x10       = 0;      ///< VO2max x 10; 0 = none
     int16_t vo2delta10   = 0;      ///< its change since the run before, x 10
     uint8_t trendCount   = 0;
@@ -73,6 +74,7 @@ struct FaceView {
     uint8_t battery      = 255;    ///< percent, 255 = not known
     uint8_t charging     = 0;
 };
+static_assert(sizeof(FaceView) == 88, "FaceView has no hidden padding (see pad0): update this if a field is added");
 
 /// The local time, pushed by the service (and kept by the GUI itself in between: FaceClock.hpp).
 struct ClockData {

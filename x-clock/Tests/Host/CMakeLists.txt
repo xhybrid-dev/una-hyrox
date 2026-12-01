@@ -130,6 +130,26 @@ target_include_directories(hybrid-clock-host-tests PRIVATE
 )
 target_link_libraries(hybrid-clock-host-tests PRIVATE GTest::gtest_main)
 
+# A pretend watch's shared folder for the face's simulator, in the real format (docs/experiments/sim_face.sh).
+add_executable(make_face_family
+    tools/make_face_family.cpp
+    support/TreeFileSystem.cpp
+    ${FACE_CORE_SOURCES}
+    ${FACE_LINK_SOURCES}
+    ${FACE_TRAINING_SOURCES}
+    ${FACE_VO2_SOURCES}
+    ${SDK_JSON_SOURCES}
+)
+target_include_directories(make_face_family PRIVATE
+    "${FACE_LIBS}/Core/Header"
+    "${FACE_LIBS}/Link/Header"
+    "${FACE_LIBS}/Training/Header"
+    "${FACE_LIBS}/Vo2/Header"
+    "${CMAKE_CURRENT_LIST_DIR}/support"
+    "${UNA_SDK_ROOT}/Libs/Header"
+    "${UNA_SDK_ROOT}/ThirdParty/coreJSON/source/include"
+)
+
 enable_testing()
 add_test(NAME x-clock-host-tests COMMAND x-clock-host-tests)
 add_test(NAME hybrid-clock-host-tests COMMAND hybrid-clock-host-tests)

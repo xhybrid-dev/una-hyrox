@@ -11,6 +11,8 @@
 
 #include "SDK/GUI/LVGL/Draw.hpp"
 
+#include "FaceText.hpp"
+
 #include "gui/Assets.hpp"
 #include "gui/Palette.hpp"
 
@@ -57,9 +59,6 @@ constexpr int32_t kBarW    = 3;
 constexpr int32_t kBarStep = 4;
 constexpr int32_t kBarMaxH = 12;
 constexpr int32_t kVo2Gap  = 6;     ///< between the figure and the bars
-
-const char* const kWeekday[7]  = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
-const char* const kMonthName[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
 
 uint32_t zoneColour(int zone, bool night)
 {
@@ -142,7 +141,20 @@ void FaceScreen::onChanged()
 
 void FaceScreen::onWake()
 {
-    // The wake flourish arrives with the live service (step 3).
+    mWake = 0;
+    drawRim(mModel.view(), mModel.view().night != 0);
+}
+
+void FaceScreen::onFrame()
+{
+    if (mWake < 0) {
+        return;
+    }
+    ++mWake;
+    if (mWake > kWakeFrames) {
+        mWake = -1;   // done: the rim is whole again (the draw below puts every bar at its full length)
+    }
+    drawRim(mModel.view(), mModel.view().night != 0);
 }
 
 void FaceScreen::draw()
@@ -161,13 +173,19 @@ void FaceScreen::drawRim(const FaceView& v, bool night)
         const bool planned = ((v.planned >> i) & 1u) != 0;
         Draw::setArcColor(mTrack[i], planned ? Palette::kSilver : Palette::kSlate);
 
+        // The flourish: each day's bar grows over four frames, a frame after the day before it.
+        int32_t progress = 100;
+        if (mWake >= 0) {
+            progress = (mWake - i) * 25;
+            progress = progress < 0 ? 0 : (progress > 100 ? 100 : progress);
+        }
         const uint8_t lv = v.level[i];
-        if (lv == static_cast<uint8_t>(Level::None) || v.fill[i] == 0) {
+        if (lv == static_cast<uint8_t>(Level::None) || v.fill[i] == 0 || progress == 0) {
             Draw::setHidden(mBar[i], true);
         } else {
             const bool high    = lv == static_cast<uint8_t>(Level::High);
             const int32_t span = dayEnd(i) - dayStart(i);
-            int32_t end        = dayStart(i) + (span * v.fill[i] + 50) / 100;
+            int32_t end        = dayStart(i) + (span * v.fill[i] * progress + 5000) / 10000;
             if (end <= dayStart(i)) {
                 end = dayStart(i) + 1;
             }
@@ -204,28 +222,10 @@ void FaceScreen::drawTime(const ClockData& c, const FaceView& v, bool night)
 {
     const uint32_t ink = night ? Palette::kSilver : Palette::kWhite;
     char h[8], m[8], d[24];
-    if (c.valid) {
-        if (c.is12h) {
-            const unsigned h12 = c.hour % 12u == 0 ? 12u : c.hour % 12u;
-            std::snprintf(h, sizeof(h), "%u", h12);
-            lv_label_set_text(mAmPm, c.hour >= 12 ? "PM" : "AM");
-        } else {
-            std::snprintf(h, sizeof(h), "%02u", static_cast<unsigned>(c.hour));
-            lv_label_set_text(mAmPm, "");
-        }
-        std::snprintf(m, sizeof(m), "%02u", static_cast<unsigned>(c.minute));
-        const unsigned wd = c.wday % 7u, mo = (c.month + 11u) % 12u;
-        if (c.monthFirst) {
-            std::snprintf(d, sizeof(d), "%s %s %u", kWeekday[wd], kMonthName[mo], static_cast<unsigned>(c.mday));
-        } else {
-            std::snprintf(d, sizeof(d), "%s %u %s", kWeekday[wd], static_cast<unsigned>(c.mday), kMonthName[mo]);
-        }
-    } else {
-        std::snprintf(h, sizeof(h), "--");
-        std::snprintf(m, sizeof(m), "--");
-        d[0] = '\0';
-        lv_label_set_text(mAmPm, "");
-    }
+    const char* ampm = "";
+    timeText(c, h, sizeof(h), m, sizeof(m), &ampm);
+    dateText(c, d, sizeof(d));
+    lv_label_set_text(mAmPm, ampm);
     lv_label_set_text(mHour, h);
     lv_label_set_text(mMin, m);
     lv_label_set_text(mDate, d);

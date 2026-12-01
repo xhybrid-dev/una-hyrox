@@ -42,6 +42,27 @@ uint8_t weekdayOfYmd(XTraining::Ymd d)
 
 } // namespace
 
+const char* moodName(Mood m)
+{
+    switch (m) {
+        case Mood::Silent:     return "silent";
+        case Mood::Charging:   return "charging";
+        case Mood::LowBattery: return "low_battery";
+        case Mood::RaceWindow: return "race";
+        case Mood::EaseOff:    return "ease_off";
+        case Mood::Engine:     return "engine";
+        case Mood::WeekClosed: return "week_closed";
+        case Mood::Banked:     return "banked";
+        case Mood::PlanToday:  return "plan";
+        case Mood::StillOn:    return "still_on";
+        case Mood::RestUp:     return "rest_up";
+        case Mood::ToGo:       return "to_go";
+        case Mood::FreshLegs:  return "fresh_legs";
+        case Mood::FirstX:     return "first_x";
+    }
+    return "?";
+}
+
 const char* kindHead(XTraining::Kind k)
 {
     using K = XTraining::Kind;

@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "FaceClock.hpp"
 #include "FaceView.hpp"
 #include "StreakNow.hpp"
 #include "TodayFile.hpp"
@@ -25,9 +26,6 @@
 namespace HybridClock
 {
 
-/// The hour the night starts and ends: the voice is silent and every colour drops a level in between.
-inline constexpr uint8_t kNightFrom  = 22;
-inline constexpr uint8_t kNightTo    = 6;
 /// A session still to do by this hour reads "STILL ON".
 inline constexpr uint8_t kStillOnHour = 19;
 /// The battery at or below which the face says so.
@@ -36,8 +34,6 @@ inline constexpr uint8_t kLowBattery = 15;
 inline constexpr uint32_t kEngineWindowSec = 86400;
 /// A plan that ends within this many days is a race window.
 inline constexpr int16_t kRaceWindowDays = 7;
-
-inline constexpr bool isNight(uint8_t hour) { return hour >= kNightFrom || hour < kNightTo; }
 
 struct MoodContext {
     bool     clockValid = false;
@@ -69,6 +65,9 @@ MoodResult decideMood(const MoodContext& c);
 
 /// "20 min 4:16/km": a plan row's own words, or just what when both do not fit @p cap.
 void planLine(const XTraining::TodayDay& d, char* out, size_t cap);
+
+/// A short name for the log ("banked", "ease_off").
+const char* moodName(Mood m);
 
 /// The headline for a kind of session ("TEMPO", "LONG RUN"), and the word for "Next: Thu Tempo".
 const char* kindHead(XTraining::Kind k);

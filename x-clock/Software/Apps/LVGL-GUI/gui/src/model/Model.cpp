@@ -8,7 +8,9 @@
 #include "gui/model/Model.hpp"
 #include "gui/model/ModelListener.hpp"
 
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 
 #include "Demo.hpp"
 
@@ -31,9 +33,11 @@ Model::Model()
     if (const char* demo = std::getenv("HYBRIDCLOCK_DEMO")) {
         const int n = std::atoi(demo);
         mView     = HybridClock::demoView(n);
-        mClock    = HybridClock::demoClock(n);
+        mNow      = HybridClock::demoClock(n);
+        mViewDay  = mNow.day;
         mHaveView = true;
         mDemo     = true;
+        mShown    = HybridClock::ageView(mView, mViewDay, mNow);
     }
 #endif
 }
@@ -50,9 +54,38 @@ void Model::changed()
     }
 }
 
+bool Model::refresh()
+{
+    if (mDemo) {
+        return false;
+    }
+    HybridClock::ClockData now = mFaceClock.now(lv_tick_get());
+    now.second = 0;   // the face shows minutes: only a turn of the minute (or the day) is a change
+    bool changed = std::memcmp(&now, &mNow, sizeof(now)) != 0;
+    mNow = now;
+    if (mViewDay == kNoDay && mNow.valid) {
+        mViewDay = mNow.day;   // the view came before the first time
+        changed  = true;
+    }
+    if (changed && mHaveView) {
+        mShown = HybridClock::ageView(mView, mViewDay == kNoDay ? mNow.day : mViewDay, mNow);
+    }
+    return changed;
+}
+
 void Model::tick()
 {
     ++mFrames;
+    if (refresh()) {
+        this->changed();
+    }
+    // The service is silent (it can be dead for an hour or more after another app): if the day has moved on
+    // from what it last told us, ask again now and then. A live service answers; a dead one costs nothing.
+    if (!mDemo && mNow.valid && mHaveView && mViewDay != kNoDay && mNow.day != mViewDay &&
+        static_cast<uint32_t>(mFrames - mLastStaleAsk) >= kStaleAskFrames) {
+        mLastStaleAsk = mFrames;
+        SDK::send_msg<CustomMessage::GuiRefresh>(mKernel);
+    }
     if (mResumed) {
         mResumed = false;
         ++mResumes;
@@ -65,6 +98,9 @@ void Model::tick()
         mSuspended = false;
         ++mSuspends;
         sendLife(2);
+    }
+    if (modelListener) {
+        modelListener->onFrame();
     }
     if (mFrames % kReportEvery == 0) {
         sendReport();
@@ -99,13 +135,21 @@ bool Model::customMessageHandler(SDK::MessageBase* msg)
     }
     switch (msg->getType()) {
         case CustomMessage::FACE_VIEW:
+            refresh();
             mView     = static_cast<CustomMessage::FaceView*>(msg)->d;
+            mViewDay  = mNow.valid ? mNow.day : kNoDay;
             mHaveView = true;
+            mShown    = HybridClock::ageView(mView, mViewDay == kNoDay ? mNow.day : mViewDay, mNow);
             break;
         case CustomMessage::FACE_CLOCK:
-            mClock = static_cast<CustomMessage::FaceClock*>(msg)->d;
+            mFaceClock.set(static_cast<CustomMessage::FaceClock*>(msg)->d, lv_tick_get());
+            refresh();
+            if (mHaveView) {
+                mShown = HybridClock::ageView(mView, mViewDay == kNoDay ? mNow.day : mViewDay, mNow);
+            }
             break;
         case CustomMessage::FACE_WAKE:
+            LOG_INFO("wake flourish\n");
             if (modelListener) {
                 modelListener->onWake();
             }

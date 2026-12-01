@@ -4,12 +4,16 @@
 
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <vector>
 
 #include "ActivityLink.hpp"
 #include "FaceBuilder.hpp"
 #include "FaceClock.hpp"
 #include "LoadHistory.hpp"
+#include "StreakNow.hpp"
 #include "TodayFile.hpp"
+#include "TreeFileSystem.hpp"
 
 namespace Fx
 {
@@ -58,8 +62,8 @@ inline XTraining::TodayData planFile(uint8_t planId = 1)
     d.weeks = 10;
     d.start = 20261001;
     d.end   = 20261220;
-    d.first = 20261123;
-    d.last  = 20261220;
+    d.first = 20261130;
+    d.last  = 20261213;
     d.count = 0;
     return d;
 }
@@ -98,6 +102,63 @@ inline HybridXLink::StreakLine streakLine(uint8_t done, uint8_t target, bool has
     l.streak    = weeks;
     return l;
 }
+
+// ---- a pretend watch, in the real formats --------------------------------------------------------------
+
+inline const char* kSandbox = "/Apps/HybridClock";
+inline const char* kHx      = "/Apps/SharedData/HybridX/";
+
+/// An activity summary, made by the link's own encoder.
+inline std::string actText(const char* app, const std::vector<HybridXLink::Entry>& entries)
+{
+    HybridXLink::ActivityFile f;
+    std::strncpy(f.app, app, sizeof(f.app) - 1);
+    for (const auto& e : entries) {
+        if (f.count < HybridXLink::kMaxEntries) {
+            f.entries[f.count++] = e;
+        }
+    }
+    char buf[HybridXLink::kMaxBytes + 64];
+    const size_t n = HybridXLink::encode(f, buf, sizeof(buf));
+    return std::string(buf, n);
+}
+
+/// Streak's summary for the week of @p weekStart: a goal of @p target, @p counted sessions so far, and (with
+/// @p load) a training load window of fitness @p fit and fatigue @p fat that began @p history days ago.
+inline std::string streakNowText(int32_t weekStart, uint8_t target, uint8_t counted, uint16_t streak, bool load = false,
+                                 uint32_t fit = 4000, uint32_t fat = 4000, int32_t history = 40)
+{
+    HybridXLink::StreakNow s;
+    s.day       = weekStart + 1;
+    s.weekStart = weekStart;
+    s.target    = target;
+    s.minMinutes = 10;
+    s.counted   = counted;
+    s.streak    = streak;
+    if (load) {
+        s.hasLoad = true;
+        s.at      = static_cast<uint32_t>(weekStart + 1) * 86400u;
+        s.load.started     = true;
+        s.load.firstDay    = weekStart + 1 - history;
+        s.load.openStart   = weekStart - 13;
+        s.load.fitnessX100 = fit;
+        s.load.fatigueX100 = fat;
+        s.load.seeded      = true;
+    }
+    char buf[HybridXLink::kStreakNowMaxBytes + 64];
+    const size_t n = HybridXLink::encodeStreakNow(s, buf, sizeof(buf));
+    return std::string(buf, n);
+}
+
+inline std::string planText(const XTraining::TodayData& d)
+{
+    char buf[XTraining::TodayFile::kMaxJsonBytes + 64];
+    const size_t n = XTraining::TodayFile::write(d, buf, sizeof(buf));
+    return std::string(buf, n);
+}
+
+inline const char* kVo2Json = "{\"v\":2,\"vo2maxX10\":523,\"runs\":4,\"utc\":1791000000,\"beforeX10\":519,"
+                              "\"trend\":[505,512,519,523]}";
 
 } // namespace Fx
 

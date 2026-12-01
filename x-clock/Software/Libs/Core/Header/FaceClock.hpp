@@ -23,6 +23,12 @@
 namespace HybridClock
 {
 
+/// The night: the voice is silent and every colour drops a level from 22:00 until 06:00. The GUI judges it
+/// from its own clock, so a service that has died cannot leave the face in daylight at midnight.
+inline constexpr uint8_t kNightFrom = 22;
+inline constexpr uint8_t kNightTo   = 6;
+inline constexpr bool isNight(uint8_t hour) { return hour >= kNightFrom || hour < kNightTo; }
+
 /// Monday 0 .. Sunday 6 for a local day number (1970-01-01 was a Thursday).
 inline uint8_t weekdayOfDay(int32_t day)
 {

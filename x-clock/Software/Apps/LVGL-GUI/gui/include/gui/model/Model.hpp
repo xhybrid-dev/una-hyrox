@@ -1,8 +1,15 @@
 /**
  ******************************************************************************
  * @file    Model.hpp
- * @brief   Hybrid Clock's GUI model: the last view and time the service sent, the GUI's own
+ * @brief   Hybrid Clock's GUI model: the last view the service sent, the GUI's own clock, its own
  *          frame count and its report to the service.
+ *
+ * The time never depends on the service being alive (it has been dead for an hour or more after some
+ * apps): the service pushes the local time once a minute, and this model advances it by the kernel's
+ * tick (FaceClock), rolls the day over itself and re-draws when the minute turns. What the service last
+ * said about the rest is aged to the model's own clock before it is drawn (ViewAge.hpp): night, today's
+ * mark, and the day's facts. If the day has moved on from the view, it asks the service again, at most
+ * every fifteen minutes.
  *
  * It counts frames (one LVGL timer firing per kernel tick), notes each resume and suspend
  * and reports to the service: at once for a resume or suspend, and every 50 frames otherwise.
@@ -28,7 +35,9 @@
 #include "SDK/Kernel/Kernel.hpp"
 
 #include "Commands.hpp"
+#include "FaceClock.hpp"
 #include "FaceView.hpp"
+#include "ViewAge.hpp"
 
 class ModelListener;
 
@@ -43,8 +52,10 @@ public:
 
     void bind(ModelListener* listener) { modelListener = listener; }
 
-    const HybridClock::FaceView&  view() const { return mView; }
-    const HybridClock::ClockData& clock() const { return mClock; }
+    /// What to draw now: the service's last view, aged to this model's own clock.
+    const HybridClock::FaceView&  view() const { return mShown; }
+    /// The local time now (to the minute), from the model's own clock.
+    const HybridClock::ClockData& clock() const { return mNow; }
     bool                          haveView() const { return mHaveView; }
 
     /// LVGL calls this once per frame (a 1 ms timer fires on every lv_timer_handler call).
@@ -54,8 +65,15 @@ protected:
     ModelListener*     modelListener;
     const SDK::Kernel& mKernel;
 
-    HybridClock::FaceView  mView {};
-    HybridClock::ClockData mClock {};
+    static constexpr int32_t  kNoDay       = INT32_MIN;
+    static constexpr uint32_t kStaleAskFrames = 9000;   ///< 15 minutes at 10 frames a second
+
+    HybridClock::FaceView  mView {};       ///< as the service sent it
+    HybridClock::FaceView  mShown {};      ///< ... aged to the model's own clock
+    HybridClock::FaceClock mFaceClock;
+    HybridClock::ClockData mNow {};
+    int32_t                mViewDay = kNoDay;   ///< the local day the view arrived on
+    uint32_t               mLastStaleAsk = 0;
     bool                   mHaveView = false;
     bool                   mDemo     = false;   ///< the simulator's scenario: the service is ignored
 
@@ -66,6 +84,8 @@ protected:
     uint16_t      mSuspends  = 0;
 
     void tick();
+    /// Re-read the model's clock and age the view; true if what is drawn has changed.
+    bool refresh();
     void sendLife(uint8_t kind);
     void sendReport();
     void changed();

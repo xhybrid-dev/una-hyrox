@@ -17,6 +17,8 @@ public:
     virtual void onChanged() {}
     /// The screen was lit by a raise: play the flourish.
     virtual void onWake() {}
+    /// Once a frame (10 a second), for what animates.
+    virtual void onFrame() {}
 };
 
 #endif // MODEL_LISTENER_HPP
