@@ -10,6 +10,7 @@ log shows, or that it cannot tell from this log (and what to do about it).
 import csv
 import datetime
 import glob
+import math
 import os
 import random
 import re
@@ -81,6 +82,12 @@ def bootstrap_diff(on, off):
 
 BURST = re.compile(r"kind=(\w+) n=(\d+) dropped=(\d+) peak=(-?\d+) s=(.*)")
 LIT_X100 = 500   # a reading beyond 5 mA of discharge counts as lit (a quiet face draws 0.6 mA, a backlight 20 to 50)
+
+
+def fisher_one_sided(a, n1, b, n2):
+    """P(at least a of the a + b hits fall in group 1) when the hits are spread at random over n1 + n2 windows."""
+    k, n = a + b, n1 + n2
+    return sum(math.comb(n1, x) * math.comb(n2, k - x) for x in range(a, min(k, n1) + 1)) / math.comb(n, k)
 
 
 def parse_burst(detail):
@@ -327,51 +334,33 @@ def main():
             p(f"- **{bad_send} request(s) could not be sent** (`send_ok=0`): the kernel message could not be made or queued.")
 
         # the ten-second current windows
-        wins = [(e, parse_burst(e["detail"])) for e in burst_ev]
-        wins = [(e, w) for e, w in wins if w]
+        wins = [w for w in (parse_burst(e["detail"]) for e in burst_ev) if w and w["samples"]]
         p("")
-        p(f"- current windows: {len(wins)} written, {len(burst_fail)} could not start "
+        p(f"- current windows: {len(wins)} with readings, {len(burst_fail)} could not start "
           "(`burst_failed`: the gauge would not report once a second).")
-        base = statistics.median([cur for _, cur in quiet]) if quiet else 0.6
-        for kind, title in (("sent", "after a request"), ("control", "a raise with no request (control)")):
-            ws = [w for _, w in wins if w["kind"] == kind and w["samples"]]
-            if not ws:
-                continue
-            peaks = sorted(max(c for _, c in w["samples"]) for w in ws)
-            lit = sum(1 for pk in peaks if pk * 100 > LIT_X100)
-            nsamp = sorted(len(w["samples"]) for w in ws)
-            p(f"- {title}: {len(ws)} window(s), {nsamp[len(nsamp)//2]} samples each (median); peak discharge "
-              f"median {peaks[len(peaks)//2]:.1f} mA, largest {peaks[-1]:.1f} mA; **{lit} of {len(ws)} rose above "
-              f"{LIT_X100/100:.0f} mA**.")
-            if kind == "sent":
-                secs = [sum(1 for _, c in w["samples"] if c * 100 > LIT_X100) for w in ws]
-                p(f"  - readings above that, a second apart, so about {statistics.median(secs):.0f} s lit (median)")
-                mah = []
-                for w in ws:
-                    sm = w["samples"]
-                    if len(sm) >= 3:
-                        area = sum(((sm[i][1] + sm[i + 1][1]) / 2 - base) * (sm[i + 1][0] - sm[i][0]) / 1000.0
-                                   for i in range(len(sm) - 1))
-                        mah.append(max(0.0, area) / 3600.0)
-                if mah:
-                    per_light = statistics.median(mah)
-                    sent_days = [per[k].get("sent", 0) for k in per if per[k].get("sent", 0)]
-                    p(f"  - charge above the quiet baseline ({base:.2f} mA): about {per_light*1000:.1f} uAh a light (median of "
-                      f"{len(mah)}); at {max(sent_days) if sent_days else 0} lights on the busiest day that is "
-                      f"{per_light * (max(sent_days) if sent_days else 0):.2f} mAh")
         if wins:
-            sent_w = [w for _, w in wins if w["kind"] == "sent" and w["samples"]]
-            ctl_w = [w for _, w in wins if w["kind"] == "control" and w["samples"]]
-            rose = lambda ws: sum(1 for w in ws if max(c for _, c in w["samples"]) * 100 > LIT_X100)
-            if sent_w:
-                if rose(sent_w) * 2 >= len(sent_w):
-                    p("- **Reading:** the current rose after the request, so the light drew power: the kernel acted on a "
-                      "face's request. Jon's eyes are the other half of the answer.")
-                else:
-                    p("- **Reading:** the current did not rise after most requests. Either the gauge does not show a "
-                      "short load (look at the samples in events.csv) or the request was ignored. Jon's eyes decide.")
-            if ctl_w and rose(ctl_w) * 2 >= len(ctl_w):
-                p("- **Reading:** raises with no request also drew power: something lights the screen on a raise by itself.")
+            distinct = [len({c for _, c in w["samples"]}) for w in wins]
+            p(f"- **the gauge's reading is refreshed every few seconds, not every second**: a window of "
+              f"{statistics.median([len(w['samples']) for w in wins]):.0f} samples held {statistics.mean(distinct):.1f} different "
+              "readings on average. A window therefore sees about two fresh readings, and can miss a light of a few "
+              "seconds altogether (a 3 s light against a refresh every 4 to 5 s should be caught about two times in three).")
+            peaks = {}
+            for kind, title in (("sent", "after a request"), ("control", "a raise with no request (control)")):
+                pk = sorted(max(c for _, c in w["samples"]) for w in wins if w["kind"] == kind)
+                peaks[kind] = pk
+                if pk:
+                    p(f"- {title}: {len(pk)} window(s); peak discharge median {pk[len(pk)//2]:.1f} mA, largest {pk[-1]:.1f} mA; "
+                      + ", ".join(f"{sum(1 for x in pk if x >= t)} at {t} mA or more" for t in (10, 15, 20)) + ".")
+            s15, c15 = [sum(1 for x in peaks.get(k, []) if x >= 15) for k in ("sent", "control")]
+            ns, nc = len(peaks.get("sent", [])), len(peaks.get("control", []))
+            if ns and nc:
+                p(f"- at 15 mA or more: {s15} of {ns} after a request against {c15} of {nc} with none (one-sided Fisher "
+                  f"exact p = {fisher_one_sided(s15, ns, c15, nc):.3f}). A lit backlight draws 20 to 50 mA (the SDK's "
+                  "table); the baseline here is about 0.6 mA with spikes to 10 mA or more.")
+                p("  **Read it with Jon's notes.** A small p says the requests were followed by a load that raises do not "
+                  "make on their own. It does not say the screen lit every time: the gauge misses short loads (above).")
+            p("  The cost of a light cannot be read from these windows (the readings are too sparse); the day-by-day "
+              "comparison below is the better price.")
         elif lights and any(e["detail"].startswith("sent") for e in lights):
             p("- no current windows came back: only Jon's eyes and the minute rows can say what the light did.")
 

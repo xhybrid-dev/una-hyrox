@@ -248,9 +248,11 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
   `charging` event before it** (the other stops that evening were USB), right after a `gui_resume` and `gui_suspend`
   (an app took the screen), and **no minute row until 20:50 (64 minutes)**, when the face started again by itself with
   `charging off`. X Training rewrote `training_today.json` at 20:00:40 (the plan's end moved to 13 December), so
-  **X Training is the likely app, as on Friday (94 minutes)**; Jon to confirm what he opened at about 19:46. If it is,
-  that is two of two X Training stops against none for X Workout and X Run. The face's service dies while that app is
-  in front and starts again by itself afterwards; the real face must be built for it.
+  **X Training is the likely app, as on Friday (94 minutes)**; Jon to confirm what he opened at about 19:46.
+  **Update (Monday, 0.2.0 logs): a third stop, 13:18:11, 48 s before an X Training session began recording**, so every
+  X Training session seen (Friday, Monday) stopped the face, against none for X Workout (Saturday, Monday) and X Run
+  (Sunday). The face's service dies while that app is in front and starts again by itself afterwards; the real face
+  must be built for it.
 - Every USB connection stopped the service the same way (8 starts, 8 `COMMAND_APP_STOP`, the last six within a
   minute of `charging on`), and it **always came back by itself** when the cable came out.
 - It **restarted by itself** after that run and after the flat-battery reboot. After USB (Sunday 19:11 the log ends)
@@ -295,12 +297,40 @@ a new one.
 
 ### Gate F0b: built (29 November 2026; not yet on a watch)
 
-**Status (1 December): 0.2.0 has not run on the watch.** Jon's complete logs (to Sunday 20:53) are all version 0.1.0: no
-`light_mode` or `light` line, and `probe_report.py` section 9 says so. The probe's own scan at 20:53 lists
-**`ClockProbe_0.2.0.uapp` (206,484 bytes, written 20:47:48) in `../SharedData`**, with its `._` file (made by a Mac), so the
-package went into the shared folder, next to `ClockProbe`, and not into `Apps/ClockProbe/`. The CI build (green for
-`e416705`) is what was copied; the watch never saw it as an app. The install step in `PROBE.md` now says where it goes
-and how to tell (the footer must say `Probe 0.2.0`).
+**Status (1 December): 0.2.0 ran on the watch from Sunday 29 Nov 21:50 to Tuesday 1 Dec 20:59** (first results below).
+Jon had copied `ClockProbe_0.2.0.uapp` into `Apps/SharedData` by mistake, **and the watch installed and ran it from there**:
+the probe's folder is then `SharedData` itself (its logs are in `SharedData/Logs`, and its `../SharedData` listing shows
+`Logs/` and the package). I first wrote that "the watch never saw it as an app": **that was wrong**, corrected here and in
+`PROBE.md`. The watch installs a face from any folder under `Apps/`; nothing broke, so Jon left it there.
+
+#### Gate F0b: first results (Jon's logs, 29 Nov 21:50 to 1 Dec 20:59)
+
+- **The rules held.** 366 wrist decisions. On Monday 30 Nov (light on): **98 requests sent, every one `send_ok=1`, all between
+  06:00 and 22:00**; 45 held back as quiet (every one between 00:00 and 06:00), 16 as too soon, and **34 as hidden, 25 of them
+  while X Workout was running (17:19 to 17:52): the "GUI reported within 8 s" test did keep the face from lighting the screen
+  under another app.** On the two off days (Sun, Tue): 100 control raises, 73 skipped as off.
+- **The current windows work, but the gauge is coarse.** 89 windows written, none failed (`BATTERY_METRICS` accepts one reading a
+  second and goes back to once a minute). **The gauge refreshes its current only every 4 to 5 seconds** (a window of 9 readings
+  held 2.3 different values), so a window sees about two fresh readings and can miss a 3 s light.
+- **After a request: peaks up to 43 mA; with no request: never above 14 mA.** Sent windows: 73, peak median 8.4 mA, 13 at 15 mA or
+  more (largest 43.4, 41.1, 38.3, 33.8, 29.1, 25.3 mA: the SDK's 20 to 50 mA backlight range), 8 at 20 or more. Control windows:
+  15, largest 13.9 mA, **none at 15 or more** (one-sided Fisher exact p = 0.072). **That is suggestive, not conclusive**: a 3 s
+  light should be caught in about two windows in three if it lit every time, and 18% were. Either it did not light every time or
+  the gauge lags; the screen itself is Jon's to say. `probe_report.py` section 9 was corrected to say only this (its first version
+  claimed "the kernel acted"; it used a 5 mA threshold that the baseline's own spikes cross).
+- **Battery.** Quiet minutes, light on 1,057 against off 1,242: on minus off **+0.15 mA, 95% interval -0.26 to +0.58** (24 hours
+  each): no whole-day cost seen, with about 100 lights on the day. Even 30 mA for 3 s a time is 0.1 mA averaged over the day.
+- **The face is stopped by X Training, three times of three.** Mon 13:18:11 `COMMAND_APP_STOP` with no USB, **48 s before
+  X Training's session was recorded from 13:18:59** (Friday: 19 s); it started again at 14:19:15, two minutes after the session
+  was saved (14:17:10). Sunday 19:46:52 (no session; the app opened) is the third. X Workout (Monday 17:19) and X Run
+  (Sunday morning) did **not** stop it. Still not known why (memory is a guess).
+- **Windows are capped per process, not per day** (`CurrentBurst` lives in the service): Monday's three starts allowed 74
+  sent windows against the cap of 30. Harmless; noted.
+- **Not yet in: Jon's notes** (did the screen light by itself on a raise, how long, was the time right, tonight's control).
+
+**Next, if his notes are ambiguous, a sharper test needs no rebuild:** `light.txt` containing `on 8000 0 0` (an 8 s light, no
+quiet hours) makes every window span at least one gauge refresh, so a lit screen must show 20 mA or more in nearly every
+window and an ignored request must not.
 
 Jon agreed to the plan above ("let's go ahead with building it further"). **Probe version 0.2.0**, one change to
 the face and nothing in the design:

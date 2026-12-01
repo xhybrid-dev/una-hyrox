@@ -30,16 +30,13 @@ compared. Tonight (Sunday 29 November) is an **off** day, so it is the control. 
 
 1. On GitHub, **Actions**, the newest **Watch builds** run with a green tick on `claude/brave-cannon-bjrzzn`.
    Download **watch-apps** and unzip it. Inside is `ClockProbe_0.2.0.uapp`.
-2. Connect the watch by USB. Open the drive's **`Apps`** folder; inside it you will see **`ClockProbe`** and a folder
-   called **`SharedData`** (the HybridX apps keep their files there). Open **`ClockProbe`** (the one that holds
-   `Logs`), **delete `ClockProbe_0.1.0.uapp`** and copy `ClockProbe_0.2.0.uapp` **into that folder**. Leave `Logs` alone
-   (I already have what is in it; deleting it to start clean is also fine).
-   **If a `ClockProbe_0.2.0.uapp` is already in `Apps/SharedData` (the probe's log showed one there on 29 November),
-   delete that copy** and its `._ClockProbe_0.2.0.uapp`: the watch does not install from there, so the face stayed
-   at 0.1.0.
+2. Connect the watch by USB. Open the drive's **`Apps`** folder and the folder the probe lives in: **`ClockProbe`**
+   (it holds `Logs`), delete `ClockProbe_0.1.0.uapp` and copy `ClockProbe_0.2.0.uapp` into it. (On 29 November the
+   package went into `Apps/SharedData` by mistake and **the watch ran it from there without a problem**, its logs
+   landing in `SharedData/Logs`. If you did that, leave it where it is: moving it would start fresh logs.)
 3. Eject safely, unplug, and **power the watch off and on**. Check Settings, Watch Face, that Clock Probe is still
-   your face. The footer under the rows now says **`Probe 0.2.0`**. **If it still says `Probe 0.1.0`, the new file is not
-   in `Apps/ClockProbe/`: look again at step 2.**
+   your face. The footer under the rows now says **`Probe 0.2.0`**. **If it still says `Probe 0.1.0`, the new file did
+   not replace the old one: look again at step 2.**
 
 If the face is missing, blank, or the watch restarts, stop and tell me what you saw.
 
@@ -74,6 +71,14 @@ and on (it is read when the face starts and at midnight). Other words: `off`, or
 After the word come three optional numbers: how long the light stays on in milliseconds (1000 to 10000), then the
 hour the quiet period starts and the hour it ends (`on 5000 23 5`; the same number twice means no quiet hours).
 Delete the file to go back to `auto`.
+
+### Step 3b (optional, only if step 3 leaves you unsure): an 8-second light
+
+The battery gauge refreshes its reading only every 4 to 5 seconds, so a 3-second light can slip between two readings.
+A longer light cannot. Put a text file called **`light.txt`** in the **folder the probe lives in** (`Apps/SharedData`
+if you left it there) containing `on 8000 0 0` (the light on, 8 seconds, no quiet hours), power the watch off and on,
+and do ten raises as in step 3. Each should light the screen for about 8 seconds, and the log should show about 20 mA
+or more in nearly every window. Delete the file afterwards to go back to the 3-second `auto`.
 
 ### Step 4: wear it for three days
 
