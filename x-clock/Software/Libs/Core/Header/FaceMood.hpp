@@ -63,7 +63,11 @@ struct MoodResult {
 
 MoodResult decideMood(const MoodContext& c);
 
-/// "20 min 4:16/km": a plan row's own words, or just what when both do not fit @p cap.
+/// The longest plan line (the session and its pace) shown: wider ones show the session alone. About 8 px a character at
+/// Space Grotesk Medium 16, on the chord the line sits in (the audit, docs/experiments/audit.sh, measures the real fonts).
+inline constexpr size_t kPlanLineChars = 21;
+
+/// "20 min 4:16/km": a plan row's own words, or just the session when both are longer than kPlanLineChars.
 void planLine(const XTraining::TodayDay& d, char* out, size_t cap);
 
 /// A short name for the log ("banked", "ease_off").

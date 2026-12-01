@@ -120,6 +120,7 @@ add_executable(hybrid-clock-host-tests
     ${SDK_JSON_SOURCES}
 )
 target_include_directories(hybrid-clock-host-tests PRIVATE
+    "${CMAKE_CURRENT_LIST_DIR}/../../Software/Apps/LVGL-GUI/gui/include"   # Palette.hpp, which has no LVGL in it
     "${FACE_LIBS}/Core/Header"
     "${FACE_LIBS}/Link/Header"
     "${FACE_LIBS}/Training/Header"

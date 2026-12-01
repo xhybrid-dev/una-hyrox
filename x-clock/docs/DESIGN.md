@@ -9,7 +9,7 @@ store phase). Read `NOTES.md` for the decisions and what has been verified. This
 
 ```
               MON 30 NOV            the date: Space Grotesk Medium 14, tracked, silver
-            18 X 42                  the time: Space Grotesk Bold 56; the colon is the HybridX blade X once
+            18 X 42                  the time: Space Grotesk Bold 52; the colon is the HybridX blade X once
                                      a session has counted today (yellow), a colon otherwise
              BANKED                  the headline: Anton 32, one or two words, silent unless a rule fires
         3 of 4 this week             the line: Space Grotesk Medium 16 (or today's session from X Training)
@@ -47,11 +47,12 @@ Night uses the same colours one level down on each channel (`Palette::dim`).
 
 ## Type (generated, committed: `Software/Apps/LVGL-GUI/assets/gen_assets.py`)
 
-The brand's own: Space Grotesk (Bold 700 for the time, Medium 500 for lines, Bold 20 spare) and Anton for the one big
-phrase, as the brand does on its campaigns. The variable Space Grotesk in `hybridx-link/Tools/Brand/fonts/` ships with
+The brand's own: Space Grotesk (Bold 700 for the time at 52 px with two pixels less between its digits, Medium 500 for the
+lines at 16 and 14, Bold 20 spare) and Anton 32 for the one big phrase, as the brand does on its campaigns. The variable Space Grotesk in `hybridx-link/Tools/Brand/fonts/` ships with
 Light as its default, so fontTools cuts the static weights, then `lv_font_conv@1.5.3` at 2 bits a pixel with only the
 glyphs each face needs (the time carries digits and the colon alone). The blade X is Jon's `x-mark.png` as an A8 image,
-tinted when drawn. Fonts are under the SIL Open Font License 1.1 (the licences sit beside the fonts).
+tinted when drawn (26 px tall, 35 wide). The time is 52 px, not the 56 the first drawing used, because the text-fit audit
+(below) showed the widest times with the X between their digits ("00" and "03") reaching the rim at 56. Fonts are under the SIL Open Font License 1.1 (the licences sit beside the fonts).
 
 ## The voice
 
@@ -94,16 +95,39 @@ On a lift (`WRIST_MOTION`) the face asks the kernel for the backlight for 3 seco
 front** (the GUI's reports are stale). A lift that did light the screen also plays a short flourish, the rim's seven
 segments drawing in. (Built in F2.)
 
+## What fits (the text-fit audit)
+
+`docs/experiments/audit.sh` runs the simulator with the real brand fonts and measures every row the face can show, **pixel by
+pixel**, against a safe radius of 98 px from the centre (the movement hairline's inner edge is 100, the bars' 104): all 5,208
+dates, every hour and minute with the colon and with the X, every headline and line the voice can say (with every digit in
+every place), the VO2 row with eight bars, and the form band. It also checks that each row's text is no wider than its label
+box (a wider one is clipped, never wrapped), that the plan's own words cannot leave the disc even when clipped (the headline
+and line boxes are held inside it), and that no two rows touch in the worst-case face (12 hour time, the longest date,
+headline and line). It exits non-zero on any failure; run it after any change to text, font or layout. The numbers that came
+out of it: the time's margin is as little as 1.0 px (minutes "03" with the X), the widest line 175 of 176 px, the date 4.9 px.
+Where the plan's pace would make a line longer than 21 characters it is dropped and the session shown alone (`planLine`).
+
+**12 hour time** puts AM/PM, small and silver, under the colon or the X, in the 11 px between the digits and the headline. It
+is the tightest part of the face (demo 8 shows it); a 24 hour watch never sees it.
+
 ## It must not freeze
 
 The service is sometimes dead for an hour or more after another app has run (the probe's logs), so the GUI keeps its own
 clock: the service pushes the local time with seconds, the GUI advances it by the kernel's tick and re-syncs at every push
-and resume, and rolls the day over itself (`FaceClock`). Nothing about the time depends on the service being alive.
+and resume, and rolls the day over itself (`FaceClock`). Nothing about the time depends on the service being alive. What the
+service last said about everything else is aged to that clock before it is drawn (`ViewAge`): the night is the GUI's own
+(22:00 to 06:00 silences the voice whatever the view says), today's mark follows its weekday, a new day drops yesterday's
+headline, line and X, and a new week clears the rim. If the day has moved on from the view, the GUI asks the service again,
+at most every fifteen minutes; a live service answers, a dead one costs nothing.
 
 ## Tools
 
 - Every demo state drawn in the simulator: `x-clock/docs/experiments/capture_face.sh [out-dir] [scenario ...]`
-  (`HYBRIDCLOCK_DEMO=n`; scenarios in `Libs/Core/Header/Demo.hpp`).
+  (`HYBRIDCLOCK_DEMO=n`; scenarios in `Libs/Core/Header/Demo.hpp`; it also checks every pixel is on the panel's grid).
+- The live face on pretend watches, with the real service and the real file formats (`make_face_family`): 
+  `x-clock/docs/experiments/sim_face.sh [scenario] [out-dir]` (eleven scenarios; checks the voice, the light with its quiet
+  hours and `light = off`, and the wake flourish; `SIM_TZ` moves the local hour).
+- The text-fit audit: `x-clock/docs/experiments/audit.sh`.
 - The fonts and the X image: `UNA_SDK=... python3 x-clock/Software/Apps/LVGL-GUI/assets/gen_assets.py`
   (needs `pip install pillow fonttools pypng lz4`, Node).
 - The icon: the `clock` entry in `hybridx-link/Tools/Brand/make_icons.py` (graphite disc, the yellow seven-segment ring,

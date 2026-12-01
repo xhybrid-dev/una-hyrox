@@ -161,8 +161,9 @@ int main(int argc, char** argv)
             s.load.fitnessX100 = fit;
             s.load.fatigueX100 = fat;
             s.load.seeded      = true;
+            // This week's days are left empty: its sessions are the ones Streak has not counted, and the face adds them.
             for (uint8_t i = 0; i < Streak::kOpenDays; ++i) {
-                s.load.daily[i] = daily;
+                s.load.daily[i] = (s.load.openStart + i < monday) ? daily : 0;
             }
         }
         char buf[HybridXLink::kStreakNowMaxBytes + 64];

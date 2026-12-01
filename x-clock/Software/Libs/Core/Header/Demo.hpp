@@ -20,7 +20,7 @@
 namespace HybridClock
 {
 
-inline constexpr int kDemoCount = 8;
+inline constexpr int kDemoCount = 9;
 
 inline void demoSet(char* dst, size_t cap, const char* src)
 {
@@ -41,16 +41,18 @@ inline ClockData demoClock(int n)
         case 1:  c.hour = 23; c.minute = 14; c.wday = 4; c.mday = 4;  c.day = 20791; break;   // Friday night
         case 2:  c.hour = 8;  c.minute = 5;  c.wday = 3; c.mday = 3;  c.day = 20790; break;
         case 3:  c.hour = 7;  c.minute = 30; c.wday = 1; c.mday = 1;  break;
-        case 4:  c.hour = 12; c.minute = 6;  c.wday = 0; c.mday = 30; c.month = 11; c.day = 20787; break;
+        case 4:  c.hour = 12; c.minute = 6;  c.wday = 5; c.mday = 5;  c.day = 20792; break;   // Saturday
         case 5:  c.hour = 9;  c.minute = 15; c.wday = 0; c.mday = 7;  c.day = 20794; break;
         case 6:  c.hour = 21; c.minute = 58; c.wday = 5; c.mday = 5;  c.day = 20792; break;
+        case 8:  c.hour = 18; c.minute = 42; c.wday = 2; c.mday = 2;  c.day = 20789; c.is12h = 1; c.monthFirst = 1; break;
         default: c.hour = 17; c.minute = 3;  c.wday = 6; c.mday = 6;  c.day = 20793; break;
     }
     return c;
 }
 
 /// Scenario n: 0 banked (a busy week, a run today), 1 night, 2 ease off, 3 the plan today, 4 an engine
-/// gain, 5 a first week with nothing yet, 6 charging, 7 week closed.
+/// gain, 5 a first week with nothing yet, 6 charging, 7 week closed, 8 scenario 0 on a watch set to 12 hour time
+/// and month before day.
 inline FaceView demoView(int n)
 {
     FaceView v;
@@ -71,6 +73,9 @@ inline FaceView demoView(int n)
     v.battery    = 71;
     v.today      = static_cast<int8_t>(demoClock(n).wday);
 
+    if (n == 8) {
+        n = 0;   // the same face; only the clock differs (demoClock)
+    }
     switch (n) {
         case 0: {   // Wednesday evening: Monday's gym (high), Tuesday a run (low), today a run
             week({2, 1, 1, 0, 0, 0, 0}, {100, 70, 55, 0, 0, 0, 0}, {60, 45, 80, 0, 0, 0, 0});
@@ -109,7 +114,7 @@ inline FaceView demoView(int n)
             break;
         }
         case 4: {   // X Run's VO2max rose
-            week({1, 1, 2, 1, 0, 2, 1}, {50, 65, 100, 40, 0, 100, 60}, {40, 60, 90, 30, 10, 85, 50});
+            week({1, 1, 2, 1, 0, 2, 0}, {50, 65, 100, 40, 0, 100, 0}, {40, 60, 90, 30, 10, 85, 0});
             v.trained = 1;
             v.vo2delta10 = 10;
             v.mood = static_cast<uint8_t>(Mood::Engine);

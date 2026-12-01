@@ -60,6 +60,31 @@ for Jon's Gate F2 (he installs `HybridClock_0.1.0.uapp` and wears it).
   5. **No headline for a miss, and none for an unreachable week**: "n TO GO" fires only when the sessions left can still be done
      and need all but at most one of the days left.
 
+**Step 3 done (F2, the live face; 3 December 2026; 153 face tests, the probe's 103 unchanged):**
+- **The service** (`Libs/App`) reads the family's files with `FamilyReader` at start, on each GUI resume (20 s apart at most), every
+  ten minutes and at midnight; keeps `history.txt` (saved hourly, at midnight and on stop, via a new copy swapped in); lights the
+  screen on a raise (`LightPolicy`, 3 s, not in the quiet hours, not while charging, not within 10 s, never while another app is in
+  front) and tells the GUI to play the flourish; sends the local time once a minute and the view whenever it changes. It subscribes to
+  nothing the face does not draw: the battery, the charger, the day's steps and active minutes, the wrist. `Logs/face_events.csv`
+  (utc, seconds, event, detail; moved aside past 96 KB) records starts and stops with reasons, the GUI's resumes and suspends, each
+  read, each light decision (150 a day), and **the voice whenever it changes**, so the wear week shows what the face said and when.
+- **The GUI** (`Model`, `FaceScreen`) keeps its own clock (`FaceClock`: the service's last reading plus the kernel's tick; rolls the
+  day), ages the view to it (`ViewAge`) and asks the service again if the day has moved on and it has gone quiet. **The wake flourish**
+  draws the week's bars in, a day after another over about a second, when the service says a raise lit the screen.
+- **Verified in the simulator on pretend watches** (`sim_face.sh`, the real service and the real formats; all eleven scenarios pass):
+  the voice for each (TEMPO, BANKED 3 of 4, REST UP with the next session named, EASE OFF, ENGINE +1.0, 3 DAYS OUT, WEEK CLOSED,
+  FRESH LEGS, FIRST X for a watch with nothing or with files that do not read), STILL ON at 19:50, silence and no light at 22:55,
+  `light = off`, the first raise asking the kernel for 3000 ms and the next two debounced, and the flourish playing (seven frames
+  taken after a raise show the bars growing). A bad file reads as absent and never crashes it.
+- **The audit changed the design** (`audit.sh`, DESIGN "What fits"): the first drawing's 56 px time reached the rim with the X between
+  its digits, so the time is **52 px with two pixels less between its digits, the X 26 px tall**; the headline and line boxes were
+  narrowed to stay inside the disc; plan lines longer than 21 characters drop the pace (`planLine`); the word for easy-with-strides is
+  "Strides". 12 hour time got a layout (AM/PM under the colon), the tightest on the face. Every demo capture is on the panel's grid.
+- **The watch build links**: local ARM compile check, `HybridClock_0.1.0.uapp` **222 KB** (the probe's was 206 KB): service 31 KB of
+  code and 18 KB of RAM, its deepest frame about 2 KB (`readFamily`) on a 10 KB stack; GUI 184 KB of code and 139 KB of RAM.
+- **What only the watch can say**: how Space Grotesk reads at 14 to 16 px on the real panel; the colour cast; whether the lift lights
+  and the flourish feels right; that the time stays right after X Training or X Workout; the battery over a few days.
+
 ## Phases
 
 | Phase | Work | Status |

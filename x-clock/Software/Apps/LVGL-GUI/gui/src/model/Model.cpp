@@ -6,9 +6,11 @@
  */
 
 #include "gui/model/Model.hpp"
+#include "gui/Audit.hpp"
 #include "gui/model/ModelListener.hpp"
 
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -29,6 +31,12 @@ Model::Model()
     SDK::LVGL::Port::GetInstance().setAppLifeCycleCallback(this);
     SDK::LVGL::Port::GetInstance().setCustomMessageHandler(this);
 #ifdef HYBRIDCLOCK_SIMULATOR
+    // The text-fit audit: measure every row with the real fonts, print, and leave (docs/experiments/audit.sh).
+    if (std::getenv("HYBRIDCLOCK_AUDIT") != nullptr) {
+        const int status = runTextAudit();
+        std::fflush(stdout);
+        std::_Exit(status);   // not exit(): the service thread is running and a clean shutdown can wait on it
+    }
     // Design and captures: HYBRIDCLOCK_DEMO=n draws a made-up face (Demo.hpp) and ignores the service.
     if (const char* demo = std::getenv("HYBRIDCLOCK_DEMO")) {
         const int n = std::atoi(demo);

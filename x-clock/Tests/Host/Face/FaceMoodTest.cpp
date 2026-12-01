@@ -335,7 +335,7 @@ TEST(FaceMood, EveryHeadlineAndLineFitsItsBox)
         const Kind kind = static_cast<Kind>(k);
         EXPECT_LT(std::strlen(kindHead(kind)), static_cast<size_t>(kHeadChars)) << int(k);
         EXPECT_LE(std::strlen(kindHead(kind)), 13u) << int(k);
-        const XTraining::TodayDay d = row(kind, "100 min, 20 fast", "12:34/mi");
+        const XTraining::TodayDay d = row(kind, "60 min, 15 fast", "5:30/km");
         MoodContext c = quiet();
         c.planState = State::Session;
         c.planToday = &d;
@@ -355,9 +355,21 @@ TEST(FaceMood, EveryHeadlineAndLineFitsItsBox)
 TEST(FaceMood, ALongPlanRowFallsBackToTheSessionAlone)
 {
     char b[kLineChars];
-    XTraining::TodayDay d = row(Kind::LongFinish, "100 min, 20 fast", "12:34/mi");
+    XTraining::TodayDay d = row(Kind::LongFinish, "60 min, 15 fast", "5:30/km");
     planLine(d, b, sizeof(b));
-    EXPECT_STREQ(b, "100 min, 20 fast 12:34/mi");   // 25 characters: exactly fits
+    EXPECT_STREQ(b, "60 min, 15 fast");             // 22 characters with its pace: over the line, the session alone
+    d = row(Kind::Tempo, "20 min", "4:16/km");
+    planLine(d, b, sizeof(b));
+    EXPECT_STREQ(b, "20 min 4:16/km");
+    d = row(Kind::Intervals, "10 x 400 m", "1:25/400");   // exactly 19
+    planLine(d, b, sizeof(b));
+    EXPECT_STREQ(b, "10 x 400 m 1:25/400");
+    d = row(Kind::Intervals, "12 x 400 m rep", "1:25/400");  // 24
+    planLine(d, b, sizeof(b));
+    EXPECT_STREQ(b, "12 x 400 m rep");
+    d = row(Kind::LongFinish, "100 min, 20 fast", "12:34/mi");
+    planLine(d, b, sizeof(b));
+    EXPECT_STREQ(b, "100 min, 20 fast");
 
     std::snprintf(d.what, sizeof(d.what), "%s", "1234567890123456789");
     std::snprintf(d.pace, sizeof(d.pace), "%s", "12345678901");

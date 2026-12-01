@@ -14,52 +14,16 @@
 #include "FaceText.hpp"
 
 #include "gui/Assets.hpp"
+#include "gui/Layout.hpp"
 #include "gui/Palette.hpp"
 
 namespace Draw = SDK::LVGL::Draw;
 using namespace HybridClock;
 
+using namespace Layout;
+
 namespace
 {
-// ---- the rim: the week, Monday at twelve o'clock ---------------------------------------------------
-constexpr int32_t kOuter   = 114;   ///< the outer edge of the bars and the track (the disc is 120)
-constexpr int32_t kBarMax  = 10;    ///< a high day's bar
-constexpr int32_t kBarLow  = 5;     ///< a low day's
-constexpr int32_t kTrackW  = 2;     ///< the hairline under every day
-constexpr int32_t kMoveOut = 102;   ///< the watch's own movement, a hairline inside
-constexpr int32_t kMoveW   = 2;
-constexpr int32_t kTodayR  = 117;   ///< today's white mark, outside the rim
-constexpr int32_t kTodayW  = 3;
-constexpr int32_t kGap     = 3;     ///< degrees either side of a day
-constexpr int32_t dayStart(int32_t i) { return (i * 360) / 7 + kGap; }
-constexpr int32_t dayEnd(int32_t i) { return ((i + 1) * 360) / 7 - kGap; }
-
-// ---- the middle ------------------------------------------------------------------------------------
-// Heights are the top of each label's box. The time font's box starts at its digits' top, so the digits
-// run kTimeY to about kTimeY + 41; Anton 32's capitals start about 4 px below its box top.
-constexpr int32_t kDateY   = 40;    ///< the weekday and date (Space Grotesk Medium 14, tracked)
-constexpr int32_t kTimeY   = 62;    ///< the time (Space Grotesk Bold 56)
-constexpr int32_t kHourRightColon = 105;   ///< with a colon: the hours end here, the minutes start at kMinLeftColon
-constexpr int32_t kMinLeftColon   = 135;
-constexpr int32_t kHourRightX     = 98;    ///< with the X (37 px wide) between them
-constexpr int32_t kMinLeftX       = 142;
-constexpr int32_t kXTop    = 71;    ///< the X image is 28 tall: centred on the digits
-constexpr int32_t kXWidth  = 37;
-constexpr int32_t kHeadY   = 112;   ///< the headline (Anton 32)
-constexpr int32_t kLineY   = 144;   ///< the line under it (Space Grotesk Medium 16)
-
-// ---- the bottom ------------------------------------------------------------------------------------
-constexpr int32_t kBandY   = 170;
-constexpr int32_t kBandW   = 26;    ///< four zones of kBandW, a gap of kBandGap between: 113 px, centred
-constexpr int32_t kBandGap = 3;
-constexpr int32_t kBandX   = (240 - (4 * kBandW + 3 * kBandGap)) / 2;
-constexpr int32_t kBandH   = 3;
-constexpr int32_t kVo2Y    = 178;   ///< the VO2max row: its figure, then its trend, centred together
-constexpr int32_t kBarW    = 3;
-constexpr int32_t kBarStep = 4;
-constexpr int32_t kBarMaxH = 12;
-constexpr int32_t kVo2Gap  = 6;     ///< between the figure and the bars
-
 uint32_t zoneColour(int zone, bool night)
 {
     uint32_t c = Palette::kSlate;
@@ -95,20 +59,23 @@ FaceScreen::FaceScreen(Model& model)
     mToday = Draw::arc(mRoot, cx, cy, kTodayR, kTodayW, dayStart(0), dayEnd(0), Palette::kWhite, false);
     Draw::setHidden(mToday, true);
 
-    mDate = Draw::label(mRoot, &sg_medium_14, "", 40, kDateY, 160, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
+    mDate = Draw::label(mRoot, &sg_medium_14, "", kDateX, kDateY, kDateW, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
     lv_obj_set_style_text_letter_space(mDate, 2, LV_PART_MAIN);
 
-    mHour  = Draw::label(mRoot, &sg_bold_56, "--", 0, kTimeY, kHourRightColon, LV_TEXT_ALIGN_RIGHT, Palette::kWhite);
-    mMin   = Draw::label(mRoot, &sg_bold_56, "--", kMinLeftColon, kTimeY, 240 - kMinLeftColon, LV_TEXT_ALIGN_LEFT,
+    mHour  = Draw::label(mRoot, &sg_time, "--", 0, kTimeY, kHourRightColon, LV_TEXT_ALIGN_RIGHT, Palette::kWhite);
+    mMin   = Draw::label(mRoot, &sg_time, "--", kMinLeftColon, kTimeY, 240 - kMinLeftColon, LV_TEXT_ALIGN_LEFT,
                          Palette::kWhite);
-    mColon = Draw::label(mRoot, &sg_bold_56, ":", kHourRightColon, kTimeY, kMinLeftColon - kHourRightColon,
+    mColon = Draw::label(mRoot, &sg_time, ":", kHourRightColon, kTimeY, kMinLeftColon - kHourRightColon,
                          LV_TEXT_ALIGN_CENTER, Palette::kWhite);
-    mX     = Draw::imageTinted(mRoot, &img_xmark_28, (240 - kXWidth) / 2, kXTop, Palette::kYellow);
+    lv_obj_set_style_text_letter_space(mHour, kTimeLetterSpace, LV_PART_MAIN);
+    lv_obj_set_style_text_letter_space(mMin, kTimeLetterSpace, LV_PART_MAIN);
+    lv_obj_set_style_text_letter_space(mColon, kTimeLetterSpace, LV_PART_MAIN);
+    mX     = Draw::imageTinted(mRoot, &img_xmark_26, (240 - kXWidth) / 2, kXTop, Palette::kYellow);
     Draw::setHidden(mX, true);
-    mAmPm  = Draw::label(mRoot, &sg_medium_14, "", 190, kTimeY + 28, 40, LV_TEXT_ALIGN_LEFT, Palette::kSilver);
+    mAmPm  = Draw::label(mRoot, &sg_medium_14, "", kAmPmX, kAmPmY, kAmPmW, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
 
-    mHead = Draw::label(mRoot, &anton_32, "", 20, kHeadY, 200, LV_TEXT_ALIGN_CENTER, Palette::kWhite);
-    mLine = Draw::label(mRoot, &sg_medium_16, "", 40, kLineY, 160, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
+    mHead = Draw::label(mRoot, &anton_32, "", kHeadX, kHeadY, kHeadW, LV_TEXT_ALIGN_CENTER, Palette::kWhite);
+    mLine = Draw::label(mRoot, &sg_medium_16, "", kLineX, kLineY, kLineW, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
 
     for (int32_t z = 0; z < 4; ++z) {
         mBand[z] = Draw::box(mRoot, kBandX + z * (kBandW + kBandGap), kBandY, kBandW, kBandH, Palette::kSlate, 0);

@@ -16,12 +16,12 @@
 extern "C" {
 #endif
 
-LV_FONT_DECLARE(sg_bold_56);     // the time: digits and the colon
+LV_FONT_DECLARE(sg_time);        // the time: Space Grotesk Bold, digits and the colon (size: gen_assets.py TIME_PX)
 LV_FONT_DECLARE(sg_bold_20);     // emphasis (VO2max's number)
 LV_FONT_DECLARE(sg_medium_16);   // the line under the headline
 LV_FONT_DECLARE(sg_medium_14);   // the date, small labels
 LV_FONT_DECLARE(anton_32);       // the headline: capitals, digits and punctuation
-LV_IMAGE_DECLARE(img_xmark_28);  // the blade X, alpha only, tinted when drawn
+LV_IMAGE_DECLARE(img_xmark_26);  // the blade X, alpha only, tinted when drawn
 
 #ifdef __cplusplus
 } // extern "C"

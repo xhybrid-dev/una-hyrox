@@ -94,7 +94,7 @@ const char* kindWord(XTraining::Kind k)
     switch (k) {
         case K::Rest:         return "Rest";
         case K::Easy:         return "Easy";
-        case K::EasyStrides:  return "Easy strides";
+        case K::EasyStrides:  return "Strides";
         case K::Long:         return "Long run";
         case K::LongFinish:   return "Long finish";
         case K::Tempo:        return "Tempo";
@@ -118,9 +118,12 @@ void planLine(const XTraining::TodayDay& d, char* out, size_t cap)
     if (out == nullptr || cap == 0) {
         return;
     }
+    // The session and its pace, if both fit the line (kPlanLineChars is what the audit measured to clear the disc
+    // in Space Grotesk Medium 16); otherwise the session alone.
+    const size_t limit = cap - 1 < kPlanLineChars ? cap - 1 : kPlanLineChars;
     const int both = d.pace[0] != '\0' ? std::snprintf(out, cap, "%s %s", d.what, d.pace) : std::snprintf(out, cap, "%s", d.what);
-    if (both < 0 || static_cast<size_t>(both) >= cap) {
-        std::snprintf(out, cap, "%s", d.what);   // the pace does not fit: the session alone
+    if (both < 0 || static_cast<size_t>(both) > limit) {
+        std::snprintf(out, cap, "%s", d.what);
     }
 }
 
