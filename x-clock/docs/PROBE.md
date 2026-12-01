@@ -30,10 +30,16 @@ compared. Tonight (Sunday 29 November) is an **off** day, so it is the control. 
 
 1. On GitHub, **Actions**, the newest **Watch builds** run with a green tick on `claude/brave-cannon-bjrzzn`.
    Download **watch-apps** and unzip it. Inside is `ClockProbe_0.2.0.uapp`.
-2. Connect the watch by USB. In `Apps/ClockProbe/`, **delete `ClockProbe_0.1.0.uapp`** and copy
-   `ClockProbe_0.2.0.uapp` in. Leave `Logs` alone (I already have what is in it; deleting it to start clean is also fine).
+2. Connect the watch by USB. Open the drive's **`Apps`** folder; inside it you will see **`ClockProbe`** and a folder
+   called **`SharedData`** (the HybridX apps keep their files there). Open **`ClockProbe`** (the one that holds
+   `Logs`), **delete `ClockProbe_0.1.0.uapp`** and copy `ClockProbe_0.2.0.uapp` **into that folder**. Leave `Logs` alone
+   (I already have what is in it; deleting it to start clean is also fine).
+   **If a `ClockProbe_0.2.0.uapp` is already in `Apps/SharedData` (the probe's log showed one there on 29 November),
+   delete that copy** and its `._ClockProbe_0.2.0.uapp`: the watch does not install from there, so the face stayed
+   at 0.1.0.
 3. Eject safely, unplug, and **power the watch off and on**. Check Settings, Watch Face, that Clock Probe is still
-   your face. The footer under the rows now says **`Probe 0.2.0`**.
+   your face. The footer under the rows now says **`Probe 0.2.0`**. **If it still says `Probe 0.1.0`, the new file is not
+   in `Apps/ClockProbe/`: look again at step 2.**
 
 If the face is missing, blank, or the watch restarts, stop and tell me what you saw.
 

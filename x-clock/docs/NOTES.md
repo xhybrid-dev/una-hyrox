@@ -215,6 +215,10 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
   that has recorded nothing yet. It was rewritten at 20:44:18 UTC on Saturday, the very second of a `charging` event in
   the probe's log, and at 19:16:46 on Sunday, five minutes after the next one. **Writer unknown** (a store app or UNA's
   own, not ours); the face never reads it. To find out: the folder names under `Apps/` on the watch's drive.
+  **The complete logs add a pattern:** it was rewritten 1 s before the probe's start at 19:16:46, 19:35:32 and
+  19:45:54 on Sunday, each right after a USB connection ended, and at 20:44:18 on Saturday at a `charging` event;
+  not at the last two starts (20:49, 20:53). So it follows USB and charging, which points at the watch's own software
+  and not at any app of ours.
   A face that lists must skip `._*`, `.bak` and anything it does not know; reading by fixed name, as the family does,
   is simpler and is what the face should do. The listing is for diagnostics.
 - **Ride's file has rows of seven numbers** (no load, the older format), which the reader takes as load 0.
@@ -240,6 +244,15 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
   excluded either. Checks that cost nothing: start an X Training session again with the face selected and see whether
   the log stops; and compare the two `.uapp`s' sizes (the CI artifact has both). For the face: it can be stopped and
   restarted by the kernel at any time, so it must not depend on anything but the shared files and the clock.
+- **A second stop (Sun 29 Nov 19:46:52), found in the complete logs (1 Dec):** `COMMAND_APP_STOP` with **no
+  `charging` event before it** (the other stops that evening were USB), right after a `gui_resume` and `gui_suspend`
+  (an app took the screen), and **no minute row until 20:50 (64 minutes)**, when the face started again by itself with
+  `charging off`. X Training rewrote `training_today.json` at 20:00:40 (the plan's end moved to 13 December), so
+  **X Training is the likely app, as on Friday (94 minutes)**; Jon to confirm what he opened at about 19:46. If it is,
+  that is two of two X Training stops against none for X Workout and X Run. The face's service dies while that app is
+  in front and starts again by itself afterwards; the real face must be built for it.
+- Every USB connection stopped the service the same way (8 starts, 8 `COMMAND_APP_STOP`, the last six within a
+  minute of `charging on`), and it **always came back by itself** when the cable came out.
 - It **restarted by itself** after that run and after the flat-battery reboot. After USB (Sunday 19:11 the log ends)
   is not yet known: the next logs will say.
 - **A probe flaw:** `gui_resume` and `gui_suspend` are logged together, in that order, when the face comes back from
@@ -281,6 +294,13 @@ a new one.
    the first look at the real panel is reviewed (the SDK's palette has four levels a channel).
 
 ### Gate F0b: built (29 November 2026; not yet on a watch)
+
+**Status (1 December): 0.2.0 has not run on the watch.** Jon's complete logs (to Sunday 20:53) are all version 0.1.0: no
+`light_mode` or `light` line, and `probe_report.py` section 9 says so. The probe's own scan at 20:53 lists
+**`ClockProbe_0.2.0.uapp` (206,484 bytes, written 20:47:48) in `../SharedData`**, with its `._` file (made by a Mac), so the
+package went into the shared folder, next to `ClockProbe`, and not into `Apps/ClockProbe/`. The CI build (green for
+`e416705`) is what was copied; the watch never saw it as an app. The install step in `PROBE.md` now says where it goes
+and how to tell (the footer must say `Probe 0.2.0`).
 
 Jon agreed to the plan above ("let's go ahead with building it further"). **Probe version 0.2.0**, one change to
 the face and nothing in the design:
@@ -435,6 +455,7 @@ Still open:
    (19:16 and 19:35) were the watch plugged into his phone to fetch the logs. So **it does restart by itself after
    a connection**, twice here.
 3. Which apps and faces are installed that could write `focus.json` (the folder names under `Apps/` on the drive)?
+   It follows USB and charging (see its entry above), so it may be the watch's own software.
 4. The activity-level numbers: does the table under "The activity-level decision" match how those sessions felt?
 5. Go-ahead for F0b (the backlight test), or straight to F1 with the light as an open risk.
 
