@@ -734,11 +734,11 @@ installed** (its `training_today.json`), and **the ring of seven segments graded
 NOTES "Jon's wish list"). **Gate F0, the Clock Probe, ran on Jon's watch (27 to 29 November; NOTES "Gate F0:
 results")**: an LVGL face works, reads and lists the shared folder, writes its own, and is ticked at 10 a second
 even in the dark; wrist events fire on any arm movement; the wrist's battery cost is not seen but not excluded; the
-face was stopped by the kernel at every X Training session seen (Friday, Monday) and once more when it was opened;
-X Workout and X Run never did, and it always starts again by itself. **Gate F0b
-(29 November; probe 0.2.0; ran on Jon's watch 29 Nov to 1 Dec, first results in NOTES "Gate F0b: first results"; the kernel
-accepted every request and the battery windows hint at a lit screen (peaks to 43 mA after a request, none above 14 mA without), not
-yet conclusive: the screen itself is Jon's to confirm):** a raise did not light the screen
+face was stopped by the kernel at both X Training sessions seen (Friday, Monday) and at one of three X Workout sessions
+(Sunday evening), never at X Run (one), and it always starts again by itself: not one app, cause unknown. **Gate F0b
+(29 November; probe 0.2.0; ran on Jon's watch 29 Nov to 2 Dec, NOTES "Gate F0b: first results"): a face CAN light the screen
+on a raise by asking: the kernel accepted every request, the battery peaks agree (to 43 mA, none above 14 mA without a request),
+and Jon says "Lift to raise works well":** a raise did not light the screen
 because the probe never sent `RequestBacklightSet` (the SDK's own apps do, on every `WRIST_MOTION`); 0.2.0 asks, debounced,
 by day (`light.txt`), never in quiet hours, never while another app is in front, and reads the battery once a second for 10 s
 after a light (a "control" window on light-off days) to see whether the screen really drew power. Whether the kernel honours

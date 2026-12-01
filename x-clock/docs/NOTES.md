@@ -2,8 +2,8 @@
 
 A watch face for the UNA Watch that shows the HybridX family's data. **Phase F0 (the Clock Probe) has run on
 Jon's watch for three days and its main questions are answered (below); the wrist's battery cost is not settled.
-Phase F0b (version 0.2.0 of the probe, which asks the kernel for the backlight on a raise) is built and
-simulator-checked, and waits for Jon's watch ("Gate F0b: built")**; no face has been designed or built yet. Read this at the start of each X Clock
+Phase F0b (version 0.2.0 of the probe, which asks the kernel for the backlight on a raise) ran on Jon's watch:
+a face can light the screen on a raise by asking ("Gate F0b: first results")**; no face has been designed or built yet. Read this at the start of each X Clock
 phase, and work only on that phase.
 
 - Probe steps for Jon: `PROBE.md`.
@@ -15,7 +15,7 @@ phase, and work only on that phase.
 | Phase | Work | Status |
 |---|---|---|
 | F0 | The Clock Probe: what a Clockface-type app can do on the watch | **Done on Jon's watch (27 to 29 November): see "Gate F0: results".** Open: the wrist subscription's cost, the colours, and **whether a face can light the screen on a raise** (the probe never asked). |
-| F0b | A small change to the probe: ask for the backlight on a wrist event, debounced, with quiet hours | **Built and simulator-checked (29 Nov); waiting for Jon's watch.** Version 0.2.0; his steps are at the top of `PROBE.md`. See "Gate F0b: built". |
+| F0b | A small change to the probe: ask for the backlight on a wrist event, debounced, with quiet hours | **Done on Jon's watch (29 Nov to 2 Dec): a face can light the screen on a raise by asking** (Jon: "Lift to raise works well"; the kernel accepted all 98 requests; battery peaks agree). Open: the light-off-day control in his words, and how long it stays lit. See "Gate F0b: first results". |
 | F1 | The pure core: the face's mood rules, the week view, host tests | After F0 |
 | F2 | The face: rim, time, simulator captures, a text-fit audit | After F1 |
 | F3 | On Jon's wrist: a week of wear, the wrist subscription's battery cost | After F2 |
@@ -247,12 +247,13 @@ tables; the analysis below was checked by hand. **Confidence is marked: "seen" m
 - **A second stop (Sun 29 Nov 19:46:52), found in the complete logs (1 Dec):** `COMMAND_APP_STOP` with **no
   `charging` event before it** (the other stops that evening were USB), right after a `gui_resume` and `gui_suspend`
   (an app took the screen), and **no minute row until 20:50 (64 minutes)**, when the face started again by itself with
-  `charging off`. X Training rewrote `training_today.json` at 20:00:40 (the plan's end moved to 13 December), so
-  **X Training is the likely app, as on Friday (94 minutes)**; Jon to confirm what he opened at about 19:46.
-  **Update (Monday, 0.2.0 logs): a third stop, 13:18:11, 48 s before an X Training session began recording**, so every
-  X Training session seen (Friday, Monday) stopped the face, against none for X Workout (Saturday, Monday) and X Run
-  (Sunday). The face's service dies while that app is in front and starts again by itself afterwards; the real face
-  must be built for it.
+  `charging off`. I guessed X Training (it rewrote `training_today.json` at 20:00:40); **Jon says it was a short workout in
+  X Workout** (Sunday evening; no session was saved, so he discarded it or it was too short for the link). **So my guess was
+  wrong.** Monday's logs add a third stop, 13:18:11, 48 s before an X Training session began recording. **The tally:**
+  X Training sessions 2 of 2 stopped it (Friday, Monday); X Workout **1 of 3** (Sunday evening stopped it; Saturday's 97 minutes
+  and Monday 17:19 to 17:52 did not); X Run 0 of 1. **It is not simply one app, and the cause is not known** (memory at the
+  moment of launch, or what else was loaded, are guesses). What is certain: the face's service dies when an app comes to
+  the front, sometimes, and starts again by itself afterwards; the real face must be built for it.
 - Every USB connection stopped the service the same way (8 starts, 8 `COMMAND_APP_STOP`, the last six within a
   minute of `charging on`), and it **always came back by itself** when the cable came out.
 - It **restarted by itself** after that run and after the flat-battery reboot. After USB (Sunday 19:11 the log ends)
@@ -320,15 +321,19 @@ the probe's folder is then `SharedData` itself (its logs are in `SharedData/Logs
   claimed "the kernel acted"; it used a 5 mA threshold that the baseline's own spikes cross).
 - **Battery.** Quiet minutes, light on 1,057 against off 1,242: on minus off **+0.15 mA, 95% interval -0.26 to +0.58** (24 hours
   each): no whole-day cost seen, with about 100 lights on the day. Even 30 mA for 3 s a time is 0.1 mA averaged over the day.
-- **The face is stopped by X Training, three times of three.** Mon 13:18:11 `COMMAND_APP_STOP` with no USB, **48 s before
-  X Training's session was recorded from 13:18:59** (Friday: 19 s); it started again at 14:19:15, two minutes after the session
-  was saved (14:17:10). Sunday 19:46:52 (no session; the app opened) is the third. X Workout (Monday 17:19) and X Run
-  (Sunday morning) did **not** stop it. Still not known why (memory is a guess).
+- **The face was stopped three times in these days, by two different apps.** Mon 13:18:11 `COMMAND_APP_STOP` with no USB, **48 s
+  before X Training's session was recorded from 13:18:59** (Friday: 19 s); it started again at 14:19:15, two minutes after the
+  session was saved (14:17:10). Sunday 19:46:52 was **X Workout** (Jon: a short workout). X Workout on Monday 17:19 and X Run
+  on Sunday morning did **not** stop it. Not one app, and not known why (see "Lifecycle").
 - **Windows are capped per process, not per day** (`CurrentBurst` lives in the service): Monday's three starts allowed 74
   sent windows against the cap of 30. Harmless; noted.
-- **Not yet in: Jon's notes** (did the screen light by itself on a raise, how long, was the time right, tonight's control).
+- **Jon's notes (2 Dec): "Lift to raise works well."** That is the answer to the first question: with 0.2.0 the screen lights
+  when he lifts his wrist, which F0 said it did not. With the kernel accepting all 98 requests and the current peaks above, **a
+  face can light the screen on a raise by asking for it**. **Not yet said:** whether it also lit on a light-**off** day (Sunday
+  night, Tuesday). It should not have (no control window rose above 14 mA); if it did, something else lights it and the
+  request is redundant. And how long it stayed lit and whether the time was already right.
 
-**Next, if his notes are ambiguous, a sharper test needs no rebuild:** `light.txt` containing `on 8000 0 0` (an 8 s light, no
+**Had his notes been ambiguous, a sharper test needs no rebuild (not needed now):** `light.txt` containing `on 8000 0 0` (an 8 s light, no
 quiet hours) makes every window span at least one gauge refresh, so a lit screen must show 20 mA or more in nearly every
 window and an ignored request must not.
 
