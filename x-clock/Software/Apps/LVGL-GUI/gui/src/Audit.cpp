@@ -317,7 +317,7 @@ int runTextAudit()
                           "## THIS WEEK", "# SESSION", "# SESSIONS", "## SESSIONS"}) {
         withDigits(heads, t);
     }
-    audit({"headline", &anton_32, 0, LV_TEXT_ALIGN_CENTER, kHeadX, kHeadW, kHeadY, heads, true});
+    audit({"headline", &anton_head, 0, LV_TEXT_ALIGN_CENTER, kHeadX, kHeadW, kHeadY, heads, true});
 
     // ---- the line under it -------------------------------------------------------------------------------
     std::vector<std::string> lines;
@@ -418,7 +418,7 @@ int runTextAudit()
         const RowSpec hrX{"", &sg_time, kTimeLetterSpace, LV_TEXT_ALIGN_RIGHT, 0, kHourRightX, kTimeY, {}};
         const RowSpec mnX{"", &sg_time, kTimeLetterSpace, LV_TEXT_ALIGN_LEFT, kMinLeftX, 240 - kMinLeftX, kTimeY, {}};
         const RowSpec ap{"", &sg_medium_14, 0, LV_TEXT_ALIGN_CENTER, kAmPmX, kAmPmW, kAmPmY, {}};
-        const RowSpec hd{"", &anton_32, 0, LV_TEXT_ALIGN_CENTER, kHeadX, kHeadW, kHeadY, {}};
+        const RowSpec hd{"", &anton_head, 0, LV_TEXT_ALIGN_CENTER, kHeadX, kHeadW, kHeadY, {}};
         const RowSpec ln{"", &sg_medium_16, 0, LV_TEXT_ALIGN_CENTER, kLineX, kLineW, kLineY, {}};
 
         const Rect rDate = rectOf(date, "WED 28 SEP");

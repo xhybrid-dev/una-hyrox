@@ -20,7 +20,7 @@ LV_FONT_DECLARE(sg_time);        // the time: Space Grotesk Bold, digits and the
 LV_FONT_DECLARE(sg_bold_20);     // emphasis (VO2max's number)
 LV_FONT_DECLARE(sg_medium_16);   // the line under the headline
 LV_FONT_DECLARE(sg_medium_14);   // the date, small labels
-LV_FONT_DECLARE(anton_32);       // the headline: capitals, digits and punctuation
+LV_FONT_DECLARE(anton_head);     // the headline: Anton, capitals, digits and punctuation (size: gen_assets.py HEAD_PX)
 LV_IMAGE_DECLARE(img_xmark_26);  // the blade X, alpha only, tinted when drawn
 
 #ifdef __cplusplus

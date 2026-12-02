@@ -1,6 +1,14 @@
-# Hybrid Clock 0.1.1: Gate F2, step by step
+# Hybrid Clock 0.1.2: Gate F2, step by step
 
-## What changed since 0.1.0 (from your photos, 2 December)
+## What changed in 0.1.2 (your feedback, 2 December evening)
+
+- **The headline is smaller**: Anton 24 instead of 32, about half the height of the digits, so the time is what the eye goes to. The time and
+  the X sit 3 px lower and the headline 6 px lower, so there is more air round the time. If it is now too small, tell me "bigger" (26 or 28 is
+  one number to change); if still too loud, I can also dim it from white to silver.
+- **The date is white** (it was silver; silver at night, where it was nearly black).
+- The version is **0.1.2**: delete `HybridClock_0.1.1.uapp` (or 0.1.0) from `Apps/HybridClock` and copy the new file in.
+
+## What changed in 0.1.1 (from your photos, 2 December)
 
 - **X Training's session now comes first.** The face said EASE OFF on a day the plan said TEMPO, because ease off (form well below
   fitness) outranked the plan. Now **a session due today in X Training is the headline** (TEMPO, LONG RUN, STILL ON after 19:00)
@@ -17,7 +25,7 @@
   first load's `Logs/face_events.csv` has the answer: a line `stop,no GUI` near the start means it was (2).
 - **The log now says what form is**: each `read` line has `fit=`, `fat=` and `form=` in whole points, the numbers to compare with
   Streak's Training load screen.
-- The version is **0.1.1**: delete `HybridClock_0.1.0.uapp` from `Apps/HybridClock` and copy the new file in (Step 2).
+- (That version was 0.1.1.)
 
 ---
 
@@ -33,14 +41,14 @@ time. Nothing here writes outside the face's own folder.
 ## Step 1: get the file
 
 1. When the build for branch `claude/brave-cannon-bjrzzn` has finished on GitHub (Actions, **watch-builds**), open it and
-   download the artifact **watch-apps**. Unzip it. Inside is **`HybridClock_0.1.1.uapp`**. Use only this GitHub-built copy:
+   download the artifact **watch-apps**. Unzip it. Inside is **`HybridClock_0.1.2.uapp`**. Use only this GitHub-built copy:
    anything I build in my container is a compile check and never goes on a watch.
 
 ## Step 2: put it on the watch
 
 1. Connect the watch by USB and wait for its drive to appear.
 2. On the drive, open **`Apps`**. Create a folder named exactly **`HybridClock`** (the probe's is `ClockProbe`).
-3. If you installed 0.1.0, **delete `HybridClock_0.1.0.uapp` from that folder first**, then copy `HybridClock_0.1.1.uapp` into it.
+3. If you installed an earlier version, **delete its `HybridClock_0.1.x.uapp` from that folder first**, then copy `HybridClock_0.1.2.uapp` into it.
 4. Disconnect, and power the watch off and on, as you did for the probe.
 
 ## Step 3: choose it

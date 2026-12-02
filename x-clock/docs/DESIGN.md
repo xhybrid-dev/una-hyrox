@@ -8,10 +8,10 @@ store phase). Read `NOTES.md` for the decisions and what has been verified. This
 ## The screen (240 x 240 round, 10 frames a second)
 
 ```
-              MON 30 NOV            the date: Space Grotesk Medium 14, tracked, silver
+              MON 30 NOV            the date: Space Grotesk Medium 14, tracked, white (silver at night)
             18 X 42                  the time: Space Grotesk Bold 52; the colon is the HybridX blade X once
                                      a session has counted today (yellow), a colon otherwise
-             BANKED                  the headline: Anton 32, one or two words: the plan's session, or what a rule says, or the week's count
+             BANKED                  the headline: Anton 24, one or two words: the plan's session, or what a rule says, or the week's count
         3 of 4 this week             the line: Space Grotesk Medium 16 (or today's session from X Training)
         ▬ ▬ ▬▌▬▬ ▬                   the form band: four zones, the marker where form stands
           VO2 50.7 ▂▃▅▆▇            VO2max from X Run, and its trend
@@ -48,7 +48,7 @@ Night uses the same colours one level down on each channel (`Palette::dim`).
 ## Type (generated, committed: `Software/Apps/LVGL-GUI/assets/gen_assets.py`)
 
 The brand's own: Space Grotesk (Bold 700 for the time at 52 px with two pixels less between its digits, Medium 500 for the
-lines at 16 and 14, Bold 20 spare) and Anton 32 for the one big phrase, as the brand does on its campaigns. The variable Space Grotesk in `hybridx-link/Tools/Brand/fonts/` ships with
+lines at 16 and 14, Bold 20 spare) and Anton 24 for the one phrase (32 px in 0.1.0 and 0.1.1; Jon found it distracted from the time, so it is 24, about half the digits' height), as the brand does on its campaigns. The variable Space Grotesk in `hybridx-link/Tools/Brand/fonts/` ships with
 Light as its default, so fontTools cuts the static weights, then `lv_font_conv@1.5.3` at 2 bits a pixel with only the
 glyphs each face needs (the time carries digits and the colon alone). The blade X is Jon's `x-mark.png` as an A8 image,
 tinted when drawn (26 px tall, 35 wide). The time is 52 px, not the 56 the first drawing used, because the text-fit audit

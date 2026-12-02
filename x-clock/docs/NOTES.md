@@ -104,6 +104,12 @@ threshold run: link the plan if X Training is installed, else another status fro
   by the face. Not confirmed.
 - **The log's `read` lines carry `fit=`, `fat=`, `form=` and the word's number**, to compare with Streak's Training load screen.
 
+**0.1.2 (2 December 2026, evening; Jon: "working really well so far"):** two taste changes. The headline was too big and drew the eye from the
+time: **Anton 24 instead of 32** (`HEAD_PX` in `gen_assets.py`, the font now `anton_head`), the time and X 3 px lower and the headline 6 px lower
+(time to headline 13 px, headline to line 7), which also gave the time's top corners 2 px more room off the rim (the audit margins grew).
+**The date is white** (silver at night; it was silver, and a night slate that was nearly black). No logic changed; 157 face tests, the audit
+(24 checks) and the grid check pass; the watch build is `HybridClock_0.1.2.uapp`.
+
 ## Phases
 
 | Phase | Work | Status |

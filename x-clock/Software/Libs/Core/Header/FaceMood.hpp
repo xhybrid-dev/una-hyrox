@@ -10,7 +10,7 @@
  * good-news word (fresh legs), the first word of a new watch, and last a **status** from whatever data
  * there is (the week's count and form) so the face has something to say without X Training. At night it
  * says nothing. **There is no rule for a missed day, so a miss never gets a word.**
- * British English; every headline is at most 13 capitals (Anton 32 on the disc) and every line at most
+ * British English; every headline is at most 13 capitals (Anton 24 on the disc) and every line at most
  * 25 characters (Space Grotesk Medium 16), both measured against the real fonts in the audit.
  ******************************************************************************
  */

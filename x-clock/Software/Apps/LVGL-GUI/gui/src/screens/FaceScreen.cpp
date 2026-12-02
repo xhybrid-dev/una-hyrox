@@ -59,7 +59,7 @@ FaceScreen::FaceScreen(Model& model)
     mToday = Draw::arc(mRoot, cx, cy, kTodayR, kTodayW, dayStart(0), dayEnd(0), Palette::kWhite, false);
     Draw::setHidden(mToday, true);
 
-    mDate = Draw::label(mRoot, &sg_medium_14, "", kDateX, kDateY, kDateW, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
+    mDate = Draw::label(mRoot, &sg_medium_14, "", kDateX, kDateY, kDateW, LV_TEXT_ALIGN_CENTER, Palette::kWhite);
     lv_obj_set_style_text_letter_space(mDate, 2, LV_PART_MAIN);
 
     mHour  = Draw::label(mRoot, &sg_time, "--", 0, kTimeY, kHourRightColon, LV_TEXT_ALIGN_RIGHT, Palette::kWhite);
@@ -74,7 +74,7 @@ FaceScreen::FaceScreen(Model& model)
     Draw::setHidden(mX, true);
     mAmPm  = Draw::label(mRoot, &sg_medium_14, "", kAmPmX, kAmPmY, kAmPmW, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
 
-    mHead = Draw::label(mRoot, &anton_32, "", kHeadX, kHeadY, kHeadW, LV_TEXT_ALIGN_CENTER, Palette::kWhite);
+    mHead = Draw::label(mRoot, &anton_head, "", kHeadX, kHeadY, kHeadW, LV_TEXT_ALIGN_CENTER, Palette::kWhite);
     mLine = Draw::label(mRoot, &sg_medium_16, "", kLineX, kLineY, kLineW, LV_TEXT_ALIGN_CENTER, Palette::kSilver);
 
     for (int32_t z = 0; z < 4; ++z) {
@@ -199,7 +199,7 @@ void FaceScreen::drawTime(const ClockData& c, const FaceView& v, bool night)
     lv_obj_set_style_text_color(mHour, Draw::rgb(ink), LV_PART_MAIN);
     lv_obj_set_style_text_color(mMin, Draw::rgb(ink), LV_PART_MAIN);
     lv_obj_set_style_text_color(mColon, Draw::rgb(ink), LV_PART_MAIN);
-    lv_obj_set_style_text_color(mDate, Draw::rgb(night ? Palette::kSlate : Palette::kSilver), LV_PART_MAIN);
+    lv_obj_set_style_text_color(mDate, Draw::rgb(night ? Palette::kSilver : Palette::kWhite), LV_PART_MAIN);   // bright: Jon, 2 Dec
 
     // The colon turns into the blade X once a session has counted today, and the digits close in round it.
     const bool x = v.trained != 0;

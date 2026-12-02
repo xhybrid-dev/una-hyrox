@@ -30,7 +30,7 @@ namespace HybridClock
 inline constexpr uint8_t kDays     = 7;
 inline constexpr uint8_t kTrendMax = 10;
 
-/// The longest headline and line, the NUL included. The headline is Anton 32: about 15 px a capital
+/// The longest headline and line, the NUL included. The headline is Anton 24 (it was 32 until 0.1.2): about 11 px a capital
 /// at most, so 13 characters (195 px) is the widest that clears the disc where it sits. The line is
 /// Space Grotesk Medium 16, about 8 px a character, on a chord of about 150 px.
 inline constexpr uint8_t kHeadChars = 14;
