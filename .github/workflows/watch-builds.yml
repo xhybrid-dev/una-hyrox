@@ -402,6 +402,30 @@ jobs:
             hybridx-training/Output/Glance/HXTrainingGlance-*.zip
           if-no-files-found: error
 
+      - name: X Training Dev build
+        # A side-by-side test copy, for trying a change on a watch before a store release
+        # (hybridx-training/docs/NOTES.md, "Target pace in the FIT file"): the development
+        # APP_ID, "X Training Dev" on the watch, folder HybridXTrainingDev, no SharedData writes.
+        # Last, after the store packages: pack-store-zip.sh refuses a second .uapp in Output.
+        # Never for the store (the packager refuses the development ID).
+        run: |
+          export PATH=`find /opt/st/stm32cubeide_* -type f -name arm-none-eabi-objcopy | head -n 1 | xargs dirname`:$PATH
+          export PATH=`find /opt/st/stm32cubeide_* -type f -name make | head -n 1 | xargs dirname`:$PATH
+          export UNA_SDK=$GITHUB_WORKSPACE/una-sdk
+          cmake -G "Unix Makefiles" -S hybridx-training/Software/Apps/HybridXTraining-CMake \
+            -B ci-build/training-dev -DXTRAINING_DEV=ON
+          make -C ci-build/training-dev -j"$(nproc)"
+          mkdir -p training-dev
+          mv hybridx-training/Output/HybridXTrainingDev_*.uapp training-dev/
+          ls -l training-dev
+
+      - name: Upload the X Training Dev build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: training-dev-uapp
+          path: training-dev/*.uapp
+          if-no-files-found: error
+
   host-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20
