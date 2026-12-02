@@ -90,7 +90,9 @@ void TrackHoldConfirmScreen::cancel()
         return;
     }
     lv_anim_delete(this, nullptr);
-    ScreenManager::instance().goTo(ScreenId::TrackAction);
+    // Resume later: a parked run's hold goes back to its question, not to a paused run's menu.
+    ScreenManager::instance().goTo(mMode == Model::HoldConfirmMode::DiscardParked ? ScreenId::ParkedRun
+                                                                                  : ScreenId::TrackAction);
 }
 
 void TrackHoldConfirmScreen::animExecCb(void* var, int32_t value)
@@ -125,6 +127,11 @@ void TrackHoldConfirmScreen::animReadyCb(lv_anim_t* a)
             self->mModel.endWorkout();
             self->mModel.trackResume();
             ScreenManager::instance().goTo(ScreenId::Track);
+            break;
+        case Model::HoldConfirmMode::DiscardParked:
+            // The parked run goes (no file was ever made); the app then opens as usual.
+            self->mModel.answerParkedRun(false);
+            ScreenManager::instance().goTo(ScreenId::Main);
             break;
         default:
             ScreenManager::instance().goTo(ScreenId::TrackDiscarded);

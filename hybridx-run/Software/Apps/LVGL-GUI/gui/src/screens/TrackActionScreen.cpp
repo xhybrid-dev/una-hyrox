@@ -18,6 +18,7 @@ using Style = WheelMenu::Item::Style;
 const WheelMenu::Item kItems[App::MenuNav::TrackView::Action::ID_COUNT] = {
     { Style::Simple, "Resume" },
     { Style::Simple, "End workout" },
+    { Style::Simple, "Resume later" },
     { Style::Simple, "Summary" },
     { Style::Simple, "Save & End" },
     { Style::Simple, "Discard" },
@@ -31,23 +32,24 @@ TrackActionScreen::TrackActionScreen(Model& model)
 
 uint16_t TrackActionScreen::itemAt(uint16_t row) const
 {
-    // Without a workout, End workout's row is left out.
-    if (!mWorkoutMode && row >= Menu::ID_END_WORKOUT) {
-        return static_cast<uint16_t>(row + 1);
-    }
-    return row;
+    return row < mRows ? mRowId[row] : static_cast<uint16_t>(Menu::ID_RESUME);
 }
 
 void TrackActionScreen::build()
 {
-    // End workout shows only while a structured workout runs.
+    // End workout shows only while a structured workout runs. Resume later only in a plain run: a
+    // structured workout's or Intervals' engine is not replayed (NOTES, "Resume later").
     mWorkoutMode = mModel.getTrackData().workoutMode;
+    const bool plain = !mWorkoutMode && !mModel.getTrackData().intervalsMode;
     uint16_t count = 0;
     for (uint16_t i = 0; i < Menu::ID_COUNT; ++i) {
-        if (mWorkoutMode || i != Menu::ID_END_WORKOUT) {
-            mItems[count++] = kItems[i];
+        if ((i == Menu::ID_END_WORKOUT && !mWorkoutMode) || (i == Menu::ID_RESUME_LATER && !plain)) {
+            continue;
         }
+        mRowId[count]  = i;
+        mItems[count++] = kItems[i];
     }
+    mRows = count;
     // Surrounding item text sits 6 px higher than the default (TrackActionView).
     mMenu    = std::make_unique<WheelMenu>(mRoot, mItems, count, -6);
     mButtons = std::make_unique<Widgets::Buttons>(mRoot);
@@ -57,6 +59,23 @@ void TrackActionScreen::build()
     mCarousel = std::make_unique<Widgets::InfoCarousel>(mRoot, 40, 0);
     mCarousel->setPeriodMs(kCarouselPeriodMs);
     mCarousel->setCallback(&TrackActionScreen::carouselCb, this);
+    mParkFail = Theme::label(mRoot, Theme::Font::Regular16, "Couldn't keep run", 30, 168, 180,
+                             LV_TEXT_ALIGN_CENTER, SDK::GUI::Color::RED);
+    lv_obj_add_flag(mParkFail, LV_OBJ_FLAG_HIDDEN);
+}
+
+void TrackActionScreen::onParkResult(uint8_t code)
+{
+    if (!mParking) {
+        return;
+    }
+    mParking = false;
+    if (code == static_cast<uint8_t>(CustomMessage::ParkResult::Code::Ok)) {
+        // Parked: nothing of the run is registered; the app closes and the next opening asks.
+        mModel.exitApp();
+        return;
+    }
+    lv_obj_remove_flag(mParkFail, LV_OBJ_FLAG_HIDDEN);   // refused: the run is as it was, still paused
 }
 
 void TrackActionScreen::onShow()
@@ -107,6 +126,13 @@ void TrackActionScreen::onKey(uint8_t code)
                 case Menu::ID_RESUME:
                     mModel.trackResume();
                     ScreenManager::instance().goTo(ScreenId::Track);
+                    break;
+                case Menu::ID_RESUME_LATER:
+                    if (!mParking) {
+                        mParking = true;
+                        lv_obj_add_flag(mParkFail, LV_OBJ_FLAG_HIDDEN);
+                        mModel.parkTrack();   // the answer comes as onParkResult
+                    }
                     break;
                 case Menu::ID_SUMMARY:
                     ScreenManager::instance().goTo(ScreenId::TrackSummary);

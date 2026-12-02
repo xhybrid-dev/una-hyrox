@@ -57,6 +57,7 @@ enum class ScreenId : uint8_t {
     TrackDiscarded,
     TrackSummary,
     TreadmillDistance,   // HybridX Run: the console's distance after a treadmill run
+    ParkedRun,           // Resume later: a run was parked; resume or discard it
     // HybridX Run: VO2max (R5)
     Vo2,
     MenuVo2Profile,
