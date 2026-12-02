@@ -204,14 +204,14 @@ TEST(FaceMood, TheWeekClosed)
     EXPECT_NE(decideMood(c).mood, Mood::WeekClosed);
 }
 
-TEST(FaceMood, BankedToday)
+TEST(FaceMood, DoneToday)
 {
     MoodContext c = quiet();
     c.trainedToday = true;
     c.streak = Fx::streakLine(3, 4, true, 8);
     const MoodResult r = decideMood(c);
-    EXPECT_EQ(r.mood, Mood::Banked);
-    EXPECT_STREQ(r.head, "BANKED");
+    EXPECT_EQ(r.mood, Mood::Done);
+    EXPECT_STREQ(r.head, "DONE");
     EXPECT_STREQ(r.line, "3 of 4 this week");
     EXPECT_EQ(r.tone, Tone::Yellow);
     c.streak.show = false;   // Streak not installed
@@ -364,7 +364,7 @@ TEST(FaceMood, TheOrderIsTheDecision)
                              EXPECT_EQ(decideMood(c).mood, Mood::EaseOff);
     c.zone = FormZone::Steady; EXPECT_EQ(decideMood(c).mood, Mood::Engine);
     c.engineRose = false;    EXPECT_EQ(decideMood(c).mood, Mood::WeekClosed);
-    c.streak = Fx::streakLine(3, 4);   EXPECT_EQ(decideMood(c).mood, Mood::Banked);
+    c.streak = Fx::streakLine(3, 4);   EXPECT_EQ(decideMood(c).mood, Mood::Done);
     c.trainedToday = false;  EXPECT_EQ(decideMood(c).mood, Mood::Status);
 }
 

@@ -116,7 +116,7 @@ if [ $DEFAULT_TZ -eq 1 ] && [ $NIGHT -eq 0 ]; then
     [ "$WEEKDAY" != "3" ] && echo "  (the voice checks that name a weekday or count the week are for a Wednesday, and are skipped: it is day $WEEKDAY)"
     case "$SCEN" in
         full|plan)  view "TEMPO, the plan's session" "plan head=TEMPO line=20 min 4:16/km" ;;
-        banked)     [ "$WEEKDAY" = "3" ] && view "BANKED, 3 of 4" "banked head=BANKED line=3 of 4 this week" ;;
+        banked)     [ "$WEEKDAY" = "3" ] && view "DONE, 3 of 4" "done head=DONE line=3 of 4 this week" ;;
         rest)       [ "$WEEKDAY" = "3" ] && view "REST UP, the next session named" "rest_up head=REST UP line=Next: Thu Long run" ;;
         ease)       view "EASE OFF, with no plan to say otherwise" "ease_off head=EASE OFF" ;;
         easeplan)   view "TEMPO: the plan's session outranks EASE OFF" "plan head=TEMPO line=20 min 4:16/km" ;;

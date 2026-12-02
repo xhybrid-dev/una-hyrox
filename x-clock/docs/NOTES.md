@@ -110,6 +110,10 @@ time: **Anton 24 instead of 32** (`HEAD_PX` in `gen_assets.py`, the font now `an
 **The date is white** (silver at night; it was silver, and a night slate that was nearly black). No logic changed; 157 face tests, the audit
 (24 checks) and the grid check pass; the watch build is `HybridClock_0.1.2.uapp`.
 
+**0.1.3 (2 December 2026, late):** Jon does not like the word BANKED. The headline for "a session counted today" is **DONE** (`Mood::Done`, the
+log's `view,done`); the rule, its place (8th) and its line ("n of 4 this week") are unchanged. The Streak glance's own "Banked. Form +14"
+(`formatBankedForm`, the link library) is a different product's text and was left alone.
+
 ## Phases
 
 | Phase | Work | Status |

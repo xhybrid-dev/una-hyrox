@@ -6,7 +6,7 @@
  * The order is the decision: looking after the wearer first (night, battery), then what is coming (a
  * race), then **what X Training has due today** (Jon, 2 December: a threshold run on the plan must not
  * be called "ease off" by the face; the form band still shows the fatigue), then looking after the body
- * (ease off), then what they have earned (engine, week closed, banked), then rest and sessions to go, a
+ * (ease off), then what they have earned (engine, week closed, done), then rest and sessions to go, a
  * good-news word (fresh legs), the first word of a new watch, and last a **status** from whatever data
  * there is (the week's count and form) so the face has something to say without X Training. At night it
  * says nothing. **There is no rule for a missed day, so a miss never gets a word.**
@@ -78,7 +78,7 @@ inline constexpr size_t kPlanLineChars = 21;
 /// "20 min 4:16/km": a plan row's own words, or just the session when both are longer than kPlanLineChars.
 void planLine(const XTraining::TodayDay& d, char* out, size_t cap);
 
-/// A short name for the log ("banked", "ease_off").
+/// A short name for the log ("done", "ease_off").
 const char* moodName(Mood m);
 
 /// The headline for a kind of session ("TEMPO", "LONG RUN"), and the word for "Next: Thu Tempo".

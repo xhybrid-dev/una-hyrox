@@ -11,7 +11,7 @@ store phase). Read `NOTES.md` for the decisions and what has been verified. This
               MON 30 NOV            the date: Space Grotesk Medium 14, tracked, white (silver at night)
             18 X 42                  the time: Space Grotesk Bold 52; the colon is the HybridX blade X once
                                      a session has counted today (yellow), a colon otherwise
-             BANKED                  the headline: Anton 24, one or two words: the plan's session, or what a rule says, or the week's count
+             DONE                    the headline: Anton 24, one or two words: the plan's session, or what a rule says, or the week's count
         3 of 4 this week             the line: Space Grotesk Medium 16 (or today's session from X Training)
         ▬ ▬ ▬▌▬▬ ▬                   the form band: four zones, the marker where form stands
           VO2 50.7 ▂▃▅▆▇            VO2max from X Run, and its trend
@@ -36,7 +36,7 @@ The panel keeps two bits a channel: 0, 85, 170 or 255 (the code writes 0x00, 0x4
 | White | 0xC0C0C0 | 255 255 255 | the time, a plan headline |
 | Silver | 0x808080 | 170 170 170 | the date, the line, planned hairlines |
 | Slate | 0x404040 | 85 85 85 | a day with nothing, inactive form zones |
-| Yellow | 0xC0C040 | 255 255 85 | the HybridX yellow: a high day, the X, banked and week closed |
+| Yellow | 0xC0C040 | 255 255 85 | the HybridX yellow: a high day, the X, DONE and week closed |
 | Olive | 0x808000 | 170 170 0 | a low day |
 | Orange | 0xC04000 | 255 85 0 | ease off |
 | Red | 0xC04040 | 255 85 85 | the Engine's heart red |
@@ -72,7 +72,7 @@ F1: `FaceMood`.)
 | 5 | EASE OFF | form below -30% of fitness, after the 14-day warm-up, and no plan session due |
 | 6 | ENGINE +x.x | X Run's VO2max rose in the last 24 hours |
 | 7 | WEEK CLOSED | this week's target is met (the line says the streak) |
-| 8 | BANKED | a session counted today (the line says n of the target) |
+| 8 | DONE | a session counted today (the line says n of the target) |
 | 9 | REST UP | X Training has a rest day today (the line names the next session) |
 | 10 | n TO GO | no plan, and the sessions left need almost every day left |
 | 11 | FRESH LEGS | form above +10% of fitness |

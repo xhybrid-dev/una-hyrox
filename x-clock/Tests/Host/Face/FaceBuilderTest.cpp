@@ -82,9 +82,9 @@ static const Golden kGolden[] = {
      [](World& w) { w.in.vo2Ok = true; w.in.vo2 = vo2(517, 507, {500, 507, 517}); w.in.vo2AgeSec = 7200; },
      Mood::Engine, "ENGINE +1.0", "VO2max, from X Run"},
     {"week closed", [](World& w) { w.in.streak = Fx::streakLine(4, 4, true, 5); }, Mood::WeekClosed, "WEEK CLOSED", "5-week streak"},
-    {"banked",
+    {"done today",
      [](World& w) { w.entries.push_back(Fx::session(Fx::kTue, Sport::Run, 35, 45, 7 * 3600)); w.in.streak = Fx::streakLine(2, 4); },
-     Mood::Banked, "BANKED", "2 of 4 this week"},
+     Mood::Done, "DONE", "2 of 4 this week"},
     {"the plan today",
      [](World& w) {
          w.hasPlan = true;

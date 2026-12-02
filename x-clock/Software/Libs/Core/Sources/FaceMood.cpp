@@ -53,7 +53,7 @@ const char* moodName(Mood m)
         case Mood::EaseOff:    return "ease_off";
         case Mood::Engine:     return "engine";
         case Mood::WeekClosed: return "week_closed";
-        case Mood::Banked:     return "banked";
+        case Mood::Done:       return "done";
         case Mood::PlanToday:  return "plan";
         case Mood::StillOn:    return "still_on";
         case Mood::RestUp:     return "rest_up";
@@ -212,7 +212,7 @@ MoodResult decideMood(const MoodContext& c)
         if (c.streak.show) {
             HybridXLink::formatStreakLine(c.streak, l1, sizeof(l1), l2, sizeof(l2));
         }
-        return speak(Mood::Banked, Tone::Yellow, "BANKED", l1[0] != '\0' ? l1 : "Session logged.");
+        return speak(Mood::Done, Tone::Yellow, "DONE", l1[0] != '\0' ? l1 : "Session logged.");
     }
 
     // 9. A rest day in the plan: say what is next.

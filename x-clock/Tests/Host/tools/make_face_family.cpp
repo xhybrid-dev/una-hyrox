@@ -7,7 +7,7 @@
  *
  *   full    sessions Monday to yesterday, Streak at 4 a week with a training load, X Training's plan with a
  *           tempo session today, X Run's VO2max (last run five days ago)
- *   banked  as full, and a run today that counts (X Training has it done)
+ *   banked  as full, and a run today that counts (X Training has it done): the face says DONE
  *   plan    as full, no session yet: the plan's tempo is today's headline
  *   rest    as full, but today is a rest day in the plan and the next session is tomorrow
  *   ease    fatigue well above fitness, no plan

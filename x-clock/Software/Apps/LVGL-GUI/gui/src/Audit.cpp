@@ -313,7 +313,7 @@ int runTextAudit()
         heads.push_back(kindHead(static_cast<XTraining::Kind>(k)));
     }
     for (const char* t : {"CHARGING", "LOW BATTERY", "RACE DAY", "# DAYS OUT", "# DAY OUT", "EASE OFF", "ENGINE +#.#", "WEEK CLOSED",
-                          "BANKED", "STILL ON", "REST UP", "# TO GO", "FRESH LEGS", "FIRST X", "# OF #", "## OF ##", "### OF ###", "# THIS WEEK",
+                          "DONE", "STILL ON", "REST UP", "# TO GO", "FRESH LEGS", "FIRST X", "# OF #", "## OF ##", "### OF ###", "# THIS WEEK",
                           "## THIS WEEK", "# SESSION", "# SESSIONS", "## SESSIONS"}) {
         withDigits(heads, t);
     }
