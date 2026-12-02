@@ -73,6 +73,9 @@ FaceView buildFace(const FaceInputs& in)
     v.formMarker = fb.marker;
     m.zone       = fb.zone;
     m.form       = fb.form;
+    m.hasForm    = in.hasFigures;
+    m.formWord   = in.figures.word;
+    m.historyDays = in.figures.historyDays;
 
     // VO2max.
     if (in.vo2Ok && in.vo2.hasData) {
@@ -112,6 +115,16 @@ FaceView buildFace(const FaceInputs& in)
 
     v.trained = countsToday(in.entries, in.entryCount, today, in.minMinutes, in.scope) ? 1 : 0;
     m.trainedToday = v.trained != 0;
+    {
+        // Sessions so far this week, for the status when Streak is not there to count them.
+        const int32_t monday = today - weekdayOfDay(today);
+        unsigned n = 0;
+        for (size_t i = 0; i < in.entryCount; ++i) {
+            const int32_t d = localDay(in.entries[i]);
+            n += (d >= monday && d <= today) ? 1u : 0u;
+        }
+        m.weekSessions = static_cast<uint8_t>(n > 255u ? 255u : n);
+    }
 
     // The plan.
     XTraining::TodayFile::Pick pick;

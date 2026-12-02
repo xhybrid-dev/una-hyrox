@@ -113,7 +113,22 @@ static const Golden kGolden[] = {
      Mood::ToGo, "4 TO GO", "4 days left this week"},
     {"fresh legs", [](World& w) { w.in.figures = Fx::figures(4000, 3000); }, Mood::FreshLegs, "FRESH LEGS", "Form +10"},
     {"a new watch", [](World& w) { w.entries.clear(); w.in.streak.show = false; }, Mood::FirstX, "FIRST X", ""},
-    {"nothing to say", [](World&) {}, Mood::Silent, "", ""},
+    {"a status, nothing else to say", [](World&) {}, Mood::Status, "1 OF 4", "Form 0 steady"},
+    {"a status while form is still learning", [](World& w) { w.in.figures = Fx::figures(4000, 4000, 9); }, Mood::Status, "1 OF 4",
+     "Learning: day 9 of 14"},
+    {"a status without Streak: the apps' own sessions", [](World& w) { w.in.streak.show = false; w.in.hasFigures = false; },
+     Mood::Status, "1 SESSION", "this week"},
+    {"nothing to say: no Streak and nothing this week", [](World& w) { w.in.streak.show = false; w.in.hasFigures = false; w.entries.clear();
+                                                                      w.entries.push_back(Fx::session(Fx::kMon - 3, Sport::Run, 40, 50)); },
+     Mood::Silent, "", ""},
+    {"ease off with the plan's tempo due: the plan wins",
+     [](World& w) {
+         w.in.figures = Fx::figures(4000, 6000);
+         w.hasPlan = true;
+         w.plan = Fx::planFile();
+         Fx::addDay(w.plan, Fx::kTue, Kind::Tempo, TodayStatus::ToCome, "20 min", "4:16/km");
+     },
+     Mood::PlanToday, "TEMPO", "20 min 4:16/km"},
 };
 
 TEST(FaceBuilder, TheGoldenStates)
@@ -244,7 +259,7 @@ TEST(FaceBuilder, AStalePlanFileSaysNothing)
     w.plan.last  = 20261115;
     Fx::addDay(w.plan, Fx::kTue - 30, Kind::Tempo, TodayStatus::ToCome, "20 min", "4:16/km");
     const FaceView v = w.build();
-    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Silent));
+    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Status));   // a plan from a month ago says nothing: the status does
     EXPECT_EQ(v.planned, 0);
 }
 
@@ -256,13 +271,13 @@ TEST(FaceBuilder, TheEngineIsNewsForADay)
     w.in.vo2AgeSec = 86400;
     EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::Engine));
     w.in.vo2AgeSec = 86401;
-    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::Silent));
+    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::Status));
     w.in.vo2AgeSec = kNever;   // when the run ended is not known: not news
-    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::Silent));
+    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::Status));
     w.in.vo2AgeSec = 60;
     w.in.vo2 = vo2(507, 517, {517, 507});   // it fell: no word, the number's colour says it
     FaceView v = w.build();
-    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Silent));
+    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Status));
     EXPECT_EQ(v.vo2delta10, -10);
     w.in.vo2 = vo2(507, 0, {507});          // a first estimate has nothing before it
     v = w.build();
@@ -308,6 +323,7 @@ TEST(FaceBuilder, WithoutAClockOnlyTheWatchsOwnVoiceSpeaks)
 {
     World w;
     w.in.clock = ClockData();
+    w.in.streak.show = false;   // Streak's week cannot be projected without a date (FamilyReader)
     w.entries.clear();
     FaceView v = w.build();
     EXPECT_EQ(v.today, -1);

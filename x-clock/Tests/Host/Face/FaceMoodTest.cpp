@@ -36,12 +36,50 @@ XTraining::TodayDay row(Kind k, const char* what, const char* pace, XTraining::Y
 }
 } // namespace
 
-TEST(FaceMood, SilentWhenNothingFires)
+TEST(FaceMood, AStatusWhenNothingElseFires)
 {
-    const MoodResult r = decideMood(quiet());
-    EXPECT_EQ(r.mood, Mood::Silent);
-    EXPECT_STREQ(r.head, "");
-    EXPECT_STREQ(r.line, "");
+    // Jon, 2 December: without a plan the face still says something from the data there is.
+    MoodResult r = decideMood(quiet());
+    EXPECT_EQ(r.mood, Mood::Status);
+    EXPECT_STREQ(r.head, "1 OF 4");
+    EXPECT_STREQ(r.line, "this week");   // Streak has saved no load window: no form to say
+    EXPECT_EQ(r.tone, Tone::White);
+
+    MoodContext c = quiet();
+    c.hasForm      = true;
+    c.formWord     = Streak::FormWord::Steady;
+    c.form         = 3;
+    c.historyDays  = 40;
+    r = decideMood(c);
+    EXPECT_STREQ(r.head, "1 OF 4");
+    EXPECT_STREQ(r.line, "Form +3 steady");
+    c.formWord = Streak::FormWord::Building;
+    c.form     = -18;
+    c.zone     = FormZone::Building;
+    EXPECT_STREQ(decideMood(c).line, "Form -18 building");
+    c.formWord    = Streak::FormWord::Learning;
+    c.zone        = FormZone::Unknown;
+    c.historyDays = 5;
+    EXPECT_STREQ(decideMood(c).line, "Learning: day 5 of 14");
+}
+
+TEST(FaceMood, TheStatusWithAGoalChangePendingOrNoStreak)
+{
+    MoodContext c = quiet();
+    c.streak = Fx::streakLine(2, 0);   // a goal change waits: no target to count against
+    EXPECT_STREQ(decideMood(c).head, "2 THIS WEEK");
+
+    c = quiet();
+    c.streak.show  = false;            // Streak not installed: the apps' own files count
+    c.weekSessions = 3;
+    MoodResult r = decideMood(c);
+    EXPECT_EQ(r.mood, Mood::Status);
+    EXPECT_STREQ(r.head, "3 SESSIONS");
+    EXPECT_STREQ(r.line, "this week");
+    c.weekSessions = 1;
+    EXPECT_STREQ(decideMood(c).head, "1 SESSION");
+    c.weekSessions = 0;                // nothing this week and nothing to count with: nothing to say
+    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
 }
 
 TEST(FaceMood, TheNightIsSilentWhateverElseIsTrue)
@@ -87,9 +125,9 @@ TEST(FaceMood, ChargingAndALowBattery)
     EXPECT_STREQ(r.head, "LOW BATTERY");
     EXPECT_STREQ(r.line, "15%");
     c.battery = 16;
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
     c.battery = 255;
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
 }
 
 TEST(FaceMood, ARaceInTheWeek)
@@ -107,9 +145,9 @@ TEST(FaceMood, ARaceInTheWeek)
     EXPECT_STREQ(r.head, "RACE DAY");
     EXPECT_STREQ(r.line, "Go and enjoy it.");
     c.raceDays = 8;
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
     c.raceDays = -1;
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
 }
 
 TEST(FaceMood, ARaceWeekShowsTheSessionDue)
@@ -147,7 +185,7 @@ TEST(FaceMood, TheEngineRose)
     c.engineDelta10 = 400;   // a ridiculous figure is held to two digits
     EXPECT_STREQ(decideMood(c).head, "ENGINE +9.9");
     c.engineDelta10 = 0;
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
 }
 
 TEST(FaceMood, TheWeekClosed)
@@ -207,7 +245,7 @@ TEST(FaceMood, ADonePlanSpeaksNoMore)
                     State::NoFile, State::BeforeStart, State::ClockUnset}) {
         MoodContext c = quiet();
         c.planState = s;
-        EXPECT_EQ(decideMood(c).mood, Mood::Silent) << int(s);
+        EXPECT_EQ(decideMood(c).mood, Mood::Status) << int(s);
     }
 }
 
@@ -235,11 +273,11 @@ TEST(FaceMood, SessionsToGoWhenTheyNeedAlmostEveryDayLeft)
     EXPECT_STREQ(r.head, "4 TO GO");
     EXPECT_STREQ(r.line, "5 days left this week");
     c.streak = Fx::streakLine(1, 4);   // three to go in five days: comfortable
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
     c.streak = Fx::streakLine(0, 5);   // every day left
     EXPECT_STREQ(decideMood(c).head, "5 TO GO");
     c.streak = Fx::streakLine(0, 6);   // cannot be met: a miss never gets a word
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
 }
 
 TEST(FaceMood, TheLastDayOfTheWeek)
@@ -252,7 +290,7 @@ TEST(FaceMood, TheLastDayOfTheWeek)
     EXPECT_STREQ(r.head, "1 TO GO");
     EXPECT_STREQ(r.line, "1 day left this week");
     c.streak = Fx::streakLine(1, 4);   // two needed, one day left: missed, no word
-    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
 }
 
 TEST(FaceMood, APlanOutranksSessionsToGo)
@@ -286,8 +324,24 @@ TEST(FaceMood, TheFirstXOfANewWatch)
     EXPECT_STREQ(r.head, "FIRST X");
     c.streak.show = false;
     EXPECT_EQ(decideMood(c).mood, Mood::FirstX);
-    c.anySessions = true;
+    c.anySessions = true;                 // sessions from earlier weeks, Streak absent, none this week: nothing to say
     EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    c.streak = Fx::streakLine(1, 4);      // Streak is there: its count is the status
+    EXPECT_EQ(decideMood(c).mood, Mood::Status);
+    EXPECT_STREQ(decideMood(c).head, "1 OF 4");
+}
+
+TEST(FaceMood, WithoutADateOnlyTheWatchSpeaks)
+{
+    MoodContext c = quiet();
+    c.clockValid = false;
+    EXPECT_EQ(decideMood(c).mood, Mood::Silent);
+    c.charging = true;
+    c.battery  = 50;
+    EXPECT_EQ(decideMood(c).mood, Mood::Charging);
+    c.charging = false;
+    c.battery  = 10;
+    EXPECT_EQ(decideMood(c).mood, Mood::LowBattery);
 }
 
 TEST(FaceMood, TheOrderIsTheDecision)
@@ -303,15 +357,53 @@ TEST(FaceMood, TheOrderIsTheDecision)
     c.trainedToday = true;
     c.planState = State::Session; c.planToday = &d;
 
-    const Mood expected[] = {Mood::Charging, Mood::RaceWindow, Mood::EaseOff, Mood::Engine, Mood::WeekClosed,
-                             Mood::Banked, Mood::PlanToday};
-    EXPECT_EQ(decideMood(c).mood, expected[0]);
-    c.charging = false;      EXPECT_EQ(decideMood(c).mood, expected[1]);
-    c.raceDays = -1;         EXPECT_EQ(decideMood(c).mood, expected[2]);
-    c.zone = FormZone::Steady; EXPECT_EQ(decideMood(c).mood, expected[3]);
-    c.engineRose = false;    EXPECT_EQ(decideMood(c).mood, expected[4]);
-    c.streak = Fx::streakLine(3, 4);   EXPECT_EQ(decideMood(c).mood, expected[5]);
-    c.trainedToday = false;  EXPECT_EQ(decideMood(c).mood, expected[6]);
+    EXPECT_EQ(decideMood(c).mood, Mood::Charging);
+    c.charging = false;      EXPECT_EQ(decideMood(c).mood, Mood::RaceWindow);
+    c.raceDays = -1;         EXPECT_EQ(decideMood(c).mood, Mood::PlanToday);   // what X Training has due beats everything below
+    c.planState = State::NoFile; c.planToday = nullptr;
+                             EXPECT_EQ(decideMood(c).mood, Mood::EaseOff);
+    c.zone = FormZone::Steady; EXPECT_EQ(decideMood(c).mood, Mood::Engine);
+    c.engineRose = false;    EXPECT_EQ(decideMood(c).mood, Mood::WeekClosed);
+    c.streak = Fx::streakLine(3, 4);   EXPECT_EQ(decideMood(c).mood, Mood::Banked);
+    c.trainedToday = false;  EXPECT_EQ(decideMood(c).mood, Mood::Status);
+}
+
+TEST(FaceMood, ThePlanDueTodayOutranksEaseOff)
+{
+    // Jon, 2 December: the plan said a threshold run and the face said EASE OFF. The plan wins; the form band still
+    // shows the fatigue, and without a plan session due, EASE OFF speaks.
+    MoodContext c = quiet();
+    c.zone = FormZone::EaseOff;
+    const XTraining::TodayDay d = row(Kind::Tempo, "20 min", "4:16/km");
+    c.planState = State::Session;
+    c.planToday = &d;
+    MoodResult r = decideMood(c);
+    EXPECT_EQ(r.mood, Mood::PlanToday);
+    EXPECT_STREQ(r.head, "TEMPO");
+    EXPECT_STREQ(r.line, "20 min 4:16/km");
+
+    c.planState = State::Done;           // done: the plan has nothing due
+    c.planToday = &d;
+    EXPECT_EQ(decideMood(c).mood, Mood::EaseOff);
+    c.planState = State::Rest;
+    c.planToday = nullptr;
+    EXPECT_EQ(decideMood(c).mood, Mood::EaseOff);   // even a rest day: fatigue is the more useful word
+    c.planState = State::NoFile;                    // X Training not installed
+    EXPECT_EQ(decideMood(c).mood, Mood::EaseOff);
+}
+
+TEST(FaceMood, ThePlanDueTodayOutranksTheWeeksGoodNews)
+{
+    const XTraining::TodayDay d = row(Kind::Intervals, "4 x 4 min", "4:18/km");
+    MoodContext c = quiet();
+    c.planState = State::Session;
+    c.planToday = &d;
+    c.streak = Fx::streakLine(4, 4, true, 3);   // the week is closed
+    c.trainedToday = true;                      // and a gym session counted
+    c.engineRose = true;
+    c.engineDelta10 = 10;
+    EXPECT_EQ(decideMood(c).mood, Mood::PlanToday);
+    EXPECT_STREQ(decideMood(c).head, "INTERVALS");
 }
 
 TEST(FaceMood, AMissedDayNeverGetsAWord)

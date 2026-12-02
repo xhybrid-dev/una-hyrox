@@ -1,4 +1,25 @@
-# Hybrid Clock 0.1.0: Gate F2, step by step
+# Hybrid Clock 0.1.1: Gate F2, step by step
+
+## What changed since 0.1.0 (from your photos, 2 December)
+
+- **X Training's session now comes first.** The face said EASE OFF on a day the plan said TEMPO, because ease off (form well below
+  fitness) outranked the plan. Now **a session due today in X Training is the headline** (TEMPO, LONG RUN, STILL ON after 19:00)
+  with its pace under it, whatever your form. The form band under it still shows where form stands (the orange left zone is "ease
+  off"), and EASE OFF speaks only when no plan session is due (no plan, a rest day, or the session done).
+- **A status when nothing else fires**, so there is something to read without X Training: the week's count, big (**2 OF 4**), and under
+  it where form stands (**Form +4 steady**, **Form -18 building**, or **Learning: day 5 of 14**). Without Streak it counts the sessions
+  in the apps' own files (**3 SESSIONS**). It is still silent at night and while the watch has no date.
+- **The rectangles on first load.** I can see two causes and have fixed both; I cannot tell from the photo which it was. (1) The time's
+  font had no hyphen, so the "--:--" the face shows before the service has told it the time was drawn as empty boxes: it now draws
+  "--:--". (2) The service gave up if the face had not come up within 5 seconds of it starting, and a first, cold load of the 220 KB
+  app can take longer: the service quit and the face was left with nothing until you chose it again. The wait is now 20 seconds from
+  when the service is ready, and the face asks the service for its data every 2 seconds until it has it. If you still have it, the
+  first load's `Logs/face_events.csv` has the answer: a line `stop,no GUI` near the start means it was (2).
+- **The log now says what form is**: each `read` line has `fit=`, `fat=` and `form=` in whole points, the numbers to compare with
+  Streak's Training load screen.
+- The version is **0.1.1**: delete `HybridClock_0.1.0.uapp` from `Apps/HybridClock` and copy the new file in (Step 2).
+
+---
 
 **What this is.** The face itself, in the HybridX brand: the week round the rim, the time with the blade X for a colon once a
 session has counted, one word that speaks only when something is worth saying, a form band and your VO2max. It is **version
@@ -12,14 +33,14 @@ time. Nothing here writes outside the face's own folder.
 ## Step 1: get the file
 
 1. When the build for branch `claude/brave-cannon-bjrzzn` has finished on GitHub (Actions, **watch-builds**), open it and
-   download the artifact **watch-apps**. Unzip it. Inside is **`HybridClock_0.1.0.uapp`**. Use only this GitHub-built copy:
+   download the artifact **watch-apps**. Unzip it. Inside is **`HybridClock_0.1.1.uapp`**. Use only this GitHub-built copy:
    anything I build in my container is a compile check and never goes on a watch.
 
 ## Step 2: put it on the watch
 
 1. Connect the watch by USB and wait for its drive to appear.
 2. On the drive, open **`Apps`**. Create a folder named exactly **`HybridClock`** (the probe's is `ClockProbe`).
-3. Copy `HybridClock_0.1.0.uapp` into that folder.
+3. If you installed 0.1.0, **delete `HybridClock_0.1.0.uapp` from that folder first**, then copy `HybridClock_0.1.1.uapp` into it.
 4. Disconnect, and power the watch off and on, as you did for the probe.
 
 ## Step 3: choose it
@@ -42,8 +63,9 @@ Hold the watch the way you wear it, in daylight and then indoors. Take **a photo
   thinner = a low day, a thin grey line = none**. The white arc outside the rim is today. The teal line just inside is the watch's
   own movement. Can you tell the three apart at a glance, at arm's length? If you cannot, say which two blur.
 - **The colon turns into the blade X** once a session has counted today (as Streak counts one: at least its minimum minutes).
-- **The headline** (BANKED, TEMPO, STILL ON, EASE OFF, ENGINE +1.0, WEEK CLOSED, REST UP, FRESH LEGS, CHARGING...) appears only
-  when a rule fires, with one line under it. Most of the day it may say nothing, and that is meant.
+- **The headline** is the plan's session when X Training has one due (TEMPO, LONG RUN, STILL ON...), else the first rule that
+  fires (EASE OFF, ENGINE +1.0, WEEK CLOSED, BANKED, REST UP, FRESH LEGS, CHARGING...), else the week's status (2 OF 4). It says
+  nothing only at night.
 - **The small print**: the date, the line under the headline, "VO2 50.7" and the form band. Is Space Grotesk at that size easy to
   read on the real panel? This is the one thing I cannot judge from the simulator.
 - **Colours**: the first photo of the probe had a blue-violet cast. Does yellow look like HybridX yellow, or greenish?
@@ -91,8 +113,10 @@ After a few days:
 1. **Looks**: is the face right? Is anything hard to read or too small? Photos help most.
 2. **The three levels** on the rim: can you tell none, low and high apart at a glance?
 3. **The voice**: are the words yours? Tell me "blunter" or "more Hyrox" (or which word you hate) and I change the words, not the
-   structure. The order of the rules is the decision: looking after you first (night, battery, a race, ease off), then what you
-   have earned (engine, week closed, banked), then what is due (the plan, rest, sessions to go). There is no rule for a missed day.
+   structure. The order of the rules is the decision: looking after the watch and you first (night, battery, a race), then what
+   X Training has due today, then ease off, then what you have earned (engine, week closed, banked), then rest and sessions to go,
+   and last the week's status. There is no rule for a missed day. **Is EASE OFF right when it does speak?** Compare it with Streak's
+   Training load screen (its form number and word) and tell me if they differ; the `read` lines in the log give the face's numbers.
 4. **12 or 24 hour?** The 12 hour layout puts AM/PM small under the colon, in the tightest spot on the face. If your watch is
    24 hour, ignore this; if it is 12 hour, tell me how it looks.
 5. **Battery over three days**, with the light on every raise: is it acceptable? (The probe measured the wrist subscription at
@@ -105,6 +129,7 @@ After a few days:
   so a 20-minute easy jog shows a short bar instead of looking like a day off. `low = 0.65` in `face.txt` puts it back.
 - **The face lights on every raise** (the probe alternated days to measure the battery).
 - **"A session counted today"** (the X, BANKED) is Streak's own test, so a 5-minute walk does not light it.
+- **EASE OFF no longer beats the plan** (0.1.1, from your photo), and the face always has a status by day.
 - **ENGINE +x.x** uses the time X Run's last run ended, not when the file was last written (opening X Run rewrites the file).
 - **The time is 52 px**, smaller than the first drawing's 56: at 56 the widest times with the X between the digits reached the
   rim (the text-fit audit found it).

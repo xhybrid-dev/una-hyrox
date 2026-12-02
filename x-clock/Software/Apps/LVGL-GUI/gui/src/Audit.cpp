@@ -44,6 +44,7 @@ struct Ink {
     int  left = 0, right = 0;   // the ink's own extent from the text's start (glyph bearings, not advances)
     int  top = 0, bottom = 0;   // from the box's top, ink only
     bool any = false;
+    bool missing = false;       // a character the font does not have: LVGL would draw an empty box (a "tofu") in its place
 };
 
 Ink measure(const lv_font_t* f, int letterSpace, const std::string& text)
@@ -62,7 +63,11 @@ Ink measure(const lv_font_t* f, int letterSpace, const std::string& text)
         const uint32_t next = i + 1 < text.size() ? static_cast<uint8_t>(text[i + 1]) : 0;
         lv_font_glyph_dsc_t d;
         if (!lv_font_get_glyph_dsc(f, &d, static_cast<uint8_t>(text[i]), next)) {
+            r.missing = true;
             continue;
+        }
+        if (d.is_placeholder) {
+            r.missing = true;
         }
         if (d.box_h != 0 && d.box_w != 0) {
             const int bottom = baseline - d.ofs_y;
@@ -167,9 +172,12 @@ void audit(const RowSpec& s)
 {
     int    widest = -1, tightestIdx = -1;
     double tightest = 1e9;
-    std::string widestText, tightText;
+    std::string widestText, tightText, missingText;
     for (const std::string& t : s.texts) {
         const Ink k = measure(s.font, s.letterSpace, t);
+        if (k.missing && missingText.empty()) {
+            missingText = t;
+        }
         if (!k.any) {
             continue;
         }
@@ -199,9 +207,12 @@ void audit(const RowSpec& s)
         fitsDisc = fitsDisc && m >= 0;
         std::printf("      %-15s the label box [%d..%d] is %+5.1f px inside the safe radius\n", s.name, b.x0, b.x1, m);
     }
-    const bool ok       = fitsBox && fitsDisc;
+    const bool ok       = fitsBox && fitsDisc && missingText.empty();
     if (!ok) {
         ++gFail;
+    }
+    if (!missingText.empty()) {
+        std::printf("      %-15s FAIL: the font has no glyph for a character of \"%s\"\n", s.name, missingText.c_str());
     }
     std::printf("%s  %-15s %4zu strings  widest %3d px of a %3d px box (\"%s\")  tightest on the disc %+5.1f px (\"%s\", %d px)\n",
                 ok ? "PASS" : "FAIL", s.name, s.texts.size(), widest, s.boxW, widestText.c_str(), tightest, tightText.c_str(),
@@ -288,6 +299,8 @@ int runTextAudit()
     std::vector<std::string> h24 = numbers(0, 23, "%02d"), h12 = numbers(1, 12, "%d"), mins = numbers(0, 59, "%02d");
     std::vector<std::string> hours = h24;
     hours.insert(hours.end(), h12.begin(), h12.end());
+    hours.push_back("--");   // before the first reading from the service
+    mins.push_back("--");
     audit({"hours + colon", &sg_time, kTimeLetterSpace, LV_TEXT_ALIGN_RIGHT, 0, kHourRightColon, kTimeY, hours});
     audit({"hours + X", &sg_time, kTimeLetterSpace, LV_TEXT_ALIGN_RIGHT, 0, kHourRightX, kTimeY, hours});
     audit({"minutes + colon", &sg_time, kTimeLetterSpace, LV_TEXT_ALIGN_LEFT, kMinLeftColon, 240 - kMinLeftColon, kTimeY, mins});
@@ -300,7 +313,8 @@ int runTextAudit()
         heads.push_back(kindHead(static_cast<XTraining::Kind>(k)));
     }
     for (const char* t : {"CHARGING", "LOW BATTERY", "RACE DAY", "# DAYS OUT", "# DAY OUT", "EASE OFF", "ENGINE +#.#", "WEEK CLOSED",
-                          "BANKED", "STILL ON", "REST UP", "# TO GO", "FRESH LEGS", "FIRST X"}) {
+                          "BANKED", "STILL ON", "REST UP", "# TO GO", "FRESH LEGS", "FIRST X", "# OF #", "## OF ##", "### OF ###", "# THIS WEEK",
+                          "## THIS WEEK", "# SESSION", "# SESSIONS", "## SESSIONS"}) {
         withDigits(heads, t);
     }
     audit({"headline", &anton_32, 0, LV_TEXT_ALIGN_CENTER, kHeadX, kHeadW, kHeadY, heads, true});
@@ -309,7 +323,8 @@ int runTextAudit()
     std::vector<std::string> lines;
     for (const char* t : {"###%", "Keep it easy.", "Go and enjoy it.", "Easy means easy.", "VO2max, from X Run", "Session logged.",
                           "Rest is training.", "###-week streak", "##### this week", "### of ### this week", "# days left this week",
-                          "# day left this week", "Form +###"}) {
+                          "# day left this week", "Form +###", "this week", "Form +### steady", "Form -### building", "Form +### fresh",
+                          "Form -### ease off", "Learning: day ## of 14", "No load yet"}) {
         withDigits(lines, t);
     }
     {

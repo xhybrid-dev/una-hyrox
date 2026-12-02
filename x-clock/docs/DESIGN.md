@@ -11,7 +11,7 @@ store phase). Read `NOTES.md` for the decisions and what has been verified. This
               MON 30 NOV            the date: Space Grotesk Medium 14, tracked, silver
             18 X 42                  the time: Space Grotesk Bold 52; the colon is the HybridX blade X once
                                      a session has counted today (yellow), a colon otherwise
-             BANKED                  the headline: Anton 32, one or two words, silent unless a rule fires
+             BANKED                  the headline: Anton 32, one or two words: the plan's session, or what a rule says, or the week's count
         3 of 4 this week             the line: Space Grotesk Medium 16 (or today's session from X Training)
         ▬ ▬ ▬▌▬▬ ▬                   the form band: four zones, the marker where form stands
           VO2 50.7 ▂▃▅▆▇            VO2max from X Run, and its trend
@@ -56,26 +56,30 @@ tinted when drawn (26 px tall, 35 wide). The time is 52 px, not the 56 the first
 
 ## The voice
 
-One headline at most, from the **first rule that fires**. The order is the decision: looking after you first, then what you
-have earned, then what is due. There is no rule for a missed day, so a miss never gets a word. (Built in F1: `FaceMood`.)
+One headline at most, from the **first rule that fires**. The order is the decision: looking after the watch and the wearer
+first, then **what X Training has due today** (Jon, 2 December: the plan said a threshold run and the face said EASE OFF, so
+the plan now outranks ease off; the form band still shows the fatigue), then looking after the body, then what you have
+earned, then what is left. There is no rule for a missed day, so a miss never gets a word. Where nothing else fires there is
+a **status** from whatever data there is, so the face has something to say without X Training (Jon, 2 December). (Built in
+F1: `FaceMood`.)
 
 | # | Says | When |
 |---|---|---|
-| 1 | (silent) | 22:00 to 05:59 |
+| 1 | (silent) | 22:00 to 05:59, and while the watch has no date |
 | 2 | CHARGING / LOW BATTERY | on the charger; or 15% or less |
-| 3 | n DAYS OUT / RACE DAY | X Training's plan end within 7 days |
-| 4 | EASE OFF | form below -30% of fitness, after the 14-day warm-up |
-| 5 | ENGINE +x.x | X Run's VO2max rose in the last 24 hours |
-| 6 | WEEK CLOSED | this week's target is met (the line says the streak) |
-| 7 | BANKED | a session counted today (the line says n of the target) |
-| 8 | the plan's kind, or STILL ON | X Training has a session today (STILL ON after 19:00 and not done) |
+| 3 | n DAYS OUT / RACE DAY | X Training's plan end within 7 days (the line is the day's session if there is one) |
+| 4 | the plan's kind (TEMPO, LONG RUN...), or STILL ON | X Training has a session due today and not done (STILL ON from 19:00); the line is its pace |
+| 5 | EASE OFF | form below -30% of fitness, after the 14-day warm-up, and no plan session due |
+| 6 | ENGINE +x.x | X Run's VO2max rose in the last 24 hours |
+| 7 | WEEK CLOSED | this week's target is met (the line says the streak) |
+| 8 | BANKED | a session counted today (the line says n of the target) |
 | 9 | REST UP | X Training has a rest day today (the line names the next session) |
 | 10 | n TO GO | no plan, and the sessions left need almost every day left |
-| 11 | FRESH LEGS | form above +10% of fitness and nothing else to say |
+| 11 | FRESH LEGS | form above +10% of fitness |
 | 12 | FIRST X | a new watch with no sessions yet |
+| 13 | **n OF T**, or n THIS WEEK, or n SESSIONS | the status: Streak's count for the week (else the sessions in the apps' own files), and under it where form stands ("Form +3 steady", "Form -18 building", "Learning: day 5 of 14"), or "this week" |
 
-British English throughout. When no rule speaks and X Training has a session today, its plan line ("20 min 4:16/km")
-takes the line's place, so the plan is always visible (Jon's wish 2).
+British English throughout. A session counts as Streak counts it (its minimum minutes, and its kind if the goal is one kind).
 
 ## Activity level (agreed with Jon, 2 December 2026; adjustable)
 

@@ -32,7 +32,7 @@ include(${GUI_PATH}/lvgl-gui.cmake)
 project(${APP_NAME})
 
 # Tags clock-vX.Y.Z feed the version once there is a release; until then a fixed one.
-set(BUILD_VERSION "0.1.0")
+set(BUILD_VERSION "0.1.1")
 
 set(SERVICE_SOURCES
     ${LIBS_SOURCES}

@@ -85,6 +85,25 @@ for Jon's Gate F2 (he installs `HybridClock_0.1.0.uapp` and wears it).
 - **What only the watch can say**: how Space Grotesk reads at 14 to 16 px on the real panel; the colour cast; whether the lift lights
   and the flourish feels right; that the time stays right after X Training or X Workout; the battery over a few days.
 
+**0.1.1 (2 December 2026, after Jon's first photos of 0.1.0 on his wrist; 157 face tests):** Jon: "generally looks good", but (1) the
+face first loaded with rectangles for the numbers (reloading fixed it), and (2) it said EASE OFF on a day X Training's plan said a
+threshold run: link the plan if X Training is installed, else another status from the data.
+- **Voice reordered** (DESIGN "The voice"): a session due today in X Training (state Session) is rule 4, **above EASE OFF** (now 5),
+  ENGINE, WEEK CLOSED and BANKED; EASE OFF still speaks with no plan, on a rest day or when the session is done. EASE OFF was Streak's
+  own word (form below -30% of fitness: fatigue, the 7-day load average, well above fitness, the 42-day one), as the band's orange
+  left zone shows; the contradiction was the order, not the number. **A status** (rule 13) is the fallback: "2 OF 4" with
+  `formatFormLine` under it, or "n THIS WEEK", or "n SESSIONS" from the apps' own files; silent at night and with no date.
+- **The first-load rectangles**, two causes, both fixed: the time font had no hyphen, so "--:--" (the state before any message from the
+  service, and the selector's preview, which has no service) drew LVGL's missing-glyph boxes; and the service's startup grace (5 s, counted
+  from before `start()`) could expire before a cold first load of the GUI, so the service left and the GUI never got data. Now: the font has
+  the hyphen (the audit fails on any missing glyph); the grace is 20 s from the end of `start()`; the GUI asks the service for its data at
+  once and every 2 s for the first minute, then every minute, until it has a time and a view. Not confirmed on the watch which it was: Jon's
+  first-load `face_events.csv`, if kept, would show `stop,no GUI`.
+- The two marks in his second photo (a tick at the upper right, a cross at the lower right) read as the face selector's own accept and
+  cancel marks drawn over the running face; the SDK's port invalidates the whole screen on every resume, so they are not left in the framebuffer
+  by the face. Not confirmed.
+- **The log's `read` lines carry `fit=`, `fat=`, `form=` and the word's number**, to compare with Streak's Training load screen.
+
 ## Phases
 
 | Phase | Work | Status |

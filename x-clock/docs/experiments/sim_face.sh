@@ -5,8 +5,8 @@
 #
 #   sim_face.sh [scenario] [out-dir]
 #
-# scenario (what make_face_family builds): full (default), banked, plan, rest, ease, engine, race, closed, fresh,
-# empty, bad. The simulator starts under Xvfb; the service reads the family, builds the face and logs the voice; a
+# scenario (what make_face_family builds): full (default), banked, plan, rest, ease, easeplan, status, engine, race,
+# closed, fresh, empty, bad. The simulator starts under Xvfb; the service reads the family, builds the face and logs the voice; a
 # screenshot is taken at the start, again a moment after the first wrist raise (key 5) while the wake flourish is
 # drawing, and again once it is whole; two more raises a second apart are debounced; then Escape stops it as USB
 # mode does, and the face's own Logs/face_events.csv is read and checked.
@@ -29,9 +29,18 @@ MAKE="$REPO/build-tests/make_face_family"
 WATCH=${WATCH:-/tmp/hybridclock-live-$SCEN}
 DISP=:95
 LOG=${SIM_LOG:-/tmp/hybridclock-live-$SCEN.log}
-TZ_USE=${SIM_TZ-UTC-12}
-DEFAULT_TZ=0
-[ "$TZ_USE" = "UTC-12" ] && DEFAULT_TZ=1
+# Without SIM_TZ the simulator's local time is moved to about 11:00 (before 19:00, so the plan says its kind, not STILL ON; not
+# night), whatever the container's clock says. POSIX TZ counts west: "UTC-3" is three hours ahead of UTC.
+if [ -z "${SIM_TZ+x}" ]; then
+    H=$(date -u +%H); H=$((10#$H))
+    N=$(( (11 - H + 24) % 24 ))
+    [ $N -gt 12 ] && N=$((N - 24))
+    if [ $N -gt 0 ]; then TZ_USE="UTC-$N"; elif [ $N -lt 0 ]; then TZ_USE="UTC+$((-N))"; else TZ_USE="UTC0"; fi
+    DEFAULT_TZ=1
+else
+    TZ_USE=$SIM_TZ
+    DEFAULT_TZ=0
+fi
 
 [ -x "$BIN/HybridClockSimulator" ] || { echo "Build the simulator first ($BIN)" >&2; exit 1; }
 [ -x "$MAKE" ] || { echo "Build the host tests first ($MAKE)" >&2; exit 1; }
@@ -102,15 +111,19 @@ elif [ -z "${FACE_TXT:-}" ]; then
     check "the GUI was told to play the wake flourish" "grep -q 'wake flourish' \"$LOG\""
 fi
 view() { check "the voice says: $1" "grep -q \",view,$2\" \"$EV\""; }
+WEEKDAY=$(env ${TZ_USE:+TZ=$TZ_USE} date +%u)   # 1 Monday .. 7 Sunday: the counts and names below are for a Wednesday
 if [ $DEFAULT_TZ -eq 1 ] && [ $NIGHT -eq 0 ]; then
+    [ "$WEEKDAY" != "3" ] && echo "  (the voice checks that name a weekday or count the week are for a Wednesday, and are skipped: it is day $WEEKDAY)"
     case "$SCEN" in
         full|plan)  view "TEMPO, the plan's session" "plan head=TEMPO line=20 min 4:16/km" ;;
-        banked)     view "BANKED, 3 of 4" "banked head=BANKED line=3 of 4 this week" ;;
-        rest)       view "REST UP, the next session named" "rest_up head=REST UP line=Next: Thu Long run" ;;
-        ease)       view "EASE OFF" "ease_off head=EASE OFF" ;;
+        banked)     [ "$WEEKDAY" = "3" ] && view "BANKED, 3 of 4" "banked head=BANKED line=3 of 4 this week" ;;
+        rest)       [ "$WEEKDAY" = "3" ] && view "REST UP, the next session named" "rest_up head=REST UP line=Next: Thu Long run" ;;
+        ease)       view "EASE OFF, with no plan to say otherwise" "ease_off head=EASE OFF" ;;
+        easeplan)   view "TEMPO: the plan's session outranks EASE OFF" "plan head=TEMPO line=20 min 4:16/km" ;;
+        status)     [ "$WEEKDAY" = "3" ] && view "the week's count and form, with no plan" "status head=2 OF 4 line=Form" ;;
         engine)     view "ENGINE +1.0" "engine head=ENGINE +1.0" ;;
         race)       view "3 DAYS OUT" "race head=3 DAYS OUT" ;;
-        closed)     view "WEEK CLOSED" "week_closed head=WEEK CLOSED" ;;
+        closed)     [ "$WEEKDAY" -ge 3 ] && view "WEEK CLOSED" "week_closed head=WEEK CLOSED" ;;
         fresh)      view "FRESH LEGS" "fresh_legs head=FRESH LEGS" ;;
         empty|bad)  view "FIRST X, a watch with nothing yet" "first_x head=FIRST X" ;;
     esac

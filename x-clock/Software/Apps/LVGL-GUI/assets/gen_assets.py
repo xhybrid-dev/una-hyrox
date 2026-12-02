@@ -36,7 +36,7 @@ IMAGES_OUT = os.path.join(HERE, "images")
 LV_FONT_CONV_VERSION = "1.5.3"
 
 ASCII = "0x20-0x7E,0x2026"                       # printable ASCII and the ellipsis that ends cut text
-TIME = "0x20,0x30-0x3A"                          # the clock: space, digits and the colon
+TIME = "0x20,0x2D,0x30-0x3A"                     # the clock: space, hyphen (the "--:--" before the first reading), digits and the colon
 UPPER = "0x20-0x2F,0x30-0x3A,0x41-0x5A"          # the headline: space, punctuation, digits, colon and capitals
 
 # The time's size is set by the text-fit audit (docs/experiments/audit.sh): the widest time with the X between its

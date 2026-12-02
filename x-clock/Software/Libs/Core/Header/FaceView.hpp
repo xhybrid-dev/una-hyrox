@@ -45,7 +45,7 @@ enum class Tone : uint8_t { White = 0, Yellow = 1, Orange = 2, Red = 3, Green = 
 /// The rule that spoke (FaceMood.hpp); Silent when none did.
 enum class Mood : uint8_t {
     Silent = 0, Charging, LowBattery, RaceWindow, EaseOff, Engine, WeekClosed, Banked, PlanToday, StillOn, RestUp,
-    ToGo, FreshLegs, FirstX,
+    ToGo, FreshLegs, FirstX, Status,
 };
 
 /// Form against fitness, in four zones (the family's thresholds: LoadMath::wordFor): ease off below -30%,

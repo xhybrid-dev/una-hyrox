@@ -39,6 +39,11 @@ Model::Model()
     }
     // Design and captures: HYBRIDCLOCK_DEMO=n draws a made-up face (Demo.hpp) and ignores the service.
     if (const char* demo = std::getenv("HYBRIDCLOCK_DEMO")) {
+        if (std::strcmp(demo, "blank") == 0) {
+            // The face before the service has said anything (also how the face selector's preview starts): no time, no view.
+            mDemo = true;
+            return;
+        }
         const int n = std::atoi(demo);
         mView     = HybridClock::demoView(n);
         mNow      = HybridClock::demoClock(n);
@@ -86,6 +91,16 @@ void Model::tick()
     ++mFrames;
     if (refresh()) {
         this->changed();
+    }
+    // Nothing yet: the service may have started a moment after this GUI, or its first messages may have been dropped
+    // while this GUI was not yet being drained. Ask now, every two seconds for the first minute, then once a minute (a
+    // service that never came, as in the face selector's preview, costs a message and nothing else).
+    if (!mDemo && (!mNow.valid || !mHaveView)) {
+        const uint32_t every = mFrames < 600u ? 20u : 600u;
+        if (mFrames == 1u || static_cast<uint32_t>(mFrames - mLastBlankAsk) >= every) {
+            mLastBlankAsk = mFrames;
+            SDK::send_msg<CustomMessage::GuiRefresh>(mKernel);
+        }
     }
     // The service is silent (it can be dead for an hour or more after another app): if the day has moved on
     // from what it last told us, ask again now and then. A live service answers; a dead one costs nothing.

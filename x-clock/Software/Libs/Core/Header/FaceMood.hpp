@@ -3,10 +3,13 @@
  * @file    FaceMood.hpp
  * @brief   The voice: one headline at most, from the first rule that fires (x-clock/docs/DESIGN.md).
  *
- * The order is the decision: looking after the wearer first (night, battery), then what is coming
- * (a race), then looking after the body (ease off), then what they have earned (engine, week closed,
- * banked), then what is due (the plan, rest, sessions to go), then a good-news word (fresh legs) and the
- * first word of a new watch. **There is no rule for a missed day, so a miss never gets a word.**
+ * The order is the decision: looking after the wearer first (night, battery), then what is coming (a
+ * race), then **what X Training has due today** (Jon, 2 December: a threshold run on the plan must not
+ * be called "ease off" by the face; the form band still shows the fatigue), then looking after the body
+ * (ease off), then what they have earned (engine, week closed, banked), then rest and sessions to go, a
+ * good-news word (fresh legs), the first word of a new watch, and last a **status** from whatever data
+ * there is (the week's count and form) so the face has something to say without X Training. At night it
+ * says nothing. **There is no rule for a missed day, so a miss never gets a word.**
  * British English; every headline is at most 13 capitals (Anton 32 on the disc) and every line at most
  * 25 characters (Space Grotesk Medium 16), both measured against the real fonts in the audit.
  ******************************************************************************
@@ -20,6 +23,7 @@
 
 #include "FaceClock.hpp"
 #include "FaceView.hpp"
+#include "LoadHistory.hpp"
 #include "StreakNow.hpp"
 #include "TodayFile.hpp"
 
@@ -46,6 +50,10 @@ struct MoodContext {
     bool     engineRose = false;
     int16_t  engineDelta10 = 0;
     HybridXLink::StreakLine streak;   ///< Streak's line for this week (show false: Streak has not saved)
+    bool     hasForm      = false;     ///< Streak has saved a load window (its figures are known)
+    Streak::FormWord formWord = Streak::FormWord::Learning;
+    uint16_t historyDays  = 0;         ///< days since Streak began keeping loads
+    uint8_t  weekSessions = 0;         ///< sessions this week so far, from the apps' own files
     bool     trainedToday = false;
     bool     anySessions  = false;
     XTraining::TodayFile::State planState = XTraining::TodayFile::State::NoFile;
