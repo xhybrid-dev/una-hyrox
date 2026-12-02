@@ -128,6 +128,11 @@ public:
 
     StreakLine result() const;
 
+    /// The load figures behind result()'s form: Streak's window moved to today with the sessions added so far.
+    /// False when Streak has saved no load window (not installed, or from before S10). Unlike result(), it also
+    /// gives the figures while the form word is still Learning, which Hybrid Clock's form band wants.
+    bool loadFigures(Streak::LoadFigures& out) const;
+
 private:
     void offer(uint32_t appKey, const Entry& e);
 

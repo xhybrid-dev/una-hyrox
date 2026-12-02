@@ -309,6 +309,21 @@ void StreakProjector::offer(uint32_t key, const Entry& e)
     }
 }
 
+bool StreakProjector::loadFigures(Streak::LoadFigures& out) const
+{
+    if (!mValid || !mNow.hasLoad || !mNow.load.started) {
+        return false;
+    }
+    Streak::LoadState   copy = mNow.load;
+    Streak::LoadHistory h(copy);
+    h.advanceTo(mToday);
+    for (uint8_t i = 0; i < mLoadCount; ++i) {
+        h.add(static_cast<int32_t>(mLoads[i].key.localStart / kSecondsDay), mLoads[i].load);
+    }
+    out = h.figures(mToday);
+    return true;
+}
+
 StreakLine StreakProjector::result() const
 {
     StreakLine l;
@@ -330,14 +345,8 @@ StreakLine StreakProjector::result() const
     }
 
     // Form (S10): Streak's window, the new loads, replayed to today by Streak's own model.
-    if (mNow.hasLoad && mNow.load.started) {
-        Streak::LoadState   copy = mNow.load;
-        Streak::LoadHistory h(copy);
-        h.advanceTo(mToday);
-        for (uint8_t i = 0; i < mLoadCount; ++i) {
-            h.add(static_cast<int32_t>(mLoads[i].key.localStart / kSecondsDay), mLoads[i].load);
-        }
-        const Streak::LoadFigures f = h.figures(mToday);
+    Streak::LoadFigures f;
+    if (loadFigures(f)) {
         if (f.word != Streak::FormWord::Learning && f.word != Streak::FormWord::NoLoad) {
             const int32_t form = f.formX100 >= 0 ? (f.formX100 + 50) / 100 : -((-f.formX100 + 50) / 100);
             l.form     = static_cast<int16_t>(form < -9999 ? -9999 : (form > 9999 ? 9999 : form));

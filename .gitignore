@@ -115,3 +115,17 @@ x-energy/build-tests/
 x-energy/Tools/Probe/Output/
 x-energy/Tools/Probe/Software/Output/
 x-energy/Tools/Probe/Software/Apps/LVGL-GUI/simulator/build/
+# X Clock: the Gate F0 Clock Probe (x-clock/docs/PROBE.md)
+x-clock/build/
+x-clock/build-tests/
+x-clock/Tools/Probe/Output/
+x-clock/Tools/Probe/Software/Output/
+x-clock/Tools/Probe/Software/SharedData/
+x-clock/Tools/Probe/Software/Apps/LVGL-GUI/simulator/build/
+
+# Hybrid Clock (x-clock/Software): build, simulator and watch outputs, and the generator's cache
+x-clock/Output/
+x-clock/Software/Output/
+x-clock/Software/SharedData/
+x-clock/Software/Apps/LVGL-GUI/simulator/build/
+x-clock/Software/Apps/LVGL-GUI/assets/.cache/
