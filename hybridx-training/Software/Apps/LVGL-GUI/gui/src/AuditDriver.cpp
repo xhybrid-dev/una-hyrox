@@ -346,6 +346,23 @@ const Step kSteps[] = {
     { nullptr, [] { key(Btn::L2); } },
     { "offer: do a missed day today, no", nullptr },
     { nullptr, [] { sModel->setMoveDay(0); } },
+    // A later day of this week swapped with today: its line, and the question with the widest "Long+fast to Wed"
+    { nullptr, [] {
+          CustomMessage::PlanWeekInfo w = worstWeek(Kind::LongFinish);
+          w.day[0].date = 20260928; w.day[2].date = 20260930;   // today Monday (a session), the day Wednesday
+          sModel->injectPlanWeek(w);
+          Info td = session(Kind::LongFinish); td.date = 20260928;
+          sModel->injectPlanToday(td);
+          Info t = session(Kind::LongFinish); t.movable = 2;
+          sModel->setChosenDay(t.date);
+          go(ScreenId::PlanDay);
+      } },
+    { nullptr, [] { Info t = session(Kind::LongFinish); t.movable = 2; sModel->injectPlanDay(t); } },
+    { "day: a later day, R1 swaps it with today", nullptr },
+    { nullptr, [] { sModel->setMoveDay(20260930); go(ScreenId::PlanOffer); } },
+    { nullptr, [] {} },
+    { "offer: swap a later day with today", nullptr },
+    { nullptr, [] { sModel->setMoveDay(0); } },
 
     // This week: every row the widest short name
     { nullptr, [] { go(ScreenId::PlanWeek); } },

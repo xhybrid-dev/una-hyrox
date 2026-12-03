@@ -15,16 +15,17 @@
 #
 # Usage:  UNA_SDK=/path/to/una-sdk ./capture_screens.sh [out-dir] [scenario ...]
 #   scenarios: before rest session done finished noplan problem week notes settings newplan
-#              phoneask phonekeep reps trial vo2 offer pause ask changes movetoday (default: all)
+#              phoneask phonekeep reps trial vo2 offer pause ask changes movetoday swaptoday (default: all)
 # vo2 (TP4) writes into docs/screens/tp4-*.png: X Run's VO2max on the Plan screen. offer, pause, ask
 # and changes (TP5) write tp5-*.png: the plan's memory (a missed long run offered, a paused plan, a
 # trial's 5K waiting for an answer, moving, skipping and pausing). movetoday (3 December 2026) writes
-# move-*.png: yesterday's missed session chosen on This week and done today (not on a Monday).
+# move-*.png: yesterday's missed session chosen on This week and done today (not on a Monday); swaptoday
+# writes swap-*.png: the long run two days on swapped with today's session (not on a Saturday or Sunday).
 set -u
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$REPO/docs/screens}
 shift || true
-SCENARIOS=${*:-before rest session done finished noplan problem week notes settings newplan phoneask phonekeep reps trial vo2 offer pause ask changes movetoday}
+SCENARIOS=${*:-before rest session done finished noplan problem week notes settings newplan phoneask phonekeep reps trial vo2 offer pause ask changes movetoday swaptoday}
 SOFT="$REPO/Software"
 BIN="$SOFT/Apps/LVGL-GUI/simulator/build/bin"
 DISP=:96
@@ -324,6 +325,29 @@ for sc in $SCENARIOS; do
         key 4 2; key 3 2; snap week-after                        # Main (still on This week)
         key 1; key 3 2; snap day-after                           # yesterday: moved to today
         grep -E "Move [0-9]+ to today" "$LOG" | sed 's/^ */  /' ;;
+    swaptoday) SNAPPFX=swap; # a session today, the long run in two days: on This week the long run, swapped
+        [ "$DOW" -ge 5 ] && { echo "  (not on a Saturday or Sunday: the long run would be next week's)"; continue; }
+        # Run days: today, +1 and +2 (the long run), and +5; every session before today is logged done.
+        D_SW=0
+        for k in 0 1 2 5; do D_SW=$(( D_SW | (1 << ((DOW + k) % 7)) )); done
+        L_SW=$(( (DOW + 2) % 7 + 1 ))
+        START=$(monday_weeks -4); LOGS=""
+        for n in $(seq 0 40); do
+            d=$(date -d "$START +$n days" +%Y%m%d)
+            [ "$d" -ge "$TODAY" ] && break
+            wd=$(( $(date -d "$START +$n days" +%u) - 1 ))
+            [ $(( (D_SW >> wd) & 1 )) = 1 ] && LOGS="${LOGS:+$LOGS,}[$d,1,1,0]"
+        done
+        config 1 22:00 "$D_SW" "$L_SW"
+        planfile "$D_SW" "$L_SW" "$START" "$LOGS"
+        start_sim
+        key 3 2; snap today-before; key 4 2
+        key 2; key 2; key 2; key 3 2; snap week                   # This week: today's row chosen
+        key 2; key 2; snap week-long; key 3 2; snap day           # the long run: R1 swaps it with today
+        key 3 2; snap ask; key 3 2; snap today-after              # Yes, swap: Today CHANGED, the long run
+        echo "  plan.json ov: $(grep -oE '"ov":\[(\[[0-9,]+\],?)+\]' "$SOFT/Output/plan.json")"
+        key 4 2; key 3 2; snap week-after
+        grep -E "Swap [0-9]+ with today" "$LOG" | sed 's/^ */  /' ;;
     *) echo "unknown scenario $sc" >&2 ;;
     esac
     grep -E "Today:" "$LOG" | tail -1 | sed 's/^ *//'

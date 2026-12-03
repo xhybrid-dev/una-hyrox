@@ -558,8 +558,8 @@ MoveResult planMove(const PlanState& st, const PlanDef& def, const Paces& paces,
     if (!eff(st, def, paces, today, t)) {
         return MoveResult::NothingToMove;
     }
-    if (ot == nullptr && (t.key || isHard(t.asRun.kind))) {
-        return MoveResult::NotAllowed;   // today's own key or hard session would be lost
+    if (t.asRun.kind != Kind::Rest) {
+        return MoveResult::NotAllowed;   // only onto a rest day (Jon, 3 December 2026): today's own session stays
     }
     mp.unmove = laterCopy(st, src, from, today);
     if (!easy && isHard(s.asRun.kind)) {
@@ -589,6 +589,112 @@ MoveResult planMove(const PlanState& st, const PlanDef& def, const Paces& paces,
 }
 
 }  // namespace
+
+namespace {
+
+/// What @p date runs now, as an override for another day: its override's mode and source, or its own session.
+Override contentOf(const PlanState& st, const PlanDef& def, const Paces& paces, Ymd date, Ymd onto)
+{
+    if (const Override* o = st.findOverride(date)) {
+        return Override{onto, o->from, o->mode};
+    }
+    DaySession p;
+    if (plain(st, def, paces, date, p) && p.asRun.kind == Kind::Rest) {
+        return Override{onto, 0, OverrideMode::Rest};
+    }
+    return Override{onto, date, OverrideMode::Session};
+}
+
+struct SwapPlan {
+    Override today;
+    Override day;
+    Ymd      ease[3] = {};
+    uint8_t  easeCount = 0;
+};
+
+MoveResult planSwap(const PlanState& st, const PlanDef& def, const Paces& paces, Ymd day, Ymd today, SwapPlan& sp)
+{
+    sp = SwapPlan{};
+    if (!st.active() || !Date::valid(day) || !Date::valid(today) || Date::toDayNum(day) <= Date::toDayNum(today)) {
+        return MoveResult::NothingToMove;
+    }
+    const DayPlace pd = PlanCalendar::locate(st.calendar, day);
+    const DayPlace pt = PlanCalendar::locate(st.calendar, today);
+    if (pd.where != DayPlace::Where::In || pt.where != DayPlace::Where::In || pd.runWeek != pt.runWeek) {
+        return MoveResult::NothingToMove;   // This week's days only
+    }
+    if (st.pausedFrom != 0 || st.retestFrom != 0) {
+        return MoveResult::NotAllowed;   // (a paused plan rests every day)
+    }
+    DaySession d, t;
+    if (!eff(st, def, paces, day, d) || !eff(st, def, paces, today, t) || d.asRun.kind == Kind::Rest
+        || st.find(day) != nullptr) {
+        return MoveResult::NothingToMove;
+    }
+    if (st.find(today) != nullptr) {
+        return MoveResult::NotAllowed;
+    }
+    sp.today = contentOf(st, def, paces, day, today);
+    sp.day   = contentOf(st, def, paces, today, day);
+    // Hard days kept apart (PLANS.md 4.3), after the swap: a moved hard session next to another hard day
+    // eases that day (the nearer quality), unless it is done, the week's key session or already moved.
+    const bool hardToday = isHard(d.asRun.kind);   // what today runs after the swap
+    const bool hardDay   = isHard(t.asRun.kind);   // what @p day runs after the swap
+    const Ymd yd = Date::addDays(today, -1);
+    DaySession y;
+    if (hardToday && eff(st, def, paces, yd, y) && counted(st.find(yd)) && isHard(y.asRun.kind)) {
+        return MoveResult::NotAllowed;
+    }
+    const auto neighbour = [&](Ymd n) -> bool {
+        if (n == today || n == day || Date::toDayNum(n) <= Date::toDayNum(today)) {
+            return true;
+        }
+        for (uint8_t i = 0; i < sp.easeCount; ++i) {
+            if (sp.ease[i] == n) {
+                return true;
+            }
+        }
+        DaySession m;
+        if (!eff(st, def, paces, n, m) || !isHard(m.asRun.kind) || st.find(n) != nullptr) {
+            return true;
+        }
+        if (m.key || st.findOverride(n) != nullptr) {
+            return false;
+        }
+        sp.ease[sp.easeCount++] = n;
+        return true;
+    };
+    if (hardToday && !neighbour(Date::addDays(today, 1))) {
+        return MoveResult::NotAllowed;
+    }
+    if (hardDay && (!neighbour(Date::addDays(day, -1)) || !neighbour(Date::addDays(day, 1)))) {
+        return MoveResult::NotAllowed;
+    }
+    return MoveResult::Ok;
+}
+
+}  // namespace
+
+MoveResult swapWithToday(PlanState& st, const PlanDef& def, const Paces& paces, Ymd day, Ymd today)
+{
+    SwapPlan sp;
+    const MoveResult r = planSwap(st, def, paces, day, today, sp);
+    if (r != MoveResult::Ok) {
+        return r;
+    }
+    st.setOverride(sp.today);
+    st.setOverride(sp.day);
+    for (uint8_t i = 0; i < sp.easeCount; ++i) {
+        st.setOverride(Override{sp.ease[i], 0, OverrideMode::Easy});
+    }
+    return MoveResult::Ok;
+}
+
+MoveResult canSwapWithToday(const PlanState& st, const PlanDef& def, const Paces& paces, Ymd day, Ymd today)
+{
+    SwapPlan sp;
+    return planSwap(st, def, paces, day, today, sp);
+}
 
 MoveResult moveToToday(PlanState& st, const PlanDef& def, const Paces& paces, Ymd from, Ymd today)
 {

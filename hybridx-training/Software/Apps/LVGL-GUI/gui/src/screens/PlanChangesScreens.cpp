@@ -14,6 +14,9 @@
 #include "gui/screens/ScreenManager.hpp"
 #include "gui/theme/Theme.hpp"
 
+#include "PlanText.hpp"   // header-only
+#include "TimeText.hpp"
+
 using Info = CustomMessage::PlanTodayInfo;
 using Act = CustomMessage::PlanAction;
 using Style = WheelMenu::Item::Style;
@@ -142,12 +145,26 @@ void PlanOfferScreen::onShow()
     mModel.resetIdleTimer();
     const Info& t = mModel.getPlanToday();
     if (mModel.getMoveDay() != 0) {
-        // This week's day page: a missed day of this week, done today (3 December 2026).
+        // This week's day page (3 December 2026): a missed day of this week done today, or a later day
+        // swapped with today ("Tempo to Sat"; on a rest day, simply done today).
         const Info& d = mModel.getPlanDay();
+        const CustomMessage::PlanWeekInfo& w = mModel.getPlanWeek();
+        int todayRow = -1, dayRow = -1;
+        for (int i = 0; i < 7; ++i) {
+            todayRow = w.day[i].date == mModel.todayDate() ? i : todayRow;
+            dayRow   = w.day[i].date == d.date ? i : dayRow;
+        }
+        const auto todayKind = todayRow >= 0 ? static_cast<XTraining::Kind>(w.day[todayRow].kind) : XTraining::Kind::Rest;
+        const bool swap = d.movable == 2 && todayKind != XTraining::Kind::Rest && dayRow >= 0;
         std::snprintf(mTitleText, sizeof(mTitleText), "DO IT TODAY?");
-        std::snprintf(mText[ID_YES], sizeof(mText[0]), "Yes, today");
+        std::snprintf(mText[ID_YES], sizeof(mText[0]), swap ? "Yes, swap" : "Yes, today");
         std::snprintf(mText[ID_NO], sizeof(mText[0]), "No, leave it");
-        std::snprintf(mTip[ID_YES], sizeof(mTip[0]), "%.30s", d.name);
+        if (swap) {
+            std::snprintf(mTip[ID_YES], sizeof(mTip[0]), "%s to %s", XTraining::PlanText::shortName(todayKind),
+                          XTraining::TimeText::weekdayName(static_cast<uint8_t>(dayRow)));
+        } else {
+            std::snprintf(mTip[ID_YES], sizeof(mTip[0]), "%.30s", d.name);
+        }
         std::snprintf(mTip[ID_NO], sizeof(mTip[0]), "back to the week");
     } else if (pace()) {
         std::snprintf(mTitleText, sizeof(mTitleText), "YOUR PACES?");
@@ -189,7 +206,7 @@ void PlanOfferScreen::onKey(uint8_t code)
                 const uint32_t day = mModel.getMoveDay();
                 mModel.setMoveDay(0);
                 if (yes) {
-                    mModel.planAction(Act::MoveToToday, 0, day);
+                    mModel.planAction(mModel.getPlanDay().movable == 2 ? Act::SwapWithToday : Act::MoveToToday, 0, day);
                     ScreenManager::instance().goTo(ScreenId::PlanToday);   // the answer's title says how it went
                 } else {
                     ScreenManager::instance().goTo(ScreenId::PlanDay);

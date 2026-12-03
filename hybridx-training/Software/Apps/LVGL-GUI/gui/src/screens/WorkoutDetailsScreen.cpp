@@ -435,6 +435,18 @@ bool WorkoutDetailsScreen::todayStartable() const
     return t.status == Info::Session || t.status == Info::Done;
 }
 
+bool WorkoutDetailsScreen::todayRests() const
+{
+    // From This week's row for today (the day page is opened from it); Today's own status otherwise.
+    const CustomMessage::PlanWeekInfo& w = mModel.getPlanWeek();
+    for (const auto& d : w.day) {
+        if (w.ok && d.date != 0 && d.date == mModel.todayDate()) {
+            return static_cast<XTraining::Kind>(d.kind) == XTraining::Kind::Rest;
+        }
+    }
+    return mModel.getPlanToday().status == CustomMessage::PlanTodayInfo::RestDay;
+}
+
 const char* WorkoutDetailsScreen::pastLine(const CustomMessage::PlanTodayInfo& t, char* buf, size_t cap) const
 {
     // What became of an earlier day of this week: its session runs today or later, or R1 does it today.
@@ -446,6 +458,9 @@ const char* WorkoutDetailsScreen::pastLine(const CustomMessage::PlanTodayInfo& t
         XTraining::TimeText::dayDate(t.movedTo, day, sizeof(day));
         snprintf(buf, cap, "Moved to %s", day);
         return buf;
+    }
+    if (t.movable == 2) {
+        return todayRests() ? "R1: do it today" : "R1: swap with today";
     }
     if (t.movable != 0) {
         return t.missed != 0 && t.status != CustomMessage::PlanTodayInfo::Skipped ? "Missed. R1: do it today"
@@ -543,10 +558,11 @@ void WorkoutDetailsScreen::setPlanPage()
                                                          : PlanText::purpose(kind);
             uint32_t purposeColor = t.status == Info::Done ? Color::GREEN : Color::GRAY;
             // An earlier day of this week (3 December 2026): missed, moved, or "R1: do it today".
+            // A later day: "R1: swap with today" (or "do it today" on a rest day).
             const bool pastDay = mSource == Source::Day && (t.missed != 0 || t.movedTo != 0 || t.movable != 0);
             if (pastDay) {
                 purpose = pastLine(t, txt[5], sizeof(txt[5]));
-                purposeColor = t.movedTo != 0 ? Color::TEAL : Color::ORANGE_DARK;
+                purposeColor = t.movable == 2 ? Color::GRAY : t.movedTo != 0 ? Color::TEAL : Color::ORANGE_DARK;
             }
             if (mSource == Source::Today && t.notice == Info::NotAllowed && t.why != 0) {
                 purpose = ReviewText::easeDenied(t.why);   // TP8: why holding the plan was not allowed

@@ -85,6 +85,7 @@ private:
     /// The line for an earlier day of this week: "Moved to today", "Moved to Thu 3 Dec", "R1: do it today"
     /// or "Missed" (3 December 2026).
     const char* pastLine(const CustomMessage::PlanTodayInfo& t, char* buf, size_t cap) const;
+    bool todayRests() const;   ///< today is a rest day (for a later day's line: swap, or do it today)
 
     const SDK::Workout::Program* mProgram = nullptr;
     bool     mImperial  = false;

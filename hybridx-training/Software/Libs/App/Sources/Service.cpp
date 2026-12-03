@@ -3396,8 +3396,14 @@ void Service::handleEvent(const CustomMessage::PlanRequest& event)
             const Ymd date = event.date != 0 ? event.date : today;
             dayInfo(date, today, msg->info, day);
             // An earlier day of this week: missed or skipped, may it be done today, and where its session runs now.
+            // A later one: may it swap with today.
             const PlanDef* def = PlanData::find(mPlan.setup.plan);
             using Info = CustomMessage::PlanTodayInfo;
+            if (def != nullptr && mPlan.active() && mPaces.ok && today != 0 && date != 0
+                && Date::toDayNum(date) > Date::toDayNum(today) && msg->info.status == Info::Session) {
+                msg->info.movable = PlanRules::canSwapWithToday(mPlan, *def, mPaces.paces, date, today)
+                                        == PlanRules::MoveResult::Ok ? 2 : 0;
+            }
             if (def != nullptr && mPlan.active() && mPaces.ok && today != 0 && date != 0
                 && Date::toDayNum(date) < Date::toDayNum(today)
                 && (msg->info.status == Info::Session || msg->info.status == Info::Skipped)) {
@@ -3621,6 +3627,10 @@ void Service::handleEvent(const CustomMessage::PlanAction& event)
     case A::MoveToToday:
         result(PlanRules::moveToToday(mPlan, *def, mPaces.paces, event.date, today));
         LOG_INFO("Move %lu to today: %u\n", static_cast<unsigned long>(event.date), static_cast<unsigned>(notice));
+        break;
+    case A::SwapWithToday:
+        result(PlanRules::swapWithToday(mPlan, *def, mPaces.paces, event.date, today));
+        LOG_INFO("Swap %lu with today: %u\n", static_cast<unsigned long>(event.date), static_cast<unsigned>(notice));
         break;
     case A::Pause:        PlanRules::pause(mPlan, today); break;
     case A::Resume: {

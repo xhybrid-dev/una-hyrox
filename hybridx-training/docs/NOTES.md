@@ -1276,3 +1276,34 @@ place of an easier one), and only on Today.
 - Anything on a watch. The test: the branch's `training-dev-uapp` (X Training Dev, see "Target pace in the
   FIT file" for installing it), with **`plan.json` copied from the store app's folder too**, so the dev copy
   has the real plan and its missed day.
+
+### Amended (3 December 2026, Jon, after trying the dev build): two cases
+
+Jon: "That's working really well in the dev version. There are two scenarios: a past missed session can
+be brought to today, if today is a rest day; or a future session is chosen to do today, and the sessions
+are swapped. If the user has Tempo today and Long Run on Saturday but wants the long run today, the tempo
+is moved to Saturday."
+
+- **A missed day comes only onto a rest day** (`moveToToday`): today's own session is never replaced
+  (it was: an easy run could be). A rest left by "Today's to tomorrow" still counts as a rest day. The
+  missed key session that settle had put on Friday is still taken back to today, and Friday, getting its
+  own hard session back next to it, is eased.
+- **A later day of this week swaps with today** (`PlanRules::swapWithToday`, `canSwapWithToday`; message
+  `PlanAction::SwapWithToday`; the day info's `movable` is 2): whatever each day runs now (its own session,
+  or one moved there) goes to the other, as two overrides. On a rest day, the later day rests. A swap can
+  be swapped back, and a key session keeps its key mark where it goes. This generalises Changes'
+  "Tomorrow's (do it today)", which stays.
+- **Hard days kept apart after the swap:** a hard session today after a hard day done yesterday is
+  refused; a hard session landing next to another hard day (today's tomorrow, or either side of the later
+  day) eases that day, unless it is the week's key session or already moved, which refuses the swap.
+- **Screens:** a later day's page says **"R1: swap with today"** (grey; "R1: do it today" when today
+  rests); the question is DO IT TODAY? with **"Yes, swap"** and what goes where ("Cruise to Sat", from
+  This week's rows), or "Yes, today" on a rest day.
+- **Verified:** 250 host tests (6 new for the swap: the long run swapped and back, today's key session to
+  a later day, a rest day, hard days apart three ways, a neighbour eased, the days that cannot swap; the
+  missed-day tests changed for the rest-day rule). The audit: 0 problems (the swap line, "Long+fast to
+  Wed"). The simulator, `capture_screens.sh <out> swaptoday`: Thursday's cruise intervals and Saturday's
+  long run swapped (`"ov":[[20261203,20261205,1],[20261205,20261203,1]]`; Today CHANGED, "Long run 75 min";
+  This week Thu Long, Sat Cruise); `movetoday` still passes. Screens `docs/screens/swap-*.png`. The watch
+  compile check links (575,632 bytes).
+- **Not verified:** on a watch (the dev build, as above).
