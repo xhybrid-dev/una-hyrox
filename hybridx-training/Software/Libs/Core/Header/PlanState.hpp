@@ -137,6 +137,8 @@ public:
     /// override for it. When full, the oldest goes.
     void setOverride(const Override& o);
     const Override* findOverride(Ymd date) const;
+    /// Forget the override for @p date, if any (the day runs the plan's own session again).
+    void removeOverride(Ymd date);
     /// Forget overrides for days before @p date (they are in the log).
     void pruneOverrides(Ymd date);
 

@@ -635,6 +635,10 @@ namespace CustomMessage {
         uint8_t  notice     = 0;      ///< Notice: after an action
         uint8_t  why        = 0;      ///< (TP8) with NotAllowed after holding the plan: PlanRules::Settled::Denied
         uint8_t  repeatOf   = 0;      ///< (TP8) this week runs plan week N again (1-based); 0 = it does not
+        // A day page of an earlier day this week (3 December 2026, Jon: a missed day done today).
+        uint8_t  missed     = 0;      ///< 1: the day passed and was logged Missed (status stays Session)
+        uint8_t  movable    = 0;      ///< 1: R1 can do its session today (PlanRules::canMoveToToday)
+        uint32_t movedTo    = 0;      ///< the day, today or later, that runs its session now; 0 = none
         uint32_t date       = 0;      ///< today, YYYYMMDD; 0 if the watch's date is not set
         uint32_t plannedSec = 0;
         uint32_t plannedM   = 0;
@@ -825,11 +829,13 @@ namespace CustomMessage {
             AcceptOffer = 1, DeclineOffer, DoTomorrow, MoveTomorrow, Skip, Pause, Resume, EndPlan,
             AnswerKeep, AnswerUpdate,
             Feel,   ///< (TP8) how the runner felt after the session just saved: arg is Review::Feel, 0 to skip
+            MoveToToday,   ///< (3 December 2026) do the missed day @p date's session today
         };
-        uint8_t what = 0;
-        uint8_t arg  = 0;
+        uint8_t  what = 0;
+        uint8_t  arg  = 0;
+        uint32_t date = 0;   ///< for MoveToToday: the missed day, YYYYMMDD
         PlanAction() : SDK::MessageBase(PLAN_ACTION) {}
-        explicit PlanAction(uint8_t w, uint8_t a = 0) : PlanAction() { what = w; arg = a; }
+        explicit PlanAction(uint8_t w, uint8_t a = 0, uint32_t d = 0) : PlanAction() { what = w; arg = a; date = d; }
     };
     static_assert(sizeof(PlanAction) <= kMaxMessageBytes, "PlanAction exceeds the 256-byte kernel pool block");
 

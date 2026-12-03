@@ -96,6 +96,17 @@ const Override* PlanState::findOverride(Ymd date) const
     return nullptr;
 }
 
+void PlanState::removeOverride(Ymd date)
+{
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < overrideCount; ++i) {
+        if (overrides[i].date != date) {
+            overrides[n++] = overrides[i];
+        }
+    }
+    overrideCount = n;
+}
+
 void PlanState::pruneOverrides(Ymd date)
 {
     uint8_t n = 0;

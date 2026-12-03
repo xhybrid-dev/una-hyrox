@@ -1218,3 +1218,61 @@ chart, not overlaid on it. An overlay would be a request to UNA.
      upload are Jon's).
    - **If the jogs draw badly:** the fix is in what an open step writes, for example the last target
      held.
+
+## A missed day done today (3 December 2026, Jon's request; built, simulator-checked)
+
+Jon: "Yesterday I missed my run and want to do it today, but cannot switch the days. On This week,
+selecting a workout in the past that is not completed, can I have an option to 'Move to today'?"
+The plan's moves (TP5) only went forward (tomorrow's today, today's to tomorrow), and a missed day was
+offered back only in two cases (yesterday's long run on an easy or rest day, a missed key session in
+place of an easier one), and only on Today.
+
+### What was built
+- **The rule** (`PlanRules::moveToToday`, `canMoveToToday`, `movedTo`; `PlanState::removeOverride`):
+  today runs the session of an earlier day **of this run week** that was logged Missed or Skipped, as an
+  override (`"ov":[[today,from,1]]`, the same kind an accepted offer writes; plan.json is unchanged).
+  The missed day stays Missed in the log; today's run is logged as today's, so the week's count and the
+  repeat rule see it as a session done this week.
+- **Refused (NOT ALLOWED)** while paused or retesting; when today is already logged or already moved
+  (a rest left by "Today's to tomorrow" may take it); when today's own session is the week's key session
+  or a hard one (it would be lost); when the session is hard and yesterday a hard session was done.
+- **Hard days kept apart** (PLANS.md 4.3): a hard session moved in front of a hard day tomorrow makes
+  tomorrow easy, unless tomorrow is the week's key session or already moved: then it is refused.
+- **A missed key session already put later** (settle's rule: it takes a later quality's place): moving it
+  today gives that later day its own session back, so the week does not run it twice.
+- **NOTHING TO MOVE:** a day done, a rest day, a later day, today, a day of an earlier week (last
+  Sunday's long run keeps its own offer on Monday), a day not settled yet, or a session already on today.
+- **Messages:** `PlanAction::MoveToToday` with a new `date` field; `PlanTodayInfo` gains `missed`,
+  `movable` and `movedTo`, filled by the service for an earlier day of this week (PlanRequest::Day).
+- **Screens:** This week's day page for such a day says **"Missed. R1: do it today"** (orange; "R1: do
+  it today" under a Skipped day) with R1 lit; R1 opens the offer screen as **DO IT TODAY?** ("Yes, today"
+  with the session's name, "No, leave it"). Yes goes to Today, whose title says CHANGED (or NOT ALLOWED).
+  Afterwards the day page says **"Moved to today"** (teal), or "Moved to Fri 4 Dec" for a key session the
+  rules put later. The This week row keeps its orange Missed; today's row shows the session it now runs.
+
+### Decisions made while building (each cheap to change)
+1. **This week only.** A missed day of last week is not offered (This week shows only this week, and the
+   week's repeat rule has already counted it). Last Sunday's long run keeps its Monday offer.
+2. **Today's key or hard session is never replaced.** On such a day the missed session is refused; the
+   runner can skip it, or move today's to tomorrow first (that leaves a rest today, which may take it).
+3. **A confirmation step** (DO IT TODAY?), as the offers have, because a day moved stays moved.
+
+### Verified
+- 245 host tests (9 new in `PlanRulesTest`: the rest day, an easy day taken by a hard session, a skipped
+  day, a key session taken back from Friday, tomorrow eased, tomorrow's key refusing, yesterday hard,
+  today's key or hard session, the days that cannot move, today done, moved, paused, and a rest left by
+  "Today's to tomorrow"; `canMoveToToday` changes nothing). The goldens are unchanged.
+- `docs/experiments/audit.sh`: 0 problems, with the new lines at their widest (six kinds, "Moved to Wed
+  30 Dec", the skipped variant, the question and its No).
+- The simulator, with the real service: `capture_screens.sh <out> movetoday` (a plan in week 5, every
+  session before yesterday done, yesterday's easy run with strides not run, today a rest day). This week,
+  yesterday's page ("Missed. R1: do it today"), DO IT TODAY?, Yes: Today CHANGED with "Easy run, strides";
+  plan.json keeps `[20261202,2,3,0]` (Missed) and gains `"ov":[[20261203,20261202,1]]`; This week shows Thu
+  as Easy+str and Wednesday's page says "Moved to today". Screens: `docs/screens/move-*.png`. (Not on a
+  Monday: yesterday is then last week's.)
+- The watch compile check of the whole app links (574,064 bytes; Ubuntu's toolchain, not for a watch).
+
+### Not verified
+- Anything on a watch. The test: the branch's `training-dev-uapp` (X Training Dev, see "Target pace in the
+  FIT file" for installing it), with **`plan.json` copied from the store app's folder too**, so the dev copy
+  has the real plan and its missed day.

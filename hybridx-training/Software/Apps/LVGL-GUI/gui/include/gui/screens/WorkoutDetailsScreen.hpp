@@ -82,6 +82,9 @@ private:
     /// True when the day shown is today and has a session R1 can start (done or not).
     bool todayStartable() const;
     void startToday();
+    /// The line for an earlier day of this week: "Moved to today", "Moved to Thu 3 Dec", "R1: do it today"
+    /// or "Missed" (3 December 2026).
+    const char* pastLine(const CustomMessage::PlanTodayInfo& t, char* buf, size_t cap) const;
 
     const SDK::Workout::Program* mProgram = nullptr;
     bool     mImperial  = false;

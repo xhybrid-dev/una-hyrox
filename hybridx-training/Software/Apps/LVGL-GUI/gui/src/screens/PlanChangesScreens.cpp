@@ -119,7 +119,7 @@ PlanOfferScreen::~PlanOfferScreen() = default;
 
 bool PlanOfferScreen::pace() const
 {
-    return mModel.getPlanToday().status == Info::PaceAsk;
+    return mModel.getMoveDay() == 0 && mModel.getPlanToday().status == Info::PaceAsk;
 }
 
 void PlanOfferScreen::build()
@@ -141,7 +141,15 @@ void PlanOfferScreen::onShow()
 {
     mModel.resetIdleTimer();
     const Info& t = mModel.getPlanToday();
-    if (pace()) {
+    if (mModel.getMoveDay() != 0) {
+        // This week's day page: a missed day of this week, done today (3 December 2026).
+        const Info& d = mModel.getPlanDay();
+        std::snprintf(mTitleText, sizeof(mTitleText), "DO IT TODAY?");
+        std::snprintf(mText[ID_YES], sizeof(mText[0]), "Yes, today");
+        std::snprintf(mText[ID_NO], sizeof(mText[0]), "No, leave it");
+        std::snprintf(mTip[ID_YES], sizeof(mTip[0]), "%.30s", d.name);
+        std::snprintf(mTip[ID_NO], sizeof(mTip[0]), "back to the week");
+    } else if (pace()) {
         std::snprintf(mTitleText, sizeof(mTitleText), "YOUR PACES?");
         std::snprintf(mText[ID_YES], sizeof(mText[0]), "Update");
         std::snprintf(mText[ID_NO], sizeof(mText[0]), "Keep mine");
@@ -177,6 +185,17 @@ void PlanOfferScreen::onKey(uint8_t code)
         case Btn::L2: mMenu->next(); break;
         case Btn::R1: {
             const bool yes = mMenu->selected() == ID_YES;
+            if (mModel.getMoveDay() != 0) {
+                const uint32_t day = mModel.getMoveDay();
+                mModel.setMoveDay(0);
+                if (yes) {
+                    mModel.planAction(Act::MoveToToday, 0, day);
+                    ScreenManager::instance().goTo(ScreenId::PlanToday);   // the answer's title says how it went
+                } else {
+                    ScreenManager::instance().goTo(ScreenId::PlanDay);
+                }
+                break;
+            }
             if (pace()) {
                 mModel.planAction(yes ? Act::AnswerUpdate : Act::AnswerKeep);
             } else {
@@ -185,6 +204,11 @@ void PlanOfferScreen::onKey(uint8_t code)
             ScreenManager::instance().goTo(ScreenId::PlanToday);
         } break;
         case Btn::R2:
+            if (mModel.getMoveDay() != 0) {
+                mModel.setMoveDay(0);
+                ScreenManager::instance().goTo(ScreenId::PlanDay);
+                break;
+            }
             ScreenManager::instance().goTo(ScreenId::PlanToday);
             break;
         default: break;

@@ -16,7 +16,8 @@
  *   - offers: yesterday's missed long run (once, today, if today is easy or rest) and a
  *     missed key session instead of today's easier session;
  *   - moves: tomorrow's session today, today's to tomorrow, skip; a day moved stays moved;
- *     hard days are kept apart (the nearer one becomes easy);
+ *     hard days are kept apart (the nearer one becomes easy); and (3 December 2026, Jon) a
+ *     missed or skipped day of this week done today, chosen on This week;
  *   - pauses: nothing in them is missed. 8 to 14 days repeat the last completed week, then the
  *     plan goes on (with no race date it shifts later; with one, the calendar stands and the
  *     next week is repeated); over 14 days, easy running with a long-day time trial until a
@@ -118,6 +119,22 @@ MoveResult doTomorrowToday(PlanState& st, const PlanDef& def, const Paces& paces
 MoveResult moveTodayTomorrow(PlanState& st, const PlanDef& def, const Paces& paces, Ymd today);
 /// Skip today's session (logged Skipped); a skipped key session is treated as a missed one.
 MoveResult skipToday(PlanState& st, const PlanDef& def, const Paces& paces, Ymd today);
+
+/// Today runs the session of @p from, an earlier day of this run week that was missed or skipped
+/// (Jon, 3 December 2026: "yesterday I missed my run and want to do it today"). The missed day
+/// stays Missed in the log; today's run is logged as today's. Refused (NotAllowed) while paused or
+/// retesting, when today is already logged or moved (except a rest left by "today's to tomorrow"),
+/// when today's own session is a key or hard one (it would be lost), or when a hard session would
+/// follow a hard day done yesterday. A hard session moved next to a hard day tomorrow makes
+/// tomorrow easy (PLANS.md 4.3), unless tomorrow is the week's key session or already moved: then
+/// it is refused. If the missed session had already been put on a later day (a missed key session
+/// takes a later quality's place), that day gets its own session back. NothingToMove: @p from is
+/// not an earlier day of this week, was a rest day, was done, or its session already runs today.
+MoveResult moveToToday(PlanState& st, const PlanDef& def, const Paces& paces, Ymd from, Ymd today);
+/// What moveToToday would answer, changing nothing (so that the GUI offers it only when it can).
+MoveResult canMoveToToday(const PlanState& st, const PlanDef& def, const Paces& paces, Ymd from, Ymd today);
+/// The day from today on whose session is @p from's (moved there), or 0 if there is none.
+Ymd movedTo(const PlanState& st, Ymd from, Ymd today);
 
 // ---- Pauses --------------------------------------------------------------------------
 

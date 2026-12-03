@@ -310,6 +310,42 @@ const Step kSteps[] = {
     { nullptr, [] {} },
     { nullptr, [] { sModel->injectPlanDay(session(Kind::LongFinish)); } },
     { "day: Wed 30 Sep, a long run with a fast finish", nullptr },
+    // An earlier day of this week (3 December 2026): missed, R1 does it today; moved; skipped
+#define PAST_DAY(K)                                                                                  \
+    { nullptr, [] {                                                                                 \
+          Info t = session(Kind::K); t.missed = 1; t.movable = 1;                                     \
+          sModel->injectPlanDay(t);                                                                   \
+      } },                                                                                          \
+    { "day: missed, R1 does it today, " #K, nullptr }
+    PAST_DAY(LongFinish), PAST_DAY(Intervals), PAST_DAY(TimeTrial10k), PAST_DAY(ThirtyThirty), PAST_DAY(PaceHalf),
+    PAST_DAY(EasyStrides),
+#undef PAST_DAY
+    { nullptr, [] {
+          Info t = session(Kind::LongFinish); t.missed = 1; t.movedTo = 20261230;   // Wed 30 Dec, the widest
+          sModel->injectPlanDay(t);
+      } },
+    { "day: missed, moved to Wed 30 Dec", nullptr },
+    { nullptr, [] {
+          Info t = session(Kind::LongFinish); t.missed = 1;
+          sModel->injectPlanDay(t);
+      } },
+    { "day: missed, not movable", nullptr },
+    { nullptr, [] {
+          Info t = session(Kind::LongFinish, Info::Skipped); t.movable = 1;
+          sModel->injectPlanDay(t);
+      } },
+    { "day: skipped, R1 does it today", nullptr },
+    { nullptr, [] {
+          Info t = session(Kind::LongFinish); t.missed = 1; t.movable = 1;
+          sModel->injectPlanDay(t);
+          sModel->setMoveDay(t.date);
+          go(ScreenId::PlanOffer);
+      } },
+    { nullptr, [] {} },
+    { "offer: do a missed day today", nullptr },
+    { nullptr, [] { key(Btn::L2); } },
+    { "offer: do a missed day today, no", nullptr },
+    { nullptr, [] { sModel->setMoveDay(0); } },
 
     // This week: every row the widest short name
     { nullptr, [] { go(ScreenId::PlanWeek); } },

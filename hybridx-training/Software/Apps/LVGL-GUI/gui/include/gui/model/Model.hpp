@@ -155,7 +155,7 @@ public:
     void requestPlan(uint8_t what, uint32_t date = 0);
     /// TP5: an offer answered, a day moved or skipped, the plan paused, resumed or ended
     /// (CustomMessage::PlanAction::What). The service answers with Today.
-    void planAction(uint8_t what, uint8_t arg = 0);   ///< (TP8: arg is the feel for PlanAction::Feel)
+    void planAction(uint8_t what, uint8_t arg = 0, uint32_t date = 0);   ///< (TP8: arg is the feel for PlanAction::Feel)
     const CustomMessage::PlanTodayInfo&    getPlanDay() const { return mPlanDay; }
     const CustomMessage::PlanWeekInfo&     getPlanWeek() const { return mPlanWeek; }
     const CustomMessage::PlanOverviewInfo& getPlanOverview() const { return mPlanOverview; }
@@ -163,6 +163,9 @@ public:
     /// The day This week opened (0 for none).
     void     setChosenDay(uint32_t date) { mChosenDay = date; }
     uint32_t getChosenDay() const { return mChosenDay; }
+    /// The missed day the day page asks to do today (the offer screen's question); 0 for none.
+    void     setMoveDay(uint32_t date) { mMoveDay = date; }
+    uint32_t getMoveDay() const { return mMoveDay; }
     // X Training (TP3): New plan. The draft is made on the watch, from the phone's set-up.
     const CustomMessage::PlanSetupInfo&   getPhoneSetup() const { return mPhoneSetup; }
     const CustomMessage::PlanSetupInfo&   getCurrentSetup() const { return mCurrentSetup; }
@@ -332,6 +335,7 @@ private:
     CustomMessage::PlanOverviewInfo  mPlanOverview {};
     CustomMessage::PlanPacesInfo     mPlanPaces {};
     uint32_t                         mChosenDay = 0;
+    uint32_t                         mMoveDay = 0;
     CustomMessage::PlanSetupInfo     mPhoneSetup {};
     CustomMessage::PlanSetupInfo     mCurrentSetup {};
     CustomMessage::PlanSetupInfo     mDraft {};

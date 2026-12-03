@@ -9,7 +9,8 @@
  * service answers with Today, whose title carries the result (Moved, Not allowed, No session).
  *
  * PlanOfferScreen answers what Today asks: an offer (a missed session to do now: Yes or No), or
- * the 5K a time trial gave (update your paces, or keep them).
+ * the 5K a time trial gave (update your paces, or keep them), or (3 December 2026) what This week's
+ * day page asks of a missed day: do it today (Model::getMoveDay()).
  ******************************************************************************
  */
 

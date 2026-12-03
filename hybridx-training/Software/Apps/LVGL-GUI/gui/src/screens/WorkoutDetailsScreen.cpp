@@ -368,12 +368,16 @@ void WorkoutDetailsScreen::onKey(uint8_t code)
         case Btn::R1:
             if (plan() && todayStartable()) {
                 startToday();
+            } else if (mSource == Source::Day && planInfo().movable != 0) {
+                mModel.setMoveDay(planInfo().date);   // a missed day: do it today? (the offer screen asks)
+                ScreenManager::instance().goTo(ScreenId::PlanOffer);
             } else if (mSource == Source::Today) {
                 using Info = CustomMessage::PlanTodayInfo;
                 const uint8_t status = mModel.getPlanToday().status;
                 if (status == Info::PhoneAsks) {
                     ScreenManager::instance().goTo(ScreenId::PlanAsk);
                 } else if (status == Info::Offer || status == Info::PaceAsk) {
+                    mModel.setMoveDay(0);   // Today's own question, not a day page's
                     ScreenManager::instance().goTo(ScreenId::PlanOffer);   // TP5: yes or no, update or keep
                 } else if (status == Info::Paused) {
                     mModel.planAction(CustomMessage::PlanAction::Resume);   // TP5
@@ -429,6 +433,25 @@ bool WorkoutDetailsScreen::todayStartable() const
         return false;   // another day of the week: its steps, not a start (moves are TP5's)
     }
     return t.status == Info::Session || t.status == Info::Done;
+}
+
+const char* WorkoutDetailsScreen::pastLine(const CustomMessage::PlanTodayInfo& t, char* buf, size_t cap) const
+{
+    // What became of an earlier day of this week: its session runs today or later, or R1 does it today.
+    if (t.movedTo != 0) {
+        if (t.movedTo == mModel.todayDate()) {
+            return "Moved to today";
+        }
+        char day[20];
+        XTraining::TimeText::dayDate(t.movedTo, day, sizeof(day));
+        snprintf(buf, cap, "Moved to %s", day);
+        return buf;
+    }
+    if (t.movable != 0) {
+        return t.missed != 0 && t.status != CustomMessage::PlanTodayInfo::Skipped ? "Missed. R1: do it today"
+                                                                                : "R1: do it today";
+    }
+    return t.missed != 0 ? "Missed" : "";
 }
 
 void WorkoutDetailsScreen::startToday()
@@ -519,6 +542,12 @@ void WorkoutDetailsScreen::setPlanPage()
             const char* purpose = t.status == Info::Done ? (mSource == Source::Day ? "Done" : "Done today")
                                                          : PlanText::purpose(kind);
             uint32_t purposeColor = t.status == Info::Done ? Color::GREEN : Color::GRAY;
+            // An earlier day of this week (3 December 2026): missed, moved, or "R1: do it today".
+            const bool pastDay = mSource == Source::Day && (t.missed != 0 || t.movedTo != 0 || t.movable != 0);
+            if (pastDay) {
+                purpose = pastLine(t, txt[5], sizeof(txt[5]));
+                purposeColor = t.movedTo != 0 ? Color::TEAL : Color::ORANGE_DARK;
+            }
             if (mSource == Source::Today && t.notice == Info::NotAllowed && t.why != 0) {
                 purpose = ReviewText::easeDenied(t.why);   // TP8: why holding the plan was not allowed
                 purposeColor = Color::YELLOW;
@@ -535,7 +564,7 @@ void WorkoutDetailsScreen::setPlanPage()
                 } else {
                     add(t.name, F::SemiBold25, F::SemiBold20, Color::WHITE);
                 }
-                if (variant == 0 || t.status == Info::Done) {
+                if (variant == 0 || t.status == Info::Done || pastDay) {
                     add(purpose, F::Italic18, F::Italic18, purposeColor);
                 }
                 if (splitWhat) {
@@ -580,6 +609,10 @@ void WorkoutDetailsScreen::setPlanPage()
             week(0);
             add("Skipped", F::SemiBold25, F::SemiBold20, Color::WHITE);
             add(t.name, F::Medium18, F::Regular16, Color::GRAY);
+            if (mSource == Source::Day && (t.movedTo != 0 || t.movable != 0)) {
+                add(pastLine(t, txt[5], sizeof(txt[5])), F::Italic18, F::Italic18,
+                    t.movedTo != 0 ? Color::TEAL : Color::ORANGE_DARK);
+            }
             next(1);
             break;
         case Info::Paused:   // TP5: the plan is paused; R1 resumes it
@@ -667,6 +700,7 @@ void WorkoutDetailsScreen::setPlanPage()
     }
 
     const bool startable = todayStartable() || t.status == Info::PhoneAsks
+                        || (mSource == Source::Day && t.movable != 0)
                         || (mSource == Source::Today && (t.status == Info::Offer || t.status == Info::PaceAsk
                                                          || t.status == Info::Paused));
     mButtons->setR1(startable ? Widgets::Buttons::AMBER : Widgets::Buttons::NONE);

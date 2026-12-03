@@ -386,6 +386,169 @@ TEST(PlanRules, SkippingLogsSkippedAndAKeySessionTakesALaterQualityLikeAMissedOn
     EXPECT_EQ(skipToday(f.st, f.def, f.paces, f.at(5, 0)), MoveResult::NothingToMove);   // Monday rests
 }
 
+// ---- A missed day of this week done today (Jon, 3 December 2026) -------------------------
+
+TEST(PlanRules, AMissedEasyRunCanBeDoneTodayOnARestDay)
+{
+    Fixture f;
+    f.doneBefore(2);
+    const Ymd tue = f.at(2, 1), wed = f.at(2, 2), thu = f.at(2, 3);
+    f.run(tue);
+    settle(f.st, f.def, f.paces, thu);   // Wednesday's easy run was missed
+    ASSERT_EQ(f.st.find(wed)->status, DayStatus::Missed);
+    ASSERT_EQ(f.on(thu).asRun.kind, Kind::Rest);
+    EXPECT_EQ(movedTo(f.st, wed, thu), 0u);
+    const uint8_t before = f.st.overrideCount;
+    EXPECT_EQ(canMoveToToday(f.st, f.def, f.paces, wed, thu), MoveResult::Ok);
+    EXPECT_EQ(f.st.overrideCount, before);   // asking changes nothing
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, wed, thu), MoveResult::Ok);
+    EXPECT_EQ(f.on(thu).asRun.kind, Kind::EasyStrides);
+    EXPECT_EQ(movedTo(f.st, wed, thu), thu);
+    // Not twice, and Wednesday stays Missed in the log; Thursday's run is Thursday's.
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, wed, thu), MoveResult::NothingToMove);
+    EXPECT_EQ(f.st.find(wed)->status, DayStatus::Missed);
+    f.run(thu);
+    EXPECT_EQ(f.st.find(thu)->status, DayStatus::Done);
+    EXPECT_EQ(f.st.find(thu)->kind, Kind::EasyStrides);
+}
+
+TEST(PlanRules, AMissedHardSessionCanReplaceTodaysEasyRun)
+{
+    Fixture f;
+    f.doneBefore(2);
+    const Ymd tue = f.at(2, 1), wed = f.at(2, 2);
+    ASSERT_EQ(f.on(tue).asRun.kind, Kind::Reps);   // week 3: reps, not the key (Friday's tempo is)
+    settle(f.st, f.def, f.paces, wed);
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, tue, wed), MoveResult::Ok);
+    EXPECT_EQ(f.on(wed).asRun.kind, Kind::Reps);
+    EXPECT_EQ(f.on(f.at(2, 4)).asRun.kind, Kind::Tempo);   // Thursday rests between: Friday stands
+}
+
+TEST(PlanRules, AMissedSkippedDayCanBeDoneTodayToo)
+{
+    Fixture f;
+    f.doneBefore(2);
+    const Ymd wed = f.at(2, 2), thu = f.at(2, 3);
+    f.run(f.at(2, 1));
+    EXPECT_EQ(skipToday(f.st, f.def, f.paces, wed), MoveResult::Ok);
+    settle(f.st, f.def, f.paces, thu);
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, wed, thu), MoveResult::Ok);
+    EXPECT_EQ(f.on(thu).asRun.kind, Kind::EasyStrides);
+}
+
+TEST(PlanRules, AMissedKeySessionAlreadyPutLaterIsTakenBackForToday)
+{
+    Fixture f;
+    f.doneBefore(5);
+    const Ymd tue = f.at(5, 1), wed = f.at(5, 2), fri = f.at(5, 4);
+    settle(f.st, f.def, f.paces, wed);   // week 6: Tuesday's key intervals missed, put on Friday
+    ASSERT_EQ(f.on(fri).asRun.kind, Kind::Intervals);
+    EXPECT_EQ(movedTo(f.st, tue, wed), fri);
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, tue, wed), MoveResult::Ok);
+    EXPECT_EQ(f.on(wed).asRun.kind, Kind::Intervals);
+    EXPECT_TRUE(f.on(wed).key);
+    EXPECT_EQ(f.on(fri).asRun.kind, Kind::Cruise);   // Friday has its own session back
+    EXPECT_EQ(movedTo(f.st, tue, wed), wed);
+}
+
+TEST(PlanRules, AHardSessionMovedBeforeAHardDayMakesTomorrowEasy)
+{
+    Fixture f;
+    f.doneBefore(5);
+    const Ymd tue = f.at(5, 1), thu = f.at(5, 3), fri = f.at(5, 4);
+    f.run(f.at(5, 2));
+    settle(f.st, f.def, f.paces, thu);   // Tuesday's intervals missed, put on Friday
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, tue, thu), MoveResult::Ok);
+    EXPECT_EQ(f.on(thu).asRun.kind, Kind::Intervals);
+    EXPECT_EQ(f.on(fri).asRun.kind, Kind::Easy);   // Friday's cruise intervals, the nearer quality, eased
+    // Before the week's key session instead: refused (it would be lost).
+    Fixture g;
+    g.doneBefore(6);
+    ASSERT_EQ(g.on(g.at(6, 1)).asRun.kind, Kind::Intervals);
+    ASSERT_TRUE(g.on(g.at(6, 4)).key);
+    g.run(g.at(6, 2));
+    settle(g.st, g.def, g.paces, g.at(6, 3));
+    EXPECT_EQ(moveToToday(g.st, g.def, g.paces, g.at(6, 1), g.at(6, 3)), MoveResult::NotAllowed);
+}
+
+TEST(PlanRules, AHardSessionIsNotMovedNextToAHardDayDoneYesterday)
+{
+    Fixture f;
+    f.doneBefore(5);
+    const Ymd tue = f.at(5, 1), wed = f.at(5, 2), thu = f.at(5, 3), fri = f.at(5, 4);
+    f.st.setOverride(Override{wed, fri, OverrideMode::Session});   // Wednesday ran Friday's cruise intervals
+    f.run(wed);
+    settle(f.st, f.def, f.paces, thu);
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, tue, thu), MoveResult::NotAllowed);
+}
+
+TEST(PlanRules, TodaysKeyOrHardSessionIsNeverReplaced)
+{
+    Fixture f;
+    f.doneBefore(2);
+    const Ymd wed = f.at(2, 2), fri = f.at(2, 4);
+    f.run(f.at(2, 1));
+    settle(f.st, f.def, f.paces, fri);   // Wednesday missed; Friday is the key tempo run
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, wed, fri), MoveResult::NotAllowed);
+    Fixture g;
+    g.doneBefore(5);
+    g.run(g.at(5, 1));
+    settle(g.st, g.def, g.paces, g.at(5, 4));   // Wednesday missed; Friday's cruise is hard, not key
+    EXPECT_EQ(moveToToday(g.st, g.def, g.paces, g.at(5, 2), g.at(5, 4)), MoveResult::NotAllowed);
+}
+
+TEST(PlanRules, OnlyAnEarlierMissedDayOfThisWeekMoves)
+{
+    Fixture f;
+    f.doneBefore(2);
+    const Ymd tue = f.at(2, 1), wed = f.at(2, 2), thu = f.at(2, 3);
+    f.run(tue);
+    settle(f.st, f.def, f.paces, thu);
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, tue, thu), MoveResult::NothingToMove);            // done
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, f.at(2, 0), thu), MoveResult::NothingToMove);     // Monday rests
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, f.at(2, 4), thu), MoveResult::NothingToMove);     // later
+    EXPECT_EQ(moveToToday(f.st, f.def, f.paces, thu, thu), MoveResult::NothingToMove);            // today
+    // Last week's Sunday, missed: not this week's (the long run's own offer covers the Monday).
+    Fixture g;
+    g.doneBefore(1);
+    g.st.record(LogEntry{g.at(1, 6), Kind::Long, DayStatus::Missed, 0});
+    EXPECT_EQ(moveToToday(g.st, g.def, g.paces, g.at(1, 6), g.at(2, 0)), MoveResult::NothingToMove);
+    // Not settled yet (no log entry): nothing to move.
+    Fixture h;
+    h.doneBefore(2);
+    EXPECT_EQ(moveToToday(h.st, h.def, h.paces, h.at(2, 2), h.at(2, 3)), MoveResult::NothingToMove);
+    (void)wed;
+}
+
+TEST(PlanRules, MovingAMissedDayIsRefusedWhenTodayIsDoneMovedOrPaused)
+{
+    const auto setUp = [](Fixture& f) {
+        f.doneBefore(2);
+        f.run(f.at(2, 1));
+        settle(f.st, f.def, f.paces, f.at(2, 3));   // Wednesday missed; Thursday today
+    };
+    Fixture a;   // today done already
+    setUp(a);
+    a.st.record(LogEntry{a.at(2, 3), Kind::Easy, DayStatus::Done, 1});
+    EXPECT_EQ(moveToToday(a.st, a.def, a.paces, a.at(2, 2), a.at(2, 3)), MoveResult::NotAllowed);
+    Fixture b;   // today already runs tomorrow's session
+    setUp(b);
+    ASSERT_EQ(doTomorrowToday(b.st, b.def, b.paces, b.at(2, 3)), MoveResult::Ok);
+    EXPECT_EQ(moveToToday(b.st, b.def, b.paces, b.at(2, 2), b.at(2, 3)), MoveResult::NotAllowed);
+    Fixture c;   // paused
+    setUp(c);
+    pause(c.st, c.at(2, 3));
+    EXPECT_EQ(moveToToday(c.st, c.def, c.paces, c.at(2, 2), c.at(2, 3)), MoveResult::NotAllowed);
+    // Today's own moved to tomorrow leaves a rest, which may take it.
+    Fixture d;
+    d.doneBefore(2);
+    settle(d.st, d.def, d.paces, d.at(2, 2));   // Tuesday's reps missed; Wednesday today
+    ASSERT_EQ(moveTodayTomorrow(d.st, d.def, d.paces, d.at(2, 2)), MoveResult::Ok);
+    EXPECT_EQ(moveToToday(d.st, d.def, d.paces, d.at(2, 1), d.at(2, 2)), MoveResult::Ok);
+    EXPECT_EQ(d.on(d.at(2, 2)).asRun.kind, Kind::Reps);
+    EXPECT_EQ(d.on(d.at(2, 3)).asRun.kind, Kind::EasyStrides);
+}
+
 TEST(PlanRules, APausedPlanRestsAndMissesNothing)
 {
     Fixture f;

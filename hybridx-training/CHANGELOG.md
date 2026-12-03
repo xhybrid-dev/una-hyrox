@@ -17,6 +17,11 @@ prefix for the SDK's version script. The store release of the family:
   Streak NOTES "S10"), the Saved screen says where your form now stands, under the session's load
   ("Form now -18, building"), worked out by Streak's own model. Not while Streak is still learning
   (its first two weeks).
+- **Do a missed day today**: on This week, open a day earlier this week that you missed or skipped,
+  and R1 asks "Do it today?". Yes puts that session on today, in place of today's easy run or rest
+  day. It is refused when today's own session is a key or hard one, when today is done or already
+  moved, while the plan is paused, or when it would put two hard days together. The day page then
+  says where its session went ("Moved to today").
 
 ## [1.2.0] - 2026-11-20
 

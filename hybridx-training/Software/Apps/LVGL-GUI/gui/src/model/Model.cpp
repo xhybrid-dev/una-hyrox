@@ -352,9 +352,9 @@ void Model::newPlan(uint8_t action, const CustomMessage::PlanSetupInfo& info)
     SDK::send_msg<CustomMessage::NewPlan>(mKernel, action, info);
 }
 
-void Model::planAction(uint8_t what, uint8_t arg)
+void Model::planAction(uint8_t what, uint8_t arg, uint32_t date)
 {
-    SDK::send_msg<CustomMessage::PlanAction>(mKernel, what, arg);
+    SDK::send_msg<CustomMessage::PlanAction>(mKernel, what, arg, date);
 }
 
 void Model::requestPlan(uint8_t what, uint32_t date)

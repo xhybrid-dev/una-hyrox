@@ -3393,7 +3393,20 @@ void Service::handleEvent(const CustomMessage::PlanRequest& event)
         auto msg = SDK::make_msg<CustomMessage::PlanDay>(mKernel);
         if (msg) {
             DaySession day;
-            dayInfo(event.date != 0 ? event.date : today, today, msg->info, day);
+            const Ymd date = event.date != 0 ? event.date : today;
+            dayInfo(date, today, msg->info, day);
+            // An earlier day of this week: missed or skipped, may it be done today, and where its session runs now.
+            const PlanDef* def = PlanData::find(mPlan.setup.plan);
+            using Info = CustomMessage::PlanTodayInfo;
+            if (def != nullptr && mPlan.active() && mPaces.ok && today != 0 && date != 0
+                && Date::toDayNum(date) < Date::toDayNum(today)
+                && (msg->info.status == Info::Session || msg->info.status == Info::Skipped)) {
+                const LogEntry* e = mPlan.find(date);
+                msg->info.missed  = e != nullptr && e->status == DayStatus::Missed ? 1 : 0;
+                msg->info.movedTo = PlanRules::movedTo(mPlan, date, today);
+                msg->info.movable = PlanRules::canMoveToToday(mPlan, *def, mPaces.paces, date, today)
+                                        == PlanRules::MoveResult::Ok ? 1 : 0;
+            }
             msg.send();
         }
     } break;
@@ -3605,6 +3618,10 @@ void Service::handleEvent(const CustomMessage::PlanAction& event)
     case A::DoTomorrow:   result(PlanRules::doTomorrowToday(mPlan, *def, mPaces.paces, today)); break;
     case A::MoveTomorrow: result(PlanRules::moveTodayTomorrow(mPlan, *def, mPaces.paces, today)); break;
     case A::Skip:         result(PlanRules::skipToday(mPlan, *def, mPaces.paces, today)); break;
+    case A::MoveToToday:
+        result(PlanRules::moveToToday(mPlan, *def, mPaces.paces, event.date, today));
+        LOG_INFO("Move %lu to today: %u\n", static_cast<unsigned long>(event.date), static_cast<unsigned>(notice));
+        break;
     case A::Pause:        PlanRules::pause(mPlan, today); break;
     case A::Resume: {
         uint32_t days = 0;

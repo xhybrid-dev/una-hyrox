@@ -479,6 +479,157 @@ MoveResult skipToday(PlanState& st, const PlanDef& def, const Paces& paces, Ymd 
     return MoveResult::Ok;
 }
 
+namespace {
+
+/// What moveToToday changes: today's override, the later day given its own session back (0: none),
+/// and tomorrow made easy (0: no).
+struct MovePlan {
+    Override today;
+    Ymd      unmove = 0;
+    Ymd      easeTomorrow = 0;
+};
+
+/// The plan day whose session @p from runs (itself, or the day an override took it from), and whether it
+/// runs it as an easy run; false if @p from rests by an override.
+bool sourceOf(const PlanState& st, Ymd from, Ymd& src, bool& easy)
+{
+    src = from;
+    easy = false;
+    if (const Override* o = st.findOverride(from)) {
+        if (o->mode == OverrideMode::Rest) {
+            return false;
+        }
+        if (o->mode == OverrideMode::Session) {
+            src = o->from;
+        } else {
+            easy = true;
+        }
+    }
+    return true;
+}
+
+/// A day after @p today, not yet logged, that runs @p src's session by an override; 0 if none.
+Ymd laterCopy(const PlanState& st, Ymd src, Ymd from, Ymd today)
+{
+    for (uint8_t i = 0; i < st.overrideCount; ++i) {
+        const Override& o = st.overrides[i];
+        if (o.mode == OverrideMode::Session && o.from == src && o.date != from
+            && Date::toDayNum(o.date) > Date::toDayNum(today) && st.find(o.date) == nullptr) {
+            return o.date;
+        }
+    }
+    return 0;
+}
+
+MoveResult planMove(const PlanState& st, const PlanDef& def, const Paces& paces, Ymd from, Ymd today, MovePlan& mp)
+{
+    mp = MovePlan{};
+    if (!st.active() || !Date::valid(from) || !Date::valid(today)
+        || Date::toDayNum(from) >= Date::toDayNum(today)) {
+        return MoveResult::NothingToMove;
+    }
+    const DayPlace pf = PlanCalendar::locate(st.calendar, from);
+    const DayPlace pt = PlanCalendar::locate(st.calendar, today);
+    if (pf.where != DayPlace::Where::In || pt.where != DayPlace::Where::In || pf.runWeek != pt.runWeek) {
+        return MoveResult::NothingToMove;   // This week's days only
+    }
+    DaySession s;
+    const LogEntry* lf = st.find(from);
+    if (!eff(st, def, paces, from, s) || s.asRun.kind == Kind::Rest || lf == nullptr || counted(lf)) {
+        return MoveResult::NothingToMove;   // a rest day, a day done, or one not settled yet
+    }
+    Ymd src = from;
+    bool easy = false;
+    if (!sourceOf(st, from, src, easy)) {
+        return MoveResult::NothingToMove;
+    }
+    const Override* ot = st.findOverride(today);
+    if (ot != nullptr && ot->mode == OverrideMode::Session && ot->from == src) {
+        return MoveResult::NothingToMove;   // its session already runs today
+    }
+    if (st.pausedFrom != 0 || st.retestFrom != 0 || st.find(today) != nullptr) {
+        return MoveResult::NotAllowed;
+    }
+    // A day moved stays moved; a rest left by "today's to tomorrow" may take it (today's own is tomorrow's now).
+    if (ot != nullptr && ot->mode != OverrideMode::Rest) {
+        return MoveResult::NotAllowed;
+    }
+    DaySession t;
+    if (!eff(st, def, paces, today, t)) {
+        return MoveResult::NothingToMove;
+    }
+    if (ot == nullptr && (t.key || isHard(t.asRun.kind))) {
+        return MoveResult::NotAllowed;   // today's own key or hard session would be lost
+    }
+    mp.unmove = laterCopy(st, src, from, today);
+    if (!easy && isHard(s.asRun.kind)) {
+        // Hard days kept apart (PLANS.md 4.3).
+        const Ymd yd = Date::addDays(today, -1);
+        DaySession y;
+        if (eff(st, def, paces, yd, y) && counted(st.find(yd)) && isHard(y.asRun.kind)) {
+            return MoveResult::NotAllowed;
+        }
+        const Ymd tm = Date::addDays(today, 1);
+        DaySession m;
+        bool tomorrowOk = false;
+        if (mp.unmove == tm) {
+            tomorrowOk = plain(st, def, paces, tm, m);   // tomorrow gets its own session back
+        } else {
+            tomorrowOk = eff(st, def, paces, tm, m);
+        }
+        if (tomorrowOk && st.find(tm) == nullptr && isHard(m.asRun.kind)) {
+            if (m.key || (mp.unmove != tm && st.findOverride(tm) != nullptr)) {
+                return MoveResult::NotAllowed;
+            }
+            mp.easeTomorrow = tm;
+        }
+    }
+    mp.today = easy ? Override{today, 0, OverrideMode::Easy} : Override{today, src, OverrideMode::Session};
+    return MoveResult::Ok;
+}
+
+}  // namespace
+
+MoveResult moveToToday(PlanState& st, const PlanDef& def, const Paces& paces, Ymd from, Ymd today)
+{
+    MovePlan mp;
+    const MoveResult r = planMove(st, def, paces, from, today, mp);
+    if (r != MoveResult::Ok) {
+        return r;
+    }
+    if (mp.unmove != 0) {
+        st.removeOverride(mp.unmove);
+    }
+    st.setOverride(mp.today);
+    if (mp.easeTomorrow != 0) {
+        st.setOverride(Override{mp.easeTomorrow, 0, OverrideMode::Easy});
+    }
+    return MoveResult::Ok;
+}
+
+MoveResult canMoveToToday(const PlanState& st, const PlanDef& def, const Paces& paces, Ymd from, Ymd today)
+{
+    MovePlan mp;
+    return planMove(st, def, paces, from, today, mp);
+}
+
+Ymd movedTo(const PlanState& st, Ymd from, Ymd today)
+{
+    Ymd src = from;
+    bool easy = false;
+    if (!Date::valid(from) || !Date::valid(today) || !sourceOf(st, from, src, easy)) {
+        return 0;
+    }
+    for (uint8_t i = 0; i < st.overrideCount; ++i) {
+        const Override& o = st.overrides[i];
+        if (o.mode == OverrideMode::Session && o.from == src && o.date != from
+            && Date::toDayNum(o.date) >= Date::toDayNum(today)) {
+            return o.date;
+        }
+    }
+    return 0;
+}
+
 void pause(PlanState& st, Ymd today)
 {
     if (st.pausedFrom == 0 && Date::valid(today)) {

@@ -15,15 +15,16 @@
 #
 # Usage:  UNA_SDK=/path/to/una-sdk ./capture_screens.sh [out-dir] [scenario ...]
 #   scenarios: before rest session done finished noplan problem week notes settings newplan
-#              phoneask phonekeep reps trial vo2 offer pause ask changes (default: all)
+#              phoneask phonekeep reps trial vo2 offer pause ask changes movetoday (default: all)
 # vo2 (TP4) writes into docs/screens/tp4-*.png: X Run's VO2max on the Plan screen. offer, pause, ask
 # and changes (TP5) write tp5-*.png: the plan's memory (a missed long run offered, a paused plan, a
-# trial's 5K waiting for an answer, moving, skipping and pausing).
+# trial's 5K waiting for an answer, moving, skipping and pausing). movetoday (3 December 2026) writes
+# move-*.png: yesterday's missed session chosen on This week and done today (not on a Monday).
 set -u
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$REPO/docs/screens}
 shift || true
-SCENARIOS=${*:-before rest session done finished noplan problem week notes settings newplan phoneask phonekeep reps trial vo2 offer pause ask changes}
+SCENARIOS=${*:-before rest session done finished noplan problem week notes settings newplan phoneask phonekeep reps trial vo2 offer pause ask changes movetoday}
 SOFT="$REPO/Software"
 BIN="$SOFT/Apps/LVGL-GUI/simulator/build/bin"
 DISP=:96
@@ -296,6 +297,33 @@ for sc in $SCENARIOS; do
         echo "  plan.json ov: $(grep -oE '"ov":\[\[[0-9,]+\],?\[?[0-9,]*\]*\]' "$SOFT/Output/plan.json")"
         key 4 2; key 3 2; key 2; key 2; key 3 2; snap changes-skipped   # Main; Changes; Skip today
         echo "  plan.json log: $(grep -oE '\[[0-9]{8},[0-9]+,4,[0-9]+\]' "$SOFT/Output/plan.json" | tr '\n' ' ')" ;;
+    movetoday) SNAPPFX=move; # yesterday's session missed; on This week, its day page, "Do it today?", Yes
+        [ "$DOW" = 0 ] && { echo "  (not on a Monday: yesterday is last week's)"; continue; }
+        # Run days: yesterday, then +1, +3 and +5 days on (the long run); today rests. Every session
+        # before yesterday is logged done; yesterday is settled as missed when the app opens.
+        D_MV=0
+        for k in 6 1 3 5; do D_MV=$(( D_MV | (1 << ((DOW + k) % 7)) )); done
+        L_MV=$(( (DOW + 5) % 7 + 1 ))
+        START=$(monday_weeks -4); YD=$(date -d "$(date +%F) -1 day" +%Y%m%d); LOGS=""
+        for n in $(seq 0 40); do
+            d=$(date -d "$START +$n days" +%Y%m%d)
+            [ "$d" -ge "$YD" ] && break
+            wd=$(( $(date -d "$START +$n days" +%u) - 1 ))
+            [ $(( (D_MV >> wd) & 1 )) = 1 ] && LOGS="${LOGS:+$LOGS,}[$d,1,1,0]"
+        done
+        config 1 22:00 "$D_MV" "$L_MV"
+        SETTLED=$YD planfile "$D_MV" "$L_MV" "$START" "$LOGS"
+        start_sim
+        snap main; key 3 2; snap today-before; key 4 2
+        key 2; key 2; key 2; key 3 2; snap week                   # This week: today's row chosen
+        key 1; snap week-yesterday; key 3 2; snap day            # yesterday: missed, R1 does it today
+        key 3 2; snap ask; key 2; snap ask-no; key 1             # Do it today? (No looked at, then Yes)
+        key 3 2; snap today-after                                # Today: CHANGED, yesterday's session
+        echo "  plan.json log: $(grep -oE "\[$YD,[0-9]+,[0-9],[0-9]+\]" "$SOFT/Output/plan.json")"
+        echo "  plan.json ov: $(grep -oE '"ov":\[(\[[0-9,]+\],?)+\]' "$SOFT/Output/plan.json")"
+        key 4 2; key 3 2; snap week-after                        # Main (still on This week)
+        key 1; key 3 2; snap day-after                           # yesterday: moved to today
+        grep -E "Move [0-9]+ to today" "$LOG" | sed 's/^ */  /' ;;
     *) echo "unknown scenario $sc" >&2 ;;
     esac
     grep -E "Today:" "$LOG" | tail -1 | sed 's/^ *//'
