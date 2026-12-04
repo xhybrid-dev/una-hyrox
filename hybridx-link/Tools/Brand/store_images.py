@@ -174,9 +174,10 @@ LISTINGS = {
     },
     "clock": {
         "title": "HYBRID CLOCK", "kicker": "Watch face for UNA Watch",
-        "tagline": "Your week, round the time.",
-        "body": "A HybridX watch face: the week on the rim, the X when a session counts, and one word for what matters today.",
+        "tagline": "Your training, at a glance.",
+        "body": "Your week, today's X Training session and your form, right on the watch face. Works with your X apps.",
         "hero": "previews/4-week.png",
+        "square_banner": True,
         "cards": [
             (["KNOW WHERE", "YOU STAND"], "Your week and your form, right on the watch face. No app to open.",
              "previews/2-status.png", False),
@@ -545,6 +546,35 @@ def banner(cw, kind, listing, app_dir, glance, name):
     return c.done()
 
 
+def banner_square(cw, kind, listing, app_dir, name):
+    """The listing's first image as a 1080 x 1080 square (the clock's: the same message as the wide banner)."""
+    s = scheme(cw, False)
+    W = H = 1080
+    c = Card(W, H, s["ground"], name)
+    big_x(c.img, s["x"], 1240, 560, 540)
+    place_watch(c.img, brand.screen(app_dir, listing["hero"]), cw["watch"], 900, 800, 560)
+    c.snapshot()
+    M = 72
+    tag(c, (M, M), listing["kicker"], 22, s["label"])
+    y, _ = headline(c, M, M + 64, listing["title"].split(" "), 400, 190, s["text"])
+    f = grotesk(46, 700)
+    yy = y + 48
+    for l in wrap(c.d, listing["tagline"], f, 400):
+        c.put((M, yy), l, f, s["text"], "la", what="tagline")
+        yy += 56
+    f = inter(26, "Regular")
+    yy += 14
+    for l in wrap(c.d, listing["body"], f, 400):
+        c.put((M, yy), l, f, s["sub"], "la", what="body")
+        yy += 38
+    ic_name = kind + "-1024.png"
+    iy = H - M - 28 - 40 - 96
+    icon_on(c.img, ic_name, 96, (M, iy), s["ground"], s["sub"])
+    tag(c, (M + 120, iy + 36), "Best with the X apps", 22, s["text"])
+    footer(c, s, M, H - M)
+    return c.done()
+
+
 def family_banner(name):
     """The whole family: six columns, each in its app's colour, its icon and its name."""
     W, H = 1920, 1080
@@ -588,7 +618,12 @@ def main():
         for f in os.listdir(out):
             if f.endswith(".png") and f[:2].isdigit():
                 os.remove(os.path.join(out, f))
-        banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner.png"))
+        if listing.get("square_banner"):
+            # a square first image, and the wide one kept beside it for a slot that wants it
+            banner_square(cw, kind, listing, app_dir, key + " square banner").save(os.path.join(out, "01-banner.png"))
+            banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner-wide.png"))
+        else:
+            banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner.png"))
         n = 2
         for i, card in enumerate(listing["cards"], start=1):
             slug = re.sub(r"[^a-z0-9]+", "-", " ".join(card[0]).lower().replace("'", ""))[:40].strip("-")

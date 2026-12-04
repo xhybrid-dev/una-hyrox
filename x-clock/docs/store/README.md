@@ -2,11 +2,12 @@
 
 Hybrid Clock in its own **Pulse** colourway (graphite, the HybridX yellow, white), 4 December 2026. Made by
 `hybridx-link/Tools/Brand/store_images.py clock` (the system, the colours and what is real: `hybridx-link/Tools/Brand/README.md`).
-Upload them in this order: the banner first, then the squares.
+Upload them in this order: the square banner first, then the squares.
 
 | File | Size |
 |---|---|
-| `01-banner.png` | 1920 x 1080, the listing's first image |
+| `01-banner.png` | 1080 x 1080, the listing's first image (square) |
+| `01-banner-wide.png` | 1920 x 1080, the same message wide, for a slot that wants a banner |
 | `02-know-where-you-stand.png` | 1080 x 1080: your week and your form on the face |
 | `03-todays-session-on-your-wrist.png` | 1080 x 1080: the X Training session, with its pace |
 | `04-know-when-to-recover.png` | 1080 x 1080: form from X Streak, the week's target |

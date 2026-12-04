@@ -28,7 +28,7 @@ last build he saw: "working really well so far").
 |---|---|---|
 | The listing's zip (Version tab, Upload New) | `HybridClock-1.0.0.zip` | CI's `clock-store-zip`, from the tag `clock-v1.0.0` |
 | Icon and screenshots | inside that zip: `icon.png` and `previews/` (seven 480 x 480 screens) | built by the packager from `Resources/` |
-| Listing images (if the portal asks for them) | the banner first, then the squares | this folder: `01-banner.png` (1920 x 1080), then `02` to `07` (1080 x 1080: the benefits, the X apps it works with, and what it does) |
+| Listing images (if the portal asks for them) | the square banner first, then the squares | this folder: `01-banner.png` (1080 x 1080; `01-banner-wide.png` is the 1920 x 1080 version, if a banner slot wants it), then `02` to `07` (1080 x 1080: the benefits, the X apps it works with, and what it does) |
 | Release notes ("what's new") | the text below | |
 | Name, short and long description | the text below | (the name and short description were set when the listing was made: check them against these) |
 
