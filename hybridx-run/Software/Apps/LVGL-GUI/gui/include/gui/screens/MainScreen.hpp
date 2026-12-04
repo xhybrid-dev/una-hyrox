@@ -36,6 +36,7 @@ public:
     void onAccessoryStatus(uint8_t state, const char* name) override;
     void onVo2Info(const CustomMessage::Vo2Info& info) override;   // HybridX Run
     void onWorkoutList() override;
+    void onParkedRun() override;   // Resume later
     void onSettings(const Settings& settings) override;   // HybridX Run: the treadmill switch
 
 protected:

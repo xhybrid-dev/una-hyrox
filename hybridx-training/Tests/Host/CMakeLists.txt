@@ -100,6 +100,7 @@ add_executable(hybridx-training-host-tests
     SessionReviewTest.cpp
     ReviewLogTest.cpp
     ReviewInsightTest.cpp
+    TargetPaceTest.cpp
     GoldenTest.cpp
     "${TOOLS_DIR}/plan_print/PlanPrint.cpp"
     "${TOOLS_DIR}/plan_sim/PlanSim.cpp"

@@ -39,10 +39,13 @@
 
 #include "SDK/AppConfig/AppConfig.hpp"
 #include "SDK/Interfaces/IFileSystem.hpp"
+#include "SDK/Messages/MessageGuard.hpp"
 
 #include "FormStats.hpp"
 #include "RunStats.hpp"
 #include "Bests.hpp"
+#include "JournalFile.hpp"
+#include "RunJournal.hpp"
 #include "Vo2History.hpp"
 #include "Vo2Log.hpp"
 #include "Vo2Profile.hpp"
@@ -226,6 +229,18 @@ private:
     std::time_t  mStartUtc            = 0;      ///< The start startTrack was given: the activity file's name is made from it.
     bool         mLapNotEmpty         = false;
     uint32_t     mLapCarryMs          = 0;      ///< Time the last lap handed to this one.
+
+    // -- Resume later ---------------------------------------------------------
+
+    bool        mReplaying      = false;   ///< a parked run is being replayed: the sensors, GUI, buzzer and clock are the journal's
+    uint32_t    mReplayMs       = 0;       ///< the journal's clock for the record being applied
+    uint32_t    mReplayDone     = 0;       ///< records applied, for the log
+    bool        mParked         = false;   ///< a run was parked when the app opened
+    RunVo2::Journal::Header mParkedHeader{};
+    float       mDistOffset     = 0.0f;    ///< added to the kernel's distance: its odometer may restart on a new subscription
+    bool        mDistRebase     = false;   ///< the next live distance sample sets mDistOffset
+    float       mDistFed        = 0.0f;    ///< the last distance given to the counter
+    std::time_t mJournalFlushUtc = 0;
     Track::Data  mTrackData{};
 
     // -- Interval training state ----------------------------------------------
@@ -293,6 +308,7 @@ private:
     SDK::Workout::Library        mLibrary;
     SDK::Fit::FitWorkoutReader   mReader;
     SDK::Workout::ScheduleState  mSchedule;
+    RunVo2::JournalFile          mJournal;   ///< Resume later: the parked run's files
 
     bool              mWorkoutMode       = false; ///< A structured workout is running.
     int16_t           mWorkoutRequested  = CustomMessage::TrackStart::kNoWorkout;
@@ -345,6 +361,43 @@ private:
     void openVo2Log(std::time_t startUtc);
     void writeVo2Log(size_t len);
     void closeVo2Log(bool remove);
+
+    // -- Resume later (docs/NOTES.md, "Resume later") ---------------------------
+
+    /// A message to the GUI; none while a parked run replays (the replay is silent and quick).
+    template<typename M, typename... Args>
+    void sendGui(Args&&... args)
+    {
+        if (!mReplaying) {
+            SDK::send_msg<M>(mKernel, static_cast<Args&&>(args)...);
+        }
+    }
+
+    /// The watch's millisecond clock; while a parked run replays, the journal's.
+    uint32_t nowMs() const { return mReplaying ? mReplayMs : mKernel.sys.getTimeMs(); }
+
+    /// What each sensor sample does to the run: the live handler and the replay both come here.
+    void applyLoc(bool fix, float lat, float lon, float alt, uint32_t ts);
+    void applySpeed(float mps, bool valid, bool deadReckoning);
+    void applyGrade(float pct, bool valid);
+    void applyDist(float metres, uint32_t ts);
+    void applyPressure(float pressure, float p0);
+    void applyHr(float bpm, float trust, uint8_t src, uint8_t opt, uint8_t ext);
+    void applyCadence(float spm, bool valid);
+    void applyBattery(float soc);
+    void applyBatteryVoltage(float volts);
+
+    /// Journal one record of the live run (nothing while replaying: the replay rewrites its own).
+    void journal(RunVo2::Journal::Type type, std::time_t utc = 0, float f0 = 0.0f, float f1 = 0.0f,
+                 float f2 = 0.0f, uint8_t b0 = 0, uint8_t b1 = 0, uint8_t b2 = 0);
+    void parkTrack();                    ///< Resume later: keep the run, no .fit, and leave
+    void checkParked();                  ///< at start: is a run parked?
+    void sendParkedInfo();               ///< ... and the GUI is asked what to do with it
+    void handleEvent(const CustomMessage::ParkedRunAnswer& event);
+    void beginReplay();
+    void replaySlice();                  ///< a few hundred records of the replay, between messages
+    void endReplay(bool completed);
+    void applyEvent(const RunVo2::Journal::Event& e);
 
     void connectGps();
     void connectSensors(); // All except GPS

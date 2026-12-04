@@ -270,6 +270,11 @@ apps.
   - the run detail faces (zones, best splits, pacing and drift): `docs/experiments/fit_detail_report.py
     <file.fit> --log <simulator log>` recomputes them from a saved file and compares (it scales the
     integrated distance to the session total; the simulator's mock speed and distance disagree);
+  - **Resume later** (29 November 2026, on branch `claude/gracious-volta-gm8lkr`, not merged; NOTES "Resume later"):
+    a paused plain run can be kept for next time (a journal of what fed it, `Core/RunJournal.hpp` and
+    `App/JournalFile`, replayed on opening; the `.fit` is made at Save & End). `docs/experiments/sim_resume.sh
+    [before] [after] [shots]` runs it in the simulator (`TWICE=1`, `DISCARD=1`, `TREADMILL=1`) and
+    `fit_prefix_compare.py` checks the replay against the live file byte for byte. Unproven on a watch: NOTES lists what to test;
   - a run's FIT: `docs/experiments/fit_vo2_report.py <file.fit>`; a tuning
     log: `docs/experiments/vo2_log_report.py [--max-hr N] <vo2_*.csv>` (also shows
     what the raw GPS speed would have given, from the `scale` column).

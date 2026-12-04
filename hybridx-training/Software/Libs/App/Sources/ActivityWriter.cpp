@@ -125,6 +125,11 @@ void ActivityWriter::start(const AppInfo& info)
     writeFieldDescription(DF_HR_OPTICAL, "hr_optical", "bpm", fit::BaseType::UInt8);
     writeFieldDescription(DF_HR_EXTERNAL, "hr_external", "bpm", fit::BaseType::UInt8);
     writeFieldDescription(DF_DISTANCE_EST, "distance_estimate", "m", fit::BaseType::Float32);
+    mTargetPace = info.targetPace;
+    if (mTargetPace) {
+        // X Training: the step's target pace, whole s/km, in every record (NOTES "Target pace in the FIT file").
+        writeFieldDescription(DF_TARGET_PACE, "target_pace", "s/km", fit::BaseType::UInt16);
+    }
 
     // event
     mFit->defineMessage(L_EVENT, fit::mesgNum(fit::MesgNum::Event),
@@ -174,22 +179,32 @@ void ActivityWriter::start(const AppInfo& info)
 
 void ActivityWriter::defineRecordMessages()
 {
-    const DevFieldDef hr3[] = {
-        {DF_HR_SOURCE, 1, 0}, {DF_HR_OPTICAL, 1, 0}, {DF_HR_EXTERNAL, 1, 0},
-    };
-    const DevFieldDef batt5[] = {
-        {DF_BATTERY_LEVEL, 1, 0}, {DF_BATTERY_VOLTAGE, 2, 0},
-        {DF_HR_SOURCE, 1, 0}, {DF_HR_OPTICAL, 1, 0}, {DF_HR_EXTERNAL, 1, 0},
-    };
+    // X Training (NOTES "Target pace in the FIT file"): a session with pace targets adds the step's
+    // target pace as the last developer field of every record variant; any other file is as before.
+    if (mTargetPace) {
+        defineRecordVariants(
+            {{DF_HR_SOURCE, 1, 0}, {DF_HR_OPTICAL, 1, 0}, {DF_HR_EXTERNAL, 1, 0}, {DF_TARGET_PACE, 2, 0}},
+            {{DF_BATTERY_LEVEL, 1, 0}, {DF_BATTERY_VOLTAGE, 2, 0},
+             {DF_HR_SOURCE, 1, 0}, {DF_HR_OPTICAL, 1, 0}, {DF_HR_EXTERNAL, 1, 0}, {DF_TARGET_PACE, 2, 0}});
+    } else {
+        defineRecordVariants(
+            {{DF_HR_SOURCE, 1, 0}, {DF_HR_OPTICAL, 1, 0}, {DF_HR_EXTERNAL, 1, 0}},
+            {{DF_BATTERY_LEVEL, 1, 0}, {DF_BATTERY_VOLTAGE, 2, 0},
+             {DF_HR_SOURCE, 1, 0}, {DF_HR_OPTICAL, 1, 0}, {DF_HR_EXTERNAL, 1, 0}});
+    }
+}
 
-    // Plain record (HR/cadence only) + 3 HR developer fields. HybridX Run: the records
+void ActivityWriter::defineRecordVariants(std::initializer_list<DevFieldDef> hrDevs,
+                                          std::initializer_list<DevFieldDef> battDevs)
+{
+    // Plain record (HR/cadence only) + the HR developer fields. HybridX Run: the records
     // without GPS also carry the distance so far, which a treadmill run has (invalid when
     // an outdoor second has no fix).
     mFit->defineMessage(L_RECORD, fit::mesgNum(fit::MesgNum::Record),
         {fit::field::Record::Timestamp, fit::field::Record::Distance,
          kRecordCommonTail[0], kRecordCommonTail[1], kRecordCommonTail[2],
          kRecordCommonTail[3], kRecordCommonTail[4], kRecordCommonTail[5]},
-        {hr3[0], hr3[1], hr3[2]});
+        hrDevs);
 
     // + GPS.
     mFit->defineMessage(L_RECORD_G, fit::mesgNum(fit::MesgNum::Record),
@@ -197,14 +212,14 @@ void ActivityWriter::defineRecordMessages()
          fit::field::Record::PositionLat, fit::field::Record::PositionLong,
          kRecordCommonTail[0], kRecordCommonTail[1], kRecordCommonTail[2],
          kRecordCommonTail[3], kRecordCommonTail[4], kRecordCommonTail[5]},
-        {hr3[0], hr3[1], hr3[2]});
+        hrDevs);
 
-    // + battery (5 developer fields).
+    // + battery (two more developer fields first).
     mFit->defineMessage(L_RECORD_B, fit::mesgNum(fit::MesgNum::Record),
         {fit::field::Record::Timestamp, fit::field::Record::Distance,
          kRecordCommonTail[0], kRecordCommonTail[1], kRecordCommonTail[2],
          kRecordCommonTail[3], kRecordCommonTail[4], kRecordCommonTail[5]},
-        {batt5[0], batt5[1], batt5[2], batt5[3], batt5[4]});
+        battDevs);
 
     // + GPS + battery.
     mFit->defineMessage(L_RECORD_GB, fit::mesgNum(fit::MesgNum::Record),
@@ -212,7 +227,7 @@ void ActivityWriter::defineRecordMessages()
          fit::field::Record::PositionLat, fit::field::Record::PositionLong,
          kRecordCommonTail[0], kRecordCommonTail[1], kRecordCommonTail[2],
          kRecordCommonTail[3], kRecordCommonTail[4], kRecordCommonTail[5]},
-        {batt5[0], batt5[1], batt5[2], batt5[3], batt5[4]});
+        battDevs);
 }
 
 void ActivityWriter::writeFieldDescription(uint8_t devFieldNum, const char* name,
@@ -302,6 +317,9 @@ void ActivityWriter::addRecord(const RecordData& record)
         d.u8(record.batteryLevel).u16(record.batteryVoltage);
     }
     d.u8(record.hrSource).u8(record.hrOpticalBpm).u8(record.hrExternalBpm);
+    if (mTargetPace) {
+        d.u16(record.targetPaceSecPerKm);
+    }
 
     d.write();
 
