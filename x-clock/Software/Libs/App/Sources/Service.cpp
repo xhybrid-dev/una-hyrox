@@ -42,10 +42,16 @@ static_assert(kStoreScratch <= kFamilyScratch, "the family scratch is also the s
 
 namespace
 {
-constexpr const char* kVersion = "0.1.0";            // BUILD_VERSION in Apps/HybridClock-CMake
+#ifdef BUILD_VERSION
+constexpr const char* kVersion = BUILD_VERSION;   // the build's own (clock-v* tags; the SDK passes it to the service)
+#else
+constexpr const char* kVersion = "dev";
+#endif
 constexpr uint32_t kBattPeriodMs   = 60000;
 constexpr uint32_t kSaneUtc        = 1577836800u;    ///< 2020-01-01: before this the clock is unset
-constexpr uint32_t kStartupGraceMs = 5000;           ///< a GUI that has not come up by then is not coming
+constexpr uint32_t kStartupGraceMs = 20000;          ///< a GUI that has not come up by then is not coming (counted from the end of start()):
+                                                     ///< the first load of a 220 KB app is slow, and a service that left at 5 s took the face's
+                                                     ///< data with it, leaving the GUI drawing "--:--" until it was loaded again (Jon, 2 Dec)
 constexpr uint32_t kResumeReadGapMs = 20000;         ///< a resume re-reads the files at most this often
 constexpr uint32_t kReadEveryMin   = 10;             ///< and every ten minutes whatever happens
 constexpr uint16_t kMaxLightLogged = 150;            ///< light decisions written to the log a day
@@ -80,6 +86,7 @@ void Service::run()
     LOG_INFO("Hybrid Clock service started\n");
     mStartMs = mKernel.sys.getTimeMs();
     start();
+    mGraceFromMs = mKernel.sys.getTimeMs();   // the grace is for the GUI to come up: it runs from when the service is ready
 
     while (true) {
         uint32_t utc = 0;
@@ -92,7 +99,7 @@ void Service::run()
         // Wait for a message, or for the next minute: sized from this reading, so a late wake-up cannot add up to drift.
         uint32_t wait = (60u - utc % 60u) * 1000u;
         if (!mGuiStarted) {
-            const uint32_t elapsed = static_cast<uint32_t>(mKernel.sys.getTimeMs() - mStartMs);
+            const uint32_t elapsed = static_cast<uint32_t>(mKernel.sys.getTimeMs() - mGraceFromMs);
             if (elapsed >= kStartupGraceMs) {
                 LOG_INFO("no GUI came up: leaving\n");
                 stop("no GUI");
@@ -307,12 +314,22 @@ void Service::readFamilyNow(const char* why, uint32_t minGapMs)
     const ClockData c = clockNow(&utc);
     readFamily(mKernel.fs, mScratch, sizeof(mScratch), c.valid ? c.day : -1, mFamily);
     mFamilyRead = true;
-    char d[112];
-    std::snprintf(d, sizeof(d), "%s: acts=%u/%u sessions=%u streak=%s plan=%s vo2=%s form=%s", why,
+    char d[144];
+    char formText[40];
+    if (mFamily.hasFigures) {
+        // whole points, as Streak's own Training load screen shows them: the number to compare with it
+        std::snprintf(formText, sizeof(formText), "fit=%lu fat=%lu form=%ld word=%u",
+                      static_cast<unsigned long>(mFamily.figures.fitnessX100 / 100u),
+                      static_cast<unsigned long>(mFamily.figures.fatigueX100 / 100u),
+                      static_cast<long>(mFamily.figures.formX100 / 100), static_cast<unsigned>(mFamily.figures.word));
+    } else {
+        std::snprintf(formText, sizeof(formText), "form=none");
+    }
+    std::snprintf(d, sizeof(d), "%s: acts=%u/%u sessions=%u streak=%s plan=%s vo2=%s %s", why,
                   static_cast<unsigned>(mFamily.actRead), static_cast<unsigned>(mFamily.actFound),
                   static_cast<unsigned>(mFamily.entryCount), mFamily.streakRead ? "ok" : (mFamily.streakFound ? "bad" : "none"),
                   mFamily.hasPlan ? "ok" : (mFamily.planFound ? "bad" : "none"),
-                  mFamily.vo2Ok ? "ok" : (mFamily.vo2Found ? "bad" : "none"), mFamily.hasFigures ? "ok" : "none");
+                  mFamily.vo2Ok ? "ok" : (mFamily.vo2Found ? "bad" : "none"), formText);
     event("read", d);
 }
 

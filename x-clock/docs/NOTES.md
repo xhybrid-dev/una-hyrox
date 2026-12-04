@@ -85,6 +85,53 @@ for Jon's Gate F2 (he installs `HybridClock_0.1.0.uapp` and wears it).
 - **What only the watch can say**: how Space Grotesk reads at 14 to 16 px on the real panel; the colour cast; whether the lift lights
   and the flourish feels right; that the time stays right after X Training or X Workout; the battery over a few days.
 
+**0.1.1 (2 December 2026, after Jon's first photos of 0.1.0 on his wrist; 157 face tests):** Jon: "generally looks good", but (1) the
+face first loaded with rectangles for the numbers (reloading fixed it), and (2) it said EASE OFF on a day X Training's plan said a
+threshold run: link the plan if X Training is installed, else another status from the data.
+- **Voice reordered** (DESIGN "The voice"): a session due today in X Training (state Session) is rule 4, **above EASE OFF** (now 5),
+  ENGINE, WEEK CLOSED and BANKED; EASE OFF still speaks with no plan, on a rest day or when the session is done. EASE OFF was Streak's
+  own word (form below -30% of fitness: fatigue, the 7-day load average, well above fitness, the 42-day one), as the band's orange
+  left zone shows; the contradiction was the order, not the number. **A status** (rule 13) is the fallback: "2 OF 4" with
+  `formatFormLine` under it, or "n THIS WEEK", or "n SESSIONS" from the apps' own files; silent at night and with no date.
+- **The first-load rectangles**, two causes, both fixed: the time font had no hyphen, so "--:--" (the state before any message from the
+  service, and the selector's preview, which has no service) drew LVGL's missing-glyph boxes; and the service's startup grace (5 s, counted
+  from before `start()`) could expire before a cold first load of the GUI, so the service left and the GUI never got data. Now: the font has
+  the hyphen (the audit fails on any missing glyph); the grace is 20 s from the end of `start()`; the GUI asks the service for its data at
+  once and every 2 s for the first minute, then every minute, until it has a time and a view. Not confirmed on the watch which it was: Jon's
+  first-load `face_events.csv`, if kept, would show `stop,no GUI`.
+- The two marks in his second photo (a tick at the upper right, a cross at the lower right) read as the face selector's own accept and
+  cancel marks drawn over the running face; the SDK's port invalidates the whole screen on every resume, so they are not left in the framebuffer
+  by the face. Not confirmed.
+- **The log's `read` lines carry `fit=`, `fat=`, `form=` and the word's number**, to compare with Streak's Training load screen.
+
+**0.1.2 (2 December 2026, evening; Jon: "working really well so far"):** two taste changes. The headline was too big and drew the eye from the
+time: **Anton 24 instead of 32** (`HEAD_PX` in `gen_assets.py`, the font now `anton_head`), the time and X 3 px lower and the headline 6 px lower
+(time to headline 13 px, headline to line 7), which also gave the time's top corners 2 px more room off the rim (the audit margins grew).
+**The date is white** (silver at night; it was silver, and a night slate that was nearly black). No logic changed; 157 face tests, the audit
+(24 checks) and the grid check pass; the watch build is `HybridClock_0.1.2.uapp`.
+
+**0.1.3 (2 December 2026, late):** Jon does not like the word BANKED. The headline for "a session counted today" is **DONE** (`Mood::Done`, the
+log's `view,done`); the rule, its place (8th) and its line ("n of 4 this week") are unchanged. The Streak glance's own "Banked. Form +14"
+(`formatBankedForm`, the link library) is a different product's text and was left alone.
+
+**F4, the first store release, 1.0.0 (4 December 2026; Jon: "publish this for first release now", with the portal's App ID `31E3682E63589904`):**
+- **Prepared, not tagged.** The App ID is in the CMake file, the simulator and the new `Resources/app-manifest.json` (type `clockface`, the portal's nine
+  activity keys "not used", no `previews` key, no config). The version now comes from `clock-v*` tags (`Software/cmake/clock-version.cmake`, as every other
+  app): **untagged builds are `HybridClock_0.0.0-dev.uapp`**, no longer 0.1.x. The service logs the build's own version.
+- **The package** is `x-clock/Utilities/pack-store-zip.sh` (X Training's, for one listing): built locally as `-DBUILD_VERSION=1.0.0` (a compile check) and run
+  with `--expect-version 1.0.0`, it passed both SDK validators and the ID match, and it refused a wrong version, a mismatched ID and a manifest without
+  the activity keys. CI has a `Hybrid Clock store package` step and the `clock-store-zip` artifact (a dry run until a `clock-v*` tag).
+- **Previews and images**: seven previews from the demo states (a new demo 9, the status with no plan), and the gallery in the Pulse colourway (the clock's
+  `accent2` is now the HybridX yellow, so the X shows on the light cards); no change to any other app's images or to the family banner.
+- **The text and Jon's steps** are `docs/store/LISTING.md` and the "Hybrid Clock" section of `hybridx-link/docs/STORE_RELEASE.md`. Not claimed: battery life,
+  UNA's built-in apps, anything medical. Not yet seen on a watch: days of battery, the 12 hour layout, the first-load boxes' cause.
+- **Left to Jon**: the tag `clock-v1.0.0`, the USB check of that exact binary, the portal upload (Version tab, Upload New, the zip, Release).
+
+**0.1.4 (2 December 2026, late):** Jon's wording: EASE OFF becomes **WORK IS DONE** with the line **"Focus on recovery"** (sentence case, as the
+other lines; he wrote "Focus on Recovery"), and WEEK CLOSED becomes **WEEK COMPLETE**. Triggers, order and colours are unchanged; the log's rule
+names (`ease_off`, `week_closed`) and `Mood::EaseOff`/`WeekClosed` stay, as the rules are still those; Streak's own word for the form zone is still
+"ease off". Worth watching on the wrist: "WORK IS DONE" sits near "DONE" (a session counted), and shows all day, not only in the evening.
+
 ## Phases
 
 | Phase | Work | Status |

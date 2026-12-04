@@ -20,7 +20,7 @@
 namespace HybridClock
 {
 
-inline constexpr int kDemoCount = 9;
+inline constexpr int kDemoCount = 10;
 
 inline void demoSet(char* dst, size_t cap, const char* src)
 {
@@ -45,14 +45,15 @@ inline ClockData demoClock(int n)
         case 5:  c.hour = 9;  c.minute = 15; c.wday = 0; c.mday = 7;  c.day = 20794; break;
         case 6:  c.hour = 21; c.minute = 58; c.wday = 5; c.mday = 5;  c.day = 20792; break;
         case 8:  c.hour = 18; c.minute = 42; c.wday = 2; c.mday = 2;  c.day = 20789; c.is12h = 1; c.monthFirst = 1; break;
+        case 9:  c.hour = 11; c.minute = 20; c.wday = 3; c.mday = 3;  c.day = 20790; break;   // Thursday morning
         default: c.hour = 17; c.minute = 3;  c.wday = 6; c.mday = 6;  c.day = 20793; break;
     }
     return c;
 }
 
-/// Scenario n: 0 banked (a busy week, a run today), 1 night, 2 ease off, 3 the plan today, 4 an engine
+/// Scenario n: 0 done (a busy week, a run today), 1 night, 2 ease off, 3 the plan today, 4 an engine
 /// gain, 5 a first week with nothing yet, 6 charging, 7 week closed, 8 scenario 0 on a watch set to 12 hour time
-/// and month before day.
+/// and month before day, 9 the status with no plan (Streak's count and form, nothing due from X Training).
 inline FaceView demoView(int n)
 {
     FaceView v;
@@ -81,9 +82,9 @@ inline FaceView demoView(int n)
             week({2, 1, 1, 0, 0, 0, 0}, {100, 70, 55, 0, 0, 0, 0}, {60, 45, 80, 0, 0, 0, 0});
             v.planned = 0x50;   // Friday and Sunday
             v.trained = 1;
-            v.mood = static_cast<uint8_t>(Mood::Banked);
+            v.mood = static_cast<uint8_t>(Mood::Done);
             v.tone = static_cast<uint8_t>(Tone::Yellow);
-            demoSet(v.head, sizeof(v.head), "BANKED");
+            demoSet(v.head, sizeof(v.head), "DONE");
             demoSet(v.line, sizeof(v.line), "3 of 4 this week");
             break;
         }
@@ -100,8 +101,8 @@ inline FaceView demoView(int n)
             v.tone = static_cast<uint8_t>(Tone::Orange);
             v.formZone = static_cast<int8_t>(FormZone::EaseOff);
             v.formMarker = 12;
-            demoSet(v.head, sizeof(v.head), "EASE OFF");
-            demoSet(v.line, sizeof(v.line), "Easy means easy.");
+            demoSet(v.head, sizeof(v.head), "WORK IS DONE");
+            demoSet(v.line, sizeof(v.line), "Focus on recovery");
             break;
         }
         case 3: {   // the plan today (X Training)
@@ -142,12 +143,21 @@ inline FaceView demoView(int n)
             demoSet(v.line, sizeof(v.line), "78%");
             break;
         }
+        case 9: {   // no X Training: the week's count and where form stands
+            week({2, 1, 0, 0, 0, 0, 0}, {100, 60, 0, 0, 0, 0, 0}, {50, 40, 70, 0, 0, 0, 0});
+            v.formMarker = 62;
+            v.mood = static_cast<uint8_t>(Mood::Status);
+            v.tone = static_cast<uint8_t>(Tone::White);
+            demoSet(v.head, sizeof(v.head), "2 OF 4");
+            demoSet(v.line, sizeof(v.line), "Form +4 steady");
+            break;
+        }
         default: {  // the week closed
             week({2, 1, 2, 1, 2, 1, 1}, {100, 60, 100, 50, 100, 70, 55}, {60, 45, 80, 30, 70, 20, 40});
             v.trained = 1;
             v.mood = static_cast<uint8_t>(Mood::WeekClosed);
             v.tone = static_cast<uint8_t>(Tone::Yellow);
-            demoSet(v.head, sizeof(v.head), "WEEK CLOSED");
+            demoSet(v.head, sizeof(v.head), "WEEK COMPLETE");
             demoSet(v.line, sizeof(v.line), "5-week streak");
             break;
         }

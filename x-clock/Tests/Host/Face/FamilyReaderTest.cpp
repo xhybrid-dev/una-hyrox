@@ -187,7 +187,7 @@ TEST(FamilyReader, TheWholeFamilyBuildsAFace)
     applyFamily(w.data, 0, in);
     const FaceView v = buildFace(in);
     EXPECT_EQ(v.trained, 1);   // Tuesday's 35 minute run is over Streak's 10
-    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Banked));
-    EXPECT_STREQ(v.head, "BANKED");
+    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Done));
+    EXPECT_STREQ(v.head, "DONE");
     EXPECT_EQ(v.level[0] != 0, true);
 }

@@ -29,18 +29,18 @@ constexpr int32_t dayEnd(int32_t i) { return ((i + 1) * 360) / 7 - kGap; }
 
 // ---- the middle ------------------------------------------------------------------------------------
 // Heights are the top of each label's box. The time font's box starts at its digits' top, so the digits
-// run kTimeY to about kTimeY + 41; Anton 32's capitals start about 4 px below its box top.
+// run kTimeY to about kTimeY + 39; the headline font's capitals start at its box top.
 constexpr int32_t kDateY   = 40;    ///< the weekday and date (Space Grotesk Medium 14, tracked)
-constexpr int32_t kTimeY   = 63;    ///< the time (Space Grotesk Bold, assets/gen_assets.py TIME_PX)
+constexpr int32_t kTimeY   = 66;    ///< the time (Space Grotesk Bold, assets/gen_assets.py TIME_PX)
 constexpr int32_t kHourRightColon = 105;   ///< with a colon: the hours end here, the minutes start at kMinLeftColon
 constexpr int32_t kMinLeftColon   = 135;
 constexpr int32_t kHourRightX     = 103;   ///< with the X (35 px wide) between them
 constexpr int32_t kMinLeftX       = 137;
-constexpr int32_t kXTop    = 71;    ///< the X image is 26 tall: centred on the digits
+constexpr int32_t kXTop    = 74;    ///< the X image is 26 tall: centred on the digits
 constexpr int32_t kXWidth  = 35;
 constexpr int32_t kXHeight = 26;
 constexpr int32_t kTimeLetterSpace = -2;   ///< the big digits sit two pixels closer, so the time clears the rim with the X between them
-constexpr int32_t kHeadY   = 112;   ///< the headline (Anton 32)
+constexpr int32_t kHeadY   = 118;   ///< the headline (Anton, gen_assets.py HEAD_PX): 13 px under the digits, 7 above the line
 constexpr int32_t kLineY   = 144;   ///< the line under it (Space Grotesk Medium 16)
 
 // ---- the bottom ------------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ constexpr int32_t kHeadX    = 26;    ///< wide enough for the widest headline, a
 constexpr int32_t kHeadW    = 188;
 constexpr int32_t kLineX    = 32;
 constexpr int32_t kLineW    = 176;
-constexpr int32_t kAmPmY    = 100;   ///< 12 hour time: AM/PM sits under the colon, in the gap above the headline
+constexpr int32_t kAmPmY    = 104;   ///< 12 hour time: AM/PM sits under the colon, in the gap above the headline
 constexpr int32_t kAmPmX    = 80;
 constexpr int32_t kAmPmW    = 80;
 

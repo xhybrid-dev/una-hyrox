@@ -6,6 +6,7 @@
 #include "CivilDate.hpp"
 #include "FaceClock.hpp"
 #include "FaceText.hpp"
+#include "LoadFormText.hpp"
 
 namespace HybridClock
 {
@@ -52,13 +53,14 @@ const char* moodName(Mood m)
         case Mood::EaseOff:    return "ease_off";
         case Mood::Engine:     return "engine";
         case Mood::WeekClosed: return "week_closed";
-        case Mood::Banked:     return "banked";
+        case Mood::Done:       return "done";
         case Mood::PlanToday:  return "plan";
         case Mood::StillOn:    return "still_on";
         case Mood::RestUp:     return "rest_up";
         case Mood::ToGo:       return "to_go";
         case Mood::FreshLegs:  return "fresh_legs";
         case Mood::FirstX:     return "first_x";
+        case Mood::Status:     return "status";
     }
     return "?";
 }
@@ -151,6 +153,11 @@ MoodResult decideMood(const MoodContext& c)
         return speak(Mood::LowBattery, Tone::Orange, "LOW BATTERY", line);
     }
 
+    // Everything below is about a day and a week: without a date there is nothing to say.
+    if (!c.clockValid) {
+        return MoodResult();
+    }
+
     // 3. A race (X Training's plan ends) within a week.
     if (c.raceDays >= 0 && c.raceDays <= kRaceWindowDays) {
         char head[kHeadChars];
@@ -167,12 +174,22 @@ MoodResult decideMood(const MoodContext& c)
         return speak(Mood::RaceWindow, Tone::Yellow, head, line);
     }
 
-    // 4. Looking after the body: form well below fitness.
-    if (c.zone == FormZone::EaseOff) {
-        return speak(Mood::EaseOff, Tone::Orange, "EASE OFF", "Easy means easy.");
+    // 4. A session due today in X Training's plan. It outranks everything below, even ease off: the plan has its own
+    //    rules for fatigue, and the form band under it still shows where form stands.
+    if (planSession) {
+        planLine(*c.planToday, line, sizeof(line));
+        if (c.hour >= kStillOnHour) {
+            return speak(Mood::StillOn, Tone::Cyan, "STILL ON", line);
+        }
+        return speak(Mood::PlanToday, Tone::White, kindHead(c.planToday->kind), line);
     }
 
-    // 5. The engine: X Run's VO2max rose in the last day.
+    // 5. Looking after the body: form well below fitness (and no plan session due to say otherwise).
+    if (c.zone == FormZone::EaseOff) {
+        return speak(Mood::EaseOff, Tone::Orange, "WORK IS DONE", "Focus on recovery");
+    }
+
+    // 6. The engine: X Run's VO2max rose in the last day.
     if (c.engineRose && c.engineDelta10 > 0) {
         char head[kHeadChars];
         const uint8_t d = static_cast<uint8_t>(c.engineDelta10 > 99 ? 99 : c.engineDelta10);   // "+9.9" at the most
@@ -180,31 +197,22 @@ MoodResult decideMood(const MoodContext& c)
         return speak(Mood::Engine, Tone::Red, head, "VO2max, from X Run");
     }
 
-    // 6. The week's target is met.
+    // 7. The week's target is met.
     if (c.streak.show && c.streak.target > 0 && c.streak.done >= c.streak.target) {
         char l1[kLineChars], l2[kLineChars];
         l1[0] = l2[0] = '\0';
         HybridXLink::formatStreakLine(c.streak, l1, sizeof(l1), l2, sizeof(l2));
-        return speak(Mood::WeekClosed, Tone::Yellow, "WEEK CLOSED", l2[0] != '\0' ? l2 : l1);
+        return speak(Mood::WeekClosed, Tone::Yellow, "WEEK COMPLETE", l2[0] != '\0' ? l2 : l1);
     }
 
-    // 7. A session counted today.
+    // 8. A session counted today.
     if (c.trainedToday) {
         char l1[kLineChars], l2[kLineChars];
         l1[0] = l2[0] = '\0';
         if (c.streak.show) {
             HybridXLink::formatStreakLine(c.streak, l1, sizeof(l1), l2, sizeof(l2));
         }
-        return speak(Mood::Banked, Tone::Yellow, "BANKED", l1[0] != '\0' ? l1 : "Session logged.");
-    }
-
-    // 8. A session due today in X Training's plan.
-    if (planSession) {
-        planLine(*c.planToday, line, sizeof(line));
-        if (c.hour >= kStillOnHour) {
-            return speak(Mood::StillOn, Tone::Cyan, "STILL ON", line);
-        }
-        return speak(Mood::PlanToday, Tone::White, kindHead(c.planToday->kind), line);
+        return speak(Mood::Done, Tone::Yellow, "DONE", l1[0] != '\0' ? l1 : "Session logged.");
     }
 
     // 9. A rest day in the plan: say what is next.
@@ -241,6 +249,29 @@ MoodResult decideMood(const MoodContext& c)
     // 12. A new watch with nothing yet.
     if (!c.anySessions && !(c.streak.show && c.streak.done > 0)) {
         return speak(Mood::FirstX, Tone::White, "FIRST X", "");
+    }
+
+    // 13. A status from whatever data there is, so the face has something to say without a plan: the week's count
+    //     (Streak's, else the sessions in the apps' own files) and, underneath, where form stands.
+    {
+        char head[kHeadChars];
+        head[0] = '\0';
+        if (c.streak.show && c.streak.target > 0) {
+            std::snprintf(head, sizeof(head), "%u OF %u", static_cast<unsigned>(c.streak.done), static_cast<unsigned>(c.streak.target));
+        } else if (c.streak.show) {
+            std::snprintf(head, sizeof(head), "%u THIS WEEK", static_cast<unsigned>(c.streak.done));
+        } else if (c.weekSessions > 0) {
+            std::snprintf(head, sizeof(head), "%u SESSION%s", static_cast<unsigned>(c.weekSessions), c.weekSessions == 1 ? "" : "S");
+        }
+        if (head[0] != '\0') {
+            line[0] = '\0';
+            if (c.hasForm) {
+                Streak::formatFormLine(line, sizeof(line), c.form, c.formWord, c.historyDays);
+            } else {
+                std::snprintf(line, sizeof(line), "this week");
+            }
+            return speak(Mood::Status, Tone::White, head, line);
+        }
     }
 
     return MoodResult();

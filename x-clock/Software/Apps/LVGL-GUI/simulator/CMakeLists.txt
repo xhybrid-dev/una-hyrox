@@ -59,7 +59,7 @@ target_include_directories(HybridClockSimulator PRIVATE
 target_compile_definitions(HybridClockSimulator PRIVATE
     ${UNA_SDK_DEFINES_SIMULATOR}
     ${UNA_SDK_DEFINES_GUI_LVGL}
-    APP_ID="F065DA9CE845FB7A"
+    APP_ID="31E3682E63589904"
     APP_NAME="HybridClock"
     HYBRIDCLOCK_SIMULATOR=1
     DEV_ID="HybridX Simulator"

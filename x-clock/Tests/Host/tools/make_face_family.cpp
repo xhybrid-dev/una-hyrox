@@ -7,10 +7,12 @@
  *
  *   full    sessions Monday to yesterday, Streak at 4 a week with a training load, X Training's plan with a
  *           tempo session today, X Run's VO2max (last run five days ago)
- *   banked  as full, and a run today that counts
+ *   banked  as full, and a run today that counts (X Training has it done): the face says DONE
  *   plan    as full, no session yet: the plan's tempo is today's headline
  *   rest    as full, but today is a rest day in the plan and the next session is tomorrow
  *   ease    fatigue well above fitness, no plan
+ *   easeplan fatigue well above fitness, and the plan has a tempo due today: the plan's session is the word
+ *   status  as full but no plan: the week's count and form are the word
  *   engine  no plan, X Run's VO2max rose an hour ago
  *   race    the plan ends in three days
  *   closed  the week's goal (two sessions) is met
@@ -77,7 +79,7 @@ Kind kindFor(int wday)
     }
 }
 
-XTraining::TodayData plan(int32_t monday, int32_t today, bool sessionToday, bool restToday, int32_t endDay)
+XTraining::TodayData plan(int32_t monday, int32_t today, bool sessionToday, bool restToday, int32_t endDay, bool doneToday)
 {
     XTraining::TodayData d = Fx::planFile();
     d.start = HybridClock::yyyymmdd(monday - 28);
@@ -86,7 +88,7 @@ XTraining::TodayData plan(int32_t monday, int32_t today, bool sessionToday, bool
     d.last  = HybridClock::yyyymmdd(monday + 13);
     for (int32_t day = monday; day <= monday + 13 && day <= endDay; ++day) {   // the file holds no row past the plan's end
         Kind k = kindFor(HybridClock::weekdayOfDay(day));
-        TodayStatus st = day < today ? TodayStatus::Done : TodayStatus::ToCome;
+        TodayStatus st = (day < today || (day == today && doneToday)) ? TodayStatus::Done : TodayStatus::ToCome;
         if (day == today) {
             k = restToday ? Kind::Rest : (sessionToday ? Kind::Tempo : k);
         }
@@ -104,7 +106,7 @@ XTraining::TodayData plan(int32_t monday, int32_t today, bool sessionToday, bool
 int main(int argc, char** argv)
 {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: make_face_family <SharedData dir> [full|banked|plan|rest|ease|engine|race|closed|fresh|empty|bad]\n");
+        std::fprintf(stderr, "usage: make_face_family <SharedData dir> [full|banked|plan|rest|ease|easeplan|status|engine|race|closed|fresh|empty|bad]\n");
         return 2;
     }
     const fs::path root = argv[1];
@@ -143,7 +145,7 @@ int main(int argc, char** argv)
     // zero; a heavy one (110 a day) leaves fatigue well above fitness; none leaves the legs fresh.
     uint32_t fit = 4000, fat = 4000;
     uint16_t daily = 40;
-    if (scen == "ease")  { daily = 110; fat = 6000; }
+    if (scen == "ease" || scen == "easeplan") { daily = 110; fat = 6000; }
     if (scen == "fresh") { daily = 0; fat = 4000; }
     {
         HybridXLink::StreakNow s;
@@ -171,11 +173,11 @@ int main(int argc, char** argv)
         write(hx / "streak_now.json", std::string(buf, n));
     }
 
-    const bool wantPlan = scen == "full" || scen == "banked" || scen == "plan" || scen == "rest" || scen == "race";
+    const bool wantPlan = scen == "full" || scen == "banked" || scen == "plan" || scen == "rest" || scen == "race" || scen == "easeplan";
     if (wantPlan) {
         const int32_t endDay = scen == "race" ? today + 3 : today + 6 * 7;
         const bool sessionToday = scen != "rest";
-        write(hx / "training_today.json", Fx::planText(plan(monday, today, sessionToday, scen == "rest", endDay)));
+        write(hx / "training_today.json", Fx::planText(plan(monday, today, sessionToday, scen == "rest", endDay, scen == "banked")));
     }
 
     const bool engine = scen == "engine";

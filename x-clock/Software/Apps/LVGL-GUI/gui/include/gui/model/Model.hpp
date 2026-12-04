@@ -74,6 +74,7 @@ protected:
     HybridClock::ClockData mNow {};
     int32_t                mViewDay = kNoDay;   ///< the local day the view arrived on
     uint32_t               mLastStaleAsk = 0;
+    uint32_t               mLastBlankAsk = 0;   ///< frame of the last request made because there is still no time or view
     bool                   mHaveView = false;
     bool                   mDemo     = false;   ///< the simulator's scenario: the service is ignored
 

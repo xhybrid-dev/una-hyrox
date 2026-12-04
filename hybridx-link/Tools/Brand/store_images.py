@@ -172,6 +172,24 @@ LISTINGS = {
              "previews/5-shield.png", True),
         ],
     },
+    "clock": {
+        "title": "HYBRID CLOCK", "kicker": "Watch face for UNA Watch",
+        "tagline": "Your week, round the time.",
+        "body": "A HybridX watch face: the week on the rim, the X when a session counts, and one word for what matters today.",
+        "hero": "previews/4-week.png",
+        "cards": [
+            (["YOUR WEEK,", "ROUND THE", "RIM"], "Seven days from Monday, each one none, low or high from your training load. Today wears a white mark.",
+             "previews/4-week.png", False),
+            (["ONE WORD", "THAT", "MATTERS"], "Today's X Training session with its pace, or what your week and your form say. Silent at night.",
+             "previews/1-plan.png", True),
+            (["THE X", "FOR A", "COLON"], "Once a session counts today, the blade X takes the colon's place.",
+             "previews/3-done.png", False),
+            (["READS THE", "X FAMILY"], "Shows what X Streak, X Training and X Run have saved. On its own it is a clean clock.",
+             "previews/2-status.png", True),
+            (["LIFT TO", "LIGHT"], "Raise your wrist and the screen lights for three seconds as the week draws in. Never from 22:00 to 06:00.",
+             "previews/7-night.png", False),
+        ],
+    },
     "training-glance": {
         "kind": "training", "glance": True, "name": "X Training Glance", "needs": "X Training",
         "title": "X TRAINING GLANCE", "kicker": "For UNA Watch",
@@ -202,7 +220,7 @@ LISTINGS = {
     },
 }
 
-FAMILY_NAMES = {"race": "HybridX Race", "run": "X Run", "trail": "X Trail", "ride": "X Ride",
+FAMILY_NAMES = {"clock": "Hybrid Clock", "race": "HybridX Race", "run": "X Run", "trail": "X Trail", "ride": "X Ride",
                 "workout": "X Workout", "streak": "X Streak", "training": "X Training"}
 
 # -- Colours on a card -----------------------------------------------------------------------
@@ -463,6 +481,8 @@ def banner(cw, kind, listing, app_dir, glance, name):
         badge = "Needs " + listing["needs"]
     elif kind == "streak":
         badge = "For the X family"
+    elif kind == "clock":
+        badge = "Best with the X apps"
     else:
         badge = "Counts in X Streak"
     tag(c, (M + 146, H - M - 120 - 70 + 46), badge, 24, s["text"])
@@ -521,7 +541,7 @@ def main():
                                listing.get("name", FAMILY_NAMES[kind]))
             img.save(os.path.join(out, "%02d-%s.png" % (n, slug)))
             n += 1
-        if not glance:
+        if not glance and kind != "clock":
             family_card(cw, key + " family", light=(kind != "race")).save(os.path.join(out, "%02d-the-x-family.png" % n))
         print("wrote", out)
     fam = os.path.join(ROOT, "hybridx-link", "docs", "brand")

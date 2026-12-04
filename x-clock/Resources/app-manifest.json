@@ -1,0 +1,23 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "clockface"
+  ],
+  "name": "Hybrid Clock",
+  "icon": "icon.png",
+  "binary": "HybridClock.uapp",
+  "appVersion": "1.0.0",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [],
+  "description": "A HybridX watch face: the time, your training week round the rim, today's X Training session and your form. Best with X Streak, X Training and X Run, whose saved data it shows.",
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": false,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "stravaExport": false,
+  "id": "31E3682E63589904"
+}

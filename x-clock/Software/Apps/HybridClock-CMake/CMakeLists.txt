@@ -1,10 +1,7 @@
-# The Clock Probe (x-clock/docs/PROBE.md, Gate F0): a Clockface-type app that finds out what a
-# watch face can do on the watch: read the family's files in ../SharedData, hear a wrist raise,
-# be ticked while the screen is dark, and write its own log. A throwaway tool, not an app for the
-# store. Started from the Energy Probe's CMakeLists.txt (x-energy/Tools/Probe); the GUI is LVGL.
-#
-# APP_TYPE Clockface is what makes the kernel offer it in Settings > Watch Face (Docs/writing-a-clockface.md).
-# Not autostarted: the kernel gives a face the display and starts it with its GUI.
+# Hybrid Clock (x-clock/docs/DESIGN.md): the watch face in the HybridX brand. A Clockface-type app, so the kernel
+# offers it in Settings > Watch Face (Docs/writing-a-clockface.md); not autostarted: the kernel gives a face the
+# display and starts it with its GUI. The store listing is hybridx-link/docs/STORE_RELEASE.md; its package is
+# x-clock/Utilities/pack-store-zip.sh. The Clock Probe (Tools/Probe) is a separate, never-for-the-store app.
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/build")
 
@@ -13,7 +10,7 @@ set(APP_USER_NAME "Hybrid Clock")
 set(APP_FILE_NAME "HybridClock")
 set(APP_TYPE "Clockface")
 set(DEV_ID "HybridX")
-set(APP_ID "F065DA9CE845FB7A")          # development ID: first 16 hex of md5("HybridClock")
+set(APP_ID "31E3682E63589904")          # the portal's (Jon, 4 December 2026); the development one was F065DA9CE845FB7A
 set(RESOURCES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Resources")
 set(OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Output")
 set(LIBS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../Libs")
@@ -31,8 +28,9 @@ include(${GUI_PATH}/lvgl-gui.cmake)
 
 project(${APP_NAME})
 
-# Tags clock-vX.Y.Z feed the version once there is a release; until then a fixed one.
-set(BUILD_VERSION "0.1.0")
+# Set up version: from clock-v* tags, not the SDK's apps-v*. Untagged builds are 0.0.0-dev.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/clock-version.cmake)
+una_app_setup_version(BUILD_VERSION ${CMAKE_CURRENT_SOURCE_DIR})
 
 set(SERVICE_SOURCES
     ${LIBS_SOURCES}

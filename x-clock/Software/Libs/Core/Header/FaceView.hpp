@@ -30,7 +30,7 @@ namespace HybridClock
 inline constexpr uint8_t kDays     = 7;
 inline constexpr uint8_t kTrendMax = 10;
 
-/// The longest headline and line, the NUL included. The headline is Anton 32: about 15 px a capital
+/// The longest headline and line, the NUL included. The headline is Anton 24 (it was 32 until 0.1.2): about 11 px a capital
 /// at most, so 13 characters (195 px) is the widest that clears the disc where it sits. The line is
 /// Space Grotesk Medium 16, about 8 px a character, on a chord of about 150 px.
 inline constexpr uint8_t kHeadChars = 14;
@@ -44,8 +44,8 @@ enum class Tone : uint8_t { White = 0, Yellow = 1, Orange = 2, Red = 3, Green = 
 
 /// The rule that spoke (FaceMood.hpp); Silent when none did.
 enum class Mood : uint8_t {
-    Silent = 0, Charging, LowBattery, RaceWindow, EaseOff, Engine, WeekClosed, Banked, PlanToday, StillOn, RestUp,
-    ToGo, FreshLegs, FirstX,
+    Silent = 0, Charging, LowBattery, RaceWindow, EaseOff, Engine, WeekClosed, Done, PlanToday, StillOn, RestUp,
+    ToGo, FreshLegs, FirstX, Status,
 };
 
 /// Form against fitness, in four zones (the family's thresholds: LoadMath::wordFor): ease off below -30%,

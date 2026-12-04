@@ -9,7 +9,7 @@ using namespace HybridClock;
 
 namespace
 {
-// Wednesday's view: a graded week so far, a plan for Friday and Sunday, a session banked today.
+// Wednesday's view: a graded week so far, a plan for Friday and Sunday, a session done today.
 FaceView wednesday()
 {
     FaceView v;
@@ -19,8 +19,8 @@ FaceView wednesday()
     v.planned = (1u << 2) | (1u << 4) | (1u << 6);
     v.today   = 2;
     v.trained = 1;
-    v.mood    = static_cast<uint8_t>(Mood::Banked);
-    std::snprintf(v.head, sizeof(v.head), "BANKED");
+    v.mood    = static_cast<uint8_t>(Mood::Done);
+    std::snprintf(v.head, sizeof(v.head), "DONE");
     std::snprintf(v.line, sizeof(v.line), "3 of 4 this week");
     return v;
 }

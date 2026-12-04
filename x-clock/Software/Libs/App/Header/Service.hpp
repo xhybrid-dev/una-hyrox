@@ -123,6 +123,7 @@ private:
     uint32_t mMinuteKey   = 0;     ///< utc / 60 of the last minute handled
     int32_t  mHourKey     = -1;    ///< day * 24 + hour of the last history save
     uint32_t mStartMs     = 0;
+    uint32_t mGraceFromMs = 0;   ///< when start() finished: the GUI's startup grace runs from here
 
     // Fixed buffers: no allocation in the loop.
     static constexpr size_t kEventBuf = 1024;
