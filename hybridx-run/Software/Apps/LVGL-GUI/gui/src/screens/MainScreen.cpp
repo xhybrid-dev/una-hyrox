@@ -77,6 +77,15 @@ void MainScreen::onShow()
     onAccessoryStatus(mModel.getAccessoryState(), "");
     onVo2Info(mModel.getVo2Info());
     onWorkoutList();
+    onParkedRun();
+}
+
+void MainScreen::onParkedRun()
+{
+    // A run parked last time waits for an answer before anything else starts (the service ignores a start).
+    if (mModel.hasParkedRun()) {
+        ScreenManager::instance().goTo(ScreenId::ParkedRun);
+    }
 }
 
 void MainScreen::onSettings(const Settings& /*settings*/)

@@ -1154,3 +1154,67 @@ after it has held `kDelaySec` (5) seconds in a row. That delays "too fast / too 
 first reading after them is taken at once (the SDK's own 20 s quiet start still applies). The screen's
 gauge keeps the live zone. Applies to every step, planned or UNA's. Host tests `ZoneDebounce.*`
 (through the real `ZoneAlerts`). The delay is a constant (3 s is `kDelaySec = 3`): Jon to judge on a run.
+
+## Target pace in the FIT file (30 November 2026, Jon's request; built, simulator-checked, a dev build to try on a watch)
+
+Jon asked whether a planned run's target pace can be seen against the actual pace in the UNA app, as
+Garmin Connect draws it (a stepped "Target Pace" line over the pace chart). Garmin's line comes from the
+file's `workout_step` targets. We already write those (TP2), but the UNA app has not been seen to draw
+them. It is known to make a card of every developer field, and a field in every record a line over time
+(X Sauna NOTES, "Gate SA3"). So the target is written into each record as a developer field, and the
+dev build below tries how the UNA app shows it. Most likely it appears as its own card beside the pace
+chart, not overlaid on it. An overlay would be a request to UNA.
+
+- **The field:** `target_pace`, uint16, units `s/km`, developer field number **10**. 7 and 8, X Run's
+  VO2max fields, stay retired. Each record carries the step being run's band middle in whole seconds per
+  km. That is the mean of the two edges' paces, half up (`Core/TargetPace.hpp`; Jon chose the middle, not
+  the edges). An open step (the jogs) or a heart-rate step writes FIT's invalid value 0xFFFF. How the UNA
+  app draws that (a gap, or a drop) is part of the test. The value is per kilometre whatever the units
+  setting.
+- **Only where it means something:** the field is declared, and added as the last developer field of the
+  four record definitions, only when the session's program has at least one speed-target step. That
+  covers planned sessions and UNA's library workouts alike. Any other file (a free run, a treadmill free
+  run) is byte-for-byte as before, so it never gets an empty card. On a treadmill the value is the same
+  band middle.
+- **The dev build:** `cmake -DXTRAINING_DEV=ON` (in `Apps/HybridXTraining-CMake`). It shows as **X
+  Training Dev**, with folder and file `HybridXTrainingDev` and the development App ID
+  `6E050D707D4D2D32`, so it sits beside the store app and cannot replace it. The store packager refuses
+  that ID. It writes **nothing to `../SharedData`**: no `act_training.json`, no VO2max windows, no
+  `training_today.json`, no stride trace. Its fresh plan cannot overwrite the store app's glance, and
+  its runs do not count in Streak or X Run. CI builds it last, after the store packages (the packager
+  refuses a second `.uapp` in `Output`), as the artifact **`training-dev-uapp`**. The store build, its
+  zip and `watch-apps` are unchanged.
+- **Verified:**
+  - **Host tests:** 236 pass, including 7 new ones (`TargetPace.*`).
+  - **Simulator:** `sim_plan.sh` ran week 5's intervals. `fit_plan_report.py` now checks every record
+    inside a lap against its step's band middle: 145 of 168 records were judged and all agree. The
+    warm-up and cool-down read 5:46, the five intervals 4:18 (band 4:12-4:24), and the jogs none.
+  - **Treadmill free run:** `sim_treadmill_free.sh` wrote no `target_pace`.
+  - **Local watch compile checks:** the store and dev builds both link (Ubuntu's toolchain, so not for a
+    watch). The dev `.uapp` carries the development ID and "X Training Dev"; the store one carries the
+    portal's ID.
+
+### Jon's test on the watch
+
+1. Open the GitHub Actions run of branch `claude/lucid-darwin-cuo360` (Watch builds) and download the
+   artifact `training-dev-uapp`. Unzip it: `HybridXTrainingDev_<version>.uapp`.
+2. Connect the watch by USB and wait for the drive. In `Apps/`, create a folder `HybridXTrainingDev` and
+   copy the `.uapp` into it (SDK `Docs/deploy.md`).
+3. The UNA phone app may not offer settings for a sideloaded App ID. Copy `app_config.json` from the
+   store app's folder (`Apps/C790FB2FDF322688/`) into `Apps/HybridXTrainingDev/` too, so it has your 5K,
+   plan and days.
+4. Eject the drive safely, unplug, and power the watch off and on.
+5. **X Training Dev** is in the app list. Its plan starts from today, so Today may differ from the store
+   app's. Run a session with paces, for example an intervals day or a few minutes of any planned run,
+   and save it.
+6. In the UNA app, open the activity and look for a **target_pace** card. Check:
+   - whether it is a stepped line;
+   - what it shows on the jogs (a gap, or a drop to 0 or a spike);
+   - how the numbers read (seconds, for example 258 for 4:18).
+
+   Send screenshots.
+7. Afterwards, delete `Apps/HybridXTrainingDev` over USB.
+   - **If the card is useful:** it goes into the next store version, with the store App ID (the tag and
+     upload are Jon's).
+   - **If the jogs draw badly:** the fix is in what an open step writes, for example the last target
+     held.

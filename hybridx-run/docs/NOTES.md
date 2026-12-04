@@ -1200,3 +1200,70 @@ Verified:
 - The family check (`hybridx-link/docs/experiments/family_check.sh`) has X Training's real writer,
   then this app reading it once.
 - The watch target builds (521,020 bytes).
+
+## Resume later (29 November 2026; branch `claude/gracious-volta-gm8lkr`, not merged)
+
+Jon's request: pause, choose **Resume later** (a café stop), leave the app, and the next time X Run
+opens the run carries on. The `.fit` is made only at Save & End.
+
+**Why a journal, not a snapshot.** The kernel registers a `.fit` when it is closed, and `FitWriter`
+has no reopen or append (`begin`, `finish`, `recover` only), so a half-written file cannot wait. And
+the run's totals live in SDK counters (`MonotonicCounter`, `VariableCounter`, the speed filter, the
+calibrator, ...) whose state is private, so it cannot be saved or put back. So a parked run is kept as
+what fed the counters, and replayed through the same code.
+
+**What is built** (plain runs only; Intervals and structured workouts offer no Resume later):
+- `Core/RunJournal.hpp` (pure, 10 host tests): one record per sensor sample the service acts on (location,
+  speed, grade, distance, pressure, heart rate, cadence, battery, voltage), per 1 Hz tick, and per pause,
+  resume and manual lap, each with the watch's millisecond clock; a 32-byte header (start UTC, parked UTC,
+  treadmill flag). A torn last record is not read.
+- `App/JournalFile` (kernel file I/O): `Journal/run.bin` (the journal, flushed every 30 s), `Journal/park.bin`
+  (written last with `SafeFile`: its presence is "parked"), `Journal/run.new` (the journal being rewritten
+  during a replay, which then replaces `run.bin`, so a resumed run goes on in the same journal and can be
+  parked again).
+- `Service`: every sensor handler is now parse, journal, `apply*` (the replay calls the same `apply*`); a
+  clock indirection `nowMs()` (the replay's virtual clock, for the freshness tests); `sendGui` and the
+  buzzer, vibro and backlight are muted while replaying. **Park** (`TRACK_PARK`): journal flushed and
+  marked, the half-written `.fit` removed as Discard removes one, the calibrator not finalised (the replay
+  learns the same samples), no summary, no activity link; the GUI closes the app on `ParkResult::Ok`.
+  **Open:** `checkParked()`; the GUI is asked (`ParkedRunInfo`); a start is ignored while a parked run waits.
+  **Resume:** `beginReplay()` starts the run as the first time (same start UTC, so the same `.fit` name) and
+  `replaySlice()` applies 300 records per loop pass so messages are still answered; the run comes back
+  **paused**, on its menu. **Discard:** `journal` and marker removed.
+- GUI: "Resume later" on the paused menu (after Resume; hidden in a structured workout or Intervals), and a
+  **Parked run** screen on opening (Resume, or Discard by the usual hold). While replaying it says
+  "Resuming..." until the run reports itself paused.
+- Not Save-run-from-the-prompt (planned, dropped): Resume, then Save & End, is two presses more and needs no
+  new result flow. No 24-hour limit either: the prompt shows how long ago it was parked (`resumable()` in
+  the codec is unused; remove it or use it).
+
+**The odometer.** The kernel's GPS distance may start again from 0 when the sensor is subscribed again, and
+`MonotonicCounter::add` ignores a value below the last. So the first live distance sample after a resume
+sets an offset (`mDistOffset`) and the journal stores the distance as given to the counter. Right whether
+the odometer restarted or carried on. **Unverified on a watch.**
+
+**Verified (simulator, Ubuntu build):**
+- 214 host tests (10 new, `RunJournalTest`).
+- `docs/experiments/sim_resume.sh [before] [after] [shots]`: run, pause, Resume later (the app closes, no `.fit`),
+  reopen, Resume, go on, Save & End. One `.fit` with a valid CRC, a break where the app was closed, two
+  start/stop pairs, the journal gone. Also `TWICE=1` (parked twice), `DISCARD=1` (nothing left) and
+  `TREADMILL=1`.
+- **The replay is byte-for-byte the first life:** the script copies the live `.fit` before parking, and
+  `fit_prefix_compare.py` finds the replayed file identical for every data byte the live file had flushed
+  (1,962 bytes in the plain run, 1,802 treadmill), against the simulator's mock sensors.
+- The watch target builds (compile check; CI makes the real `.uapp`).
+
+**Not verified, for Jon's watch test:**
+1. The kernel does not register a `.fit` that is closed and then removed (Discard does the same, and is
+   the precedent). Check Activity in the UNA app after parking: nothing may appear until Save & End.
+2. `JournalFile::finishReplay` reopens `run.bin` with `open(true, false)` and `seek(size())` to carry the
+   journal on. The simulator's file system allows it; FatFs on the watch is unproven. If it fails the run
+   continues but cannot be parked again (logged: "this run cannot be parked again").
+3. How long a replay takes on the watch (an hour is about 3,600 ticks and 29,000 records, 355 records for
+   every 44 s of the simulator's run; the simulator replayed 355 in about 12 ms). Slices are 300 records; tune if the GUI stalls.
+4. Journal writes during every plain run (512-byte blocks, a flush every 30 s, as the `.fit` does): watch the
+   battery and any stutter.
+5. Battery fields in the replayed `.fit`: `ThrottledSample` uses the real clock, so which records carry a
+   battery sample may differ from the first life after the first (none seen in the simulator's runs).
+6. A paused run left open on the paused menu is unchanged; force-stopping the app (`COMMAND_APP_STOP`)
+   while replaying keeps the run parked.

@@ -56,6 +56,7 @@ add_executable(hybridx-run-host-tests
     RunStatsTest.cpp
     BestsTest.cpp
     Vo2GuardTest.cpp
+    RunJournalTest.cpp
     "${CORE_LIBS}/Sources/Vo2Profile.cpp"
     "${CORE_LIBS}/Sources/Vo2Window.cpp"
     "${CORE_LIBS}/Sources/Vo2WindowFile.cpp"
