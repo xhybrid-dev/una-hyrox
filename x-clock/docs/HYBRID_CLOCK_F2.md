@@ -1,4 +1,11 @@
-# Hybrid Clock 0.1.3: Gate F2, step by step
+# Hybrid Clock 0.1.4: Gate F2, step by step
+
+## What changed in 0.1.4 (2 December, late)
+
+- **EASE OFF is now WORK IS DONE**, with the line **Focus on recovery** under it (same trigger: Streak's form below -30% of fitness and no
+  plan session due; the form band's orange zone is unchanged). **WEEK CLOSED is now WEEK COMPLETE.** Older notes below still say EASE OFF
+  and WEEK CLOSED.
+- The version is **0.1.4**: delete the earlier `HybridClock_0.1.x.uapp` from `Apps/HybridClock` and copy the new file in.
 
 ## What changed in 0.1.3 (2 December, late)
 
@@ -47,14 +54,14 @@ time. Nothing here writes outside the face's own folder.
 ## Step 1: get the file
 
 1. When the build for branch `claude/brave-cannon-bjrzzn` has finished on GitHub (Actions, **watch-builds**), open it and
-   download the artifact **watch-apps**. Unzip it. Inside is **`HybridClock_0.1.3.uapp`**. Use only this GitHub-built copy:
+   download the artifact **watch-apps**. Unzip it. Inside is **`HybridClock_0.1.4.uapp`**. Use only this GitHub-built copy:
    anything I build in my container is a compile check and never goes on a watch.
 
 ## Step 2: put it on the watch
 
 1. Connect the watch by USB and wait for its drive to appear.
 2. On the drive, open **`Apps`**. Create a folder named exactly **`HybridClock`** (the probe's is `ClockProbe`).
-3. If you installed an earlier version, **delete its `HybridClock_0.1.x.uapp` from that folder first**, then copy `HybridClock_0.1.3.uapp` into it.
+3. If you installed an earlier version, **delete its `HybridClock_0.1.x.uapp` from that folder first**, then copy `HybridClock_0.1.4.uapp` into it.
 4. Disconnect, and power the watch off and on, as you did for the probe.
 
 ## Step 3: choose it
@@ -78,7 +85,7 @@ Hold the watch the way you wear it, in daylight and then indoors. Take **a photo
   own movement. Can you tell the three apart at a glance, at arm's length? If you cannot, say which two blur.
 - **The colon turns into the blade X** once a session has counted today (as Streak counts one: at least its minimum minutes).
 - **The headline** is the plan's session when X Training has one due (TEMPO, LONG RUN, STILL ON...), else the first rule that
-  fires (EASE OFF, ENGINE +1.0, WEEK CLOSED, DONE, REST UP, FRESH LEGS, CHARGING...), else the week's status (2 OF 4). It says
+  fires (WORK IS DONE, ENGINE +1.0, WEEK COMPLETE, DONE, REST UP, FRESH LEGS, CHARGING...), else the week's status (2 OF 4). It says
   nothing only at night.
 - **The small print**: the date, the line under the headline, "VO2 50.7" and the form band. Is Space Grotesk at that size easy to
   read on the real panel? This is the one thing I cannot judge from the simulator.
@@ -91,7 +98,7 @@ Hold the watch the way you wear it, in daylight and then indoors. Take **a photo
    last time.
 2. **Put it on the charger.** It should say **CHARGING** in green (and not at night).
 3. **Do a short activity** (a 10-minute X Run, X Workout or X Training session) **and save it**. Return to the face. The X should have
-   replaced the colon, and it should say **DONE** with "n of 4 this week" (or WEEK CLOSED if that was the last one). Is the time
+   replaced the colon, and it should say **DONE** with "n of 4 this week" (or WEEK COMPLETE if that was the last one). Is the time
    still right?
 4. **Wait for 19:00** on a day when X Training has a session you have not done: it should say **STILL ON**.
 
@@ -129,7 +136,7 @@ After a few days:
 3. **The voice**: are the words yours? Tell me "blunter" or "more Hyrox" (or which word you hate) and I change the words, not the
    structure. The order of the rules is the decision: looking after the watch and you first (night, battery, a race), then what
    X Training has due today, then ease off, then what you have earned (engine, week closed, done), then rest and sessions to go,
-   and last the week's status. There is no rule for a missed day. **Is EASE OFF right when it does speak?** Compare it with Streak's
+   and last the week's status. There is no rule for a missed day. **Is WORK IS DONE (the old EASE OFF) right when it does speak?** Compare it with Streak's
    Training load screen (its form number and word) and tell me if they differ; the `read` lines in the log give the face's numbers.
 4. **12 or 24 hour?** The 12 hour layout puts AM/PM small under the colon, in the tightest spot on the face. If your watch is
    24 hour, ignore this; if it is 12 hour, tell me how it looks.

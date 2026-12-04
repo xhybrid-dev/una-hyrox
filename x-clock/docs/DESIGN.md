@@ -69,9 +69,9 @@ F1: `FaceMood`.)
 | 2 | CHARGING / LOW BATTERY | on the charger; or 15% or less |
 | 3 | n DAYS OUT / RACE DAY | X Training's plan end within 7 days (the line is the day's session if there is one) |
 | 4 | the plan's kind (TEMPO, LONG RUN...), or STILL ON | X Training has a session due today and not done (STILL ON from 19:00); the line is its pace |
-| 5 | EASE OFF | form below -30% of fitness, after the 14-day warm-up, and no plan session due |
+| 5 | WORK IS DONE | (Streak calls it ease off; the line says "Focus on recovery") form below -30% of fitness, after the 14-day warm-up, and no plan session due |
 | 6 | ENGINE +x.x | X Run's VO2max rose in the last 24 hours |
-| 7 | WEEK CLOSED | this week's target is met (the line says the streak) |
+| 7 | WEEK COMPLETE | this week's target is met (the line says the streak) |
 | 8 | DONE | a session counted today (the line says n of the target) |
 | 9 | REST UP | X Training has a rest day today (the line names the next session) |
 | 10 | n TO GO | no plan, and the sessions left need almost every day left |

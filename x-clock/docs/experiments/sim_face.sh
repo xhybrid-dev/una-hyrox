@@ -118,12 +118,12 @@ if [ $DEFAULT_TZ -eq 1 ] && [ $NIGHT -eq 0 ]; then
         full|plan)  view "TEMPO, the plan's session" "plan head=TEMPO line=20 min 4:16/km" ;;
         banked)     [ "$WEEKDAY" = "3" ] && view "DONE, 3 of 4" "done head=DONE line=3 of 4 this week" ;;
         rest)       [ "$WEEKDAY" = "3" ] && view "REST UP, the next session named" "rest_up head=REST UP line=Next: Thu Long run" ;;
-        ease)       view "EASE OFF, with no plan to say otherwise" "ease_off head=EASE OFF" ;;
-        easeplan)   view "TEMPO: the plan's session outranks EASE OFF" "plan head=TEMPO line=20 min 4:16/km" ;;
+        ease)       view "WORK IS DONE (ease off), with no plan to say otherwise" "ease_off head=WORK IS DONE line=Focus on recovery" ;;
+        easeplan)   view "TEMPO: the plan's session outranks WORK IS DONE" "plan head=TEMPO line=20 min 4:16/km" ;;
         status)     [ "$WEEKDAY" = "3" ] && view "the week's count and form, with no plan" "status head=2 OF 4 line=Form" ;;
         engine)     view "ENGINE +1.0" "engine head=ENGINE +1.0" ;;
         race)       view "3 DAYS OUT" "race head=3 DAYS OUT" ;;
-        closed)     [ "$WEEKDAY" -ge 3 ] && view "WEEK CLOSED" "week_closed head=WEEK CLOSED" ;;
+        closed)     [ "$WEEKDAY" -ge 3 ] && view "WEEK COMPLETE" "week_closed head=WEEK COMPLETE" ;;
         fresh)      view "FRESH LEGS" "fresh_legs head=FRESH LEGS" ;;
         empty|bad)  view "FIRST X, a watch with nothing yet" "first_x head=FIRST X" ;;
     esac

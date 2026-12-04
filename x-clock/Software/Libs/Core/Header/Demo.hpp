@@ -100,8 +100,8 @@ inline FaceView demoView(int n)
             v.tone = static_cast<uint8_t>(Tone::Orange);
             v.formZone = static_cast<int8_t>(FormZone::EaseOff);
             v.formMarker = 12;
-            demoSet(v.head, sizeof(v.head), "EASE OFF");
-            demoSet(v.line, sizeof(v.line), "Easy means easy.");
+            demoSet(v.head, sizeof(v.head), "WORK IS DONE");
+            demoSet(v.line, sizeof(v.line), "Focus on recovery");
             break;
         }
         case 3: {   // the plan today (X Training)
@@ -147,7 +147,7 @@ inline FaceView demoView(int n)
             v.trained = 1;
             v.mood = static_cast<uint8_t>(Mood::WeekClosed);
             v.tone = static_cast<uint8_t>(Tone::Yellow);
-            demoSet(v.head, sizeof(v.head), "WEEK CLOSED");
+            demoSet(v.head, sizeof(v.head), "WEEK COMPLETE");
             demoSet(v.line, sizeof(v.line), "5-week streak");
             break;
         }

@@ -42,7 +42,7 @@ static_assert(kStoreScratch <= kFamilyScratch, "the family scratch is also the s
 
 namespace
 {
-constexpr const char* kVersion = "0.1.3";            // BUILD_VERSION in Apps/HybridClock-CMake
+constexpr const char* kVersion = "0.1.4";            // BUILD_VERSION in Apps/HybridClock-CMake
 constexpr uint32_t kBattPeriodMs   = 60000;
 constexpr uint32_t kSaneUtc        = 1577836800u;    ///< 2020-01-01: before this the clock is unset
 constexpr uint32_t kStartupGraceMs = 20000;          ///< a GUI that has not come up by then is not coming (counted from the end of start()):

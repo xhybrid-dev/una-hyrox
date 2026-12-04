@@ -312,7 +312,7 @@ int runTextAudit()
     for (uint8_t k = 0; k < XTraining::kKindCount; ++k) {
         heads.push_back(kindHead(static_cast<XTraining::Kind>(k)));
     }
-    for (const char* t : {"CHARGING", "LOW BATTERY", "RACE DAY", "# DAYS OUT", "# DAY OUT", "EASE OFF", "ENGINE +#.#", "WEEK CLOSED",
+    for (const char* t : {"CHARGING", "LOW BATTERY", "RACE DAY", "# DAYS OUT", "# DAY OUT", "WORK IS DONE", "ENGINE +#.#", "WEEK COMPLETE",
                           "DONE", "STILL ON", "REST UP", "# TO GO", "FRESH LEGS", "FIRST X", "# OF #", "## OF ##", "### OF ###", "# THIS WEEK",
                           "## THIS WEEK", "# SESSION", "# SESSIONS", "## SESSIONS"}) {
         withDigits(heads, t);
@@ -321,7 +321,7 @@ int runTextAudit()
 
     // ---- the line under it -------------------------------------------------------------------------------
     std::vector<std::string> lines;
-    for (const char* t : {"###%", "Keep it easy.", "Go and enjoy it.", "Easy means easy.", "VO2max, from X Run", "Session logged.",
+    for (const char* t : {"###%", "Keep it easy.", "Go and enjoy it.", "Focus on recovery", "VO2max, from X Run", "Session logged.",
                           "Rest is training.", "###-week streak", "##### this week", "### of ### this week", "# days left this week",
                           "# day left this week", "Form +###", "this week", "Form +### steady", "Form -### building", "Form +### fresh",
                           "Form -### ease off", "Learning: day ## of 14", "No load yet"}) {
@@ -427,7 +427,7 @@ int runTextAudit()
         const Rect rHrX  = rectOf(hrX, "12");
         const Rect rMnX  = rectOf(mnX, "59");
         const Rect rAp   = rectOf(ap, "PM");
-        const Rect rHd   = rectOf(hd, "WEEK CLOSED");
+        const Rect rHd   = rectOf(hd, "WEEK COMPLETE");
         const Rect rLn   = rectOf(ln, "Next: Wed Easy strides");
         Rect rX;
         rX.x0 = (240 - kXWidth) / 2;

@@ -166,8 +166,8 @@ TEST(FaceMood, EaseOffLooksAfterTheBody)
     c.zone = FormZone::EaseOff;
     const MoodResult r = decideMood(c);
     EXPECT_EQ(r.mood, Mood::EaseOff);
-    EXPECT_STREQ(r.head, "EASE OFF");
-    EXPECT_STREQ(r.line, "Easy means easy.");
+    EXPECT_STREQ(r.head, "WORK IS DONE");
+    EXPECT_STREQ(r.line, "Focus on recovery");
     EXPECT_EQ(r.tone, Tone::Orange);
 }
 
@@ -194,7 +194,7 @@ TEST(FaceMood, TheWeekClosed)
     c.streak = Fx::streakLine(4, 4, true, 5);
     MoodResult r = decideMood(c);
     EXPECT_EQ(r.mood, Mood::WeekClosed);
-    EXPECT_STREQ(r.head, "WEEK CLOSED");
+    EXPECT_STREQ(r.head, "WEEK COMPLETE");
     EXPECT_STREQ(r.line, "5-week streak");
     c.streak = Fx::streakLine(5, 4);   // beyond the target, no streak yet
     EXPECT_STREQ(decideMood(c).line, "5 of 4 this week");
@@ -370,8 +370,8 @@ TEST(FaceMood, TheOrderIsTheDecision)
 
 TEST(FaceMood, ThePlanDueTodayOutranksEaseOff)
 {
-    // Jon, 2 December: the plan said a threshold run and the face said EASE OFF. The plan wins; the form band still
-    // shows the fatigue, and without a plan session due, EASE OFF speaks.
+    // Jon, 2 December: the plan said a threshold run and the face said EASE OFF (now WORK IS DONE). The plan wins; the form band still
+    // shows the fatigue, and without a plan session due, the ease-off word speaks.
     MoodContext c = quiet();
     c.zone = FormZone::EaseOff;
     const XTraining::TodayDay d = row(Kind::Tempo, "20 min", "4:16/km");

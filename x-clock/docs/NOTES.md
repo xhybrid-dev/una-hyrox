@@ -114,6 +114,11 @@ time: **Anton 24 instead of 32** (`HEAD_PX` in `gen_assets.py`, the font now `an
 log's `view,done`); the rule, its place (8th) and its line ("n of 4 this week") are unchanged. The Streak glance's own "Banked. Form +14"
 (`formatBankedForm`, the link library) is a different product's text and was left alone.
 
+**0.1.4 (2 December 2026, late):** Jon's wording: EASE OFF becomes **WORK IS DONE** with the line **"Focus on recovery"** (sentence case, as the
+other lines; he wrote "Focus on Recovery"), and WEEK CLOSED becomes **WEEK COMPLETE**. Triggers, order and colours are unchanged; the log's rule
+names (`ease_off`, `week_closed`) and `Mood::EaseOff`/`WeekClosed` stay, as the rules are still those; Streak's own word for the form zone is still
+"ease off". Worth watching on the wrist: "WORK IS DONE" sits near "DONE" (a session counted), and shows all day, not only in the evening.
+
 ## Phases
 
 | Phase | Work | Status |

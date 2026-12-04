@@ -186,7 +186,7 @@ MoodResult decideMood(const MoodContext& c)
 
     // 5. Looking after the body: form well below fitness (and no plan session due to say otherwise).
     if (c.zone == FormZone::EaseOff) {
-        return speak(Mood::EaseOff, Tone::Orange, "EASE OFF", "Easy means easy.");
+        return speak(Mood::EaseOff, Tone::Orange, "WORK IS DONE", "Focus on recovery");
     }
 
     // 6. The engine: X Run's VO2max rose in the last day.
@@ -202,7 +202,7 @@ MoodResult decideMood(const MoodContext& c)
         char l1[kLineChars], l2[kLineChars];
         l1[0] = l2[0] = '\0';
         HybridXLink::formatStreakLine(c.streak, l1, sizeof(l1), l2, sizeof(l2));
-        return speak(Mood::WeekClosed, Tone::Yellow, "WEEK CLOSED", l2[0] != '\0' ? l2 : l1);
+        return speak(Mood::WeekClosed, Tone::Yellow, "WEEK COMPLETE", l2[0] != '\0' ? l2 : l1);
     }
 
     // 8. A session counted today.
