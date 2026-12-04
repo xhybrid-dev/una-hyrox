@@ -1,5 +1,8 @@
 # Hybrid Clock 0.1.4: Gate F2, step by step
 
+> **Superseded on 4 December 2026 by the store release, 1.0.0** (`docs/store/LISTING.md`: the tag, the USB check, the upload). This page stays for
+> the wear-test history and for `face.txt`.
+
 ## What changed in 0.1.4 (2 December, late)
 
 - **EASE OFF is now WORK IS DONE**, with the line **Focus on recovery** under it (same trigger: Streak's form below -30% of fitness and no

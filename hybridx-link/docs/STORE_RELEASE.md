@@ -3,7 +3,7 @@
 Written 3 November 2026 (phase P). It follows X Weigh-in's release (`x-weighin/docs/SUBMISSION.md`,
 the portal's rules it taught) and the SDK's portal route (`una-sdk/Docs/deploy.md`).
 
-**What goes up:** seven new listings and one update.
+**What goes up:** seven new listings and one update. (Hybrid Clock, the watch face, joined on 4 December 2026: its section is below.)
 - The apps: **X Streak, X Run, X Trail, X Workout and X Ride** (1.0.0).
 - Two glances, each on its own listing because one listing installs one `.uapp`:
   **X Streak Glance** and **VO2max Glance** (1.0.0).
@@ -39,6 +39,7 @@ the zips CI builds from the tags go to the portal.**
 | X Ride | `HybridXRide-<v>.zip` (`ride-store-zip`) | `ride-v1.0.0` | the portal's `58F141AE44428F51` |
 | X Training (new) | `HybridXTraining-<v>.zip` (`training-store-zip`) | `training-v1.0.0` (published; the update is `training-v1.1.0`) | the portal's `C790FB2FDF322688` |
 | X Training Glance (later, TP6) | `Glance/HXTrainingGlance-<v>.zip` (`training-glance-store-zip`, a dry run for now) | with X Training 1.1.0 | not yet: the development `C4B5BAD6DC827E16` until Jon creates the listing |
+| Hybrid Clock (new, a watch face) | `HybridClock-<v>.zip` (`clock-store-zip`) | `clock-v1.0.0` | the portal's `31E3682E63589904` (Jon, 4 December 2026) |
 | HybridX Race | `HybridXRace-<v>.zip` (`race-store-zip`) | `v1.1.0` and `apps-v1.1.0` | the portal's `5C4D6F49335E5E17` |
 
 Each zip holds four things: the `.uapp`, `app-manifest.json`, `icon.png` and `previews/`.
@@ -434,6 +435,45 @@ the glance's `CMakeLists.txt` and `Resources/Glance/app-manifest.json`, and the 
 **Facts checked against the code:** `Libs/Glance` and its host tests (every kind and state fits the band by the
 faces' real widths); `TodayFile`, which the app writes and the glance reads. The previews come from the layout
 code (`glance_preview.py --store`). **Not yet seen on a watch.**
+
+### Hybrid Clock (a new listing, 4 December 2026)
+
+The watch face (`x-clock/`), a **clockface** listing: one `.uapp`, no phone settings, no glance. **App ID:** `31E3682E63589904` (the portal's,
+Jon, 4 December 2026; in the CMake file, the manifest and the simulator; the development ID was `F065DA9CE845FB7A`). **Tag:** `clock-v1.0.0`.
+**Package:** `HybridClock-<v>.zip` (`clock-store-zip`), made by `x-clock/Utilities/pack-store-zip.sh`. **Images:** `x-clock/docs/store/`, in the
+**Pulse** colourway (the face has no family card: it is not one of the seven apps). **The paste-ready text, the previews' order and Jon's steps (the
+tag, the USB check, the upload):** `x-clock/docs/store/LISTING.md` (keep the two in step). Worn as development builds 0.1.0 to 0.1.4, 2 to 4
+December 2026.
+
+**Short description:** A HybridX watch face: your training week round the rim, today's X Training session and your form. Best with X Streak,
+X Training and X Run.
+
+**Longer description:** in `x-clock/docs/store/LISTING.md` (the week as the rim, the X for a colon, one word for what matters, the form band and
+VO2max, raise to light, night, 12 or 24 hour, and that it is best with the X family).
+
+**Facts checked against the code:**
+- **The words, their triggers and their order:** `Core/Sources/FaceMood.cpp` (`decideMood`), the 157 host tests of the face, and `sim_face.sh`
+  (the real service on pretend watches in the real file formats: TEMPO, DONE, REST UP, WORK IS DONE, ENGINE, n DAYS OUT, WEEK COMPLETE, FRESH
+  LEGS, FIRST X, the status, STILL ON, and the night silent).
+- **The rim's three levels:** `ActivityScore.cpp` and `WeekGrades.cpp` (a session scores the larger of its heart-rate load and 1.5 a minute for
+  X Workout's kinds; "high" is 3.0 and "low" 0.25 times X Streak's fitness figure), with their tests.
+- **The X for a counted session:** Streak's own test (its minimum minutes and kind), `FaceBuilder.cpp`.
+- **The form band and WORK IS DONE:** Streak's thresholds (`LoadMath::wordFor`), `FormBand.cpp`; **VO2max and its trend:** X Run's `vo2max.json`
+  through its own reader (`FamilyReader.cpp`).
+- **Raise to light:** `LightPolicy.hpp` (3 s, not 22:00 to 06:00, not on the charger, 10 s apart); the kernel honoured it on Jon's watch (Gate F0b,
+  x-clock NOTES), and he wore the face from 2 December.
+- **The time stays right:** the GUI's own clock (`FaceClock.hpp`, `ViewAge.hpp`) and their tests; Jon's wear of 0.1.0 to 0.1.4.
+- **What it reads and writes:** the six apps' `act_*.json`, `streak_now.json`, `training_today.json` and `vo2max.json` by fixed name (it never lists
+  the folder), and only its own `history.txt`, `face.txt` and `Logs/` (`Service.cpp`); nothing leaves the watch.
+- **Text fits the round face:** `docs/experiments/audit.sh` (24 checks, pixel by pixel with the real fonts); every capture is on the panel's grid.
+- **The package:** built locally as the tag will build it (`-DBUILD_VERSION=1.0.0`, a compile check) and run through the packager with
+  `--expect-version 1.0.0` on 4 December: both SDK validators and the portal's manifest rules pass, the ID matches in every place, and it
+  refuses a wrong version, a mismatched ID and a manifest without the activity keys.
+
+**Not claimed:** battery life (no figure over days), UNA's built-in apps' sessions, Strava or the UNA app, phone settings (there are none), Body
+Battery or anything medical, a working face without the X apps beyond a clock, and the 12 hour layout beyond "follows your settings".
+**Not yet seen on a watch:** the face over several days' battery, the 12 hour layout, and the first-load boxes (two causes, both fixed in 0.1.1, neither
+confirmed). The store build is `HybridClock_1.0.0.uapp` from the tag; Jon checks that exact binary by USB once before the upload.
 
 ### HybridX Race 1.1.0 (the update)
 

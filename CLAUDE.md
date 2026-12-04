@@ -724,10 +724,15 @@ of each part can be measured against the Off nights.
   - a local watch compile check: Trail Quest's recipe with `x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake`
     into `x-energy/build/arm`.
 
-## Hybrid Clock (`x-clock/`) — the watch face; Gates F0 and F0b done, phases F1 and F2 in progress
+## Hybrid Clock (`x-clock/`) — the watch face; Gates F0 and F0b and phases F1 and F2 done; the first store release (1.0.0, F4) is prepared
 **Hybrid Clock** (Jon, 2 December 2026; first called X Clock): the face for the UNA Watch, in the HybridX brand (Space Grotesk
 for headers, Anton for the headline, the blade X as the colon). Code stays in `x-clock/`; the shown name is "Hybrid Clock",
-the app folder `HybridClock`, the development App ID `F065DA9CE845FB7A`. **`x-clock/docs/DESIGN.md` is the look-and-voice
+the app folder `HybridClock`, the portal's App ID `31E3682E63589904` (4 December 2026; the development one was `F065DA9CE845FB7A`).
+**The store release** (4 December 2026): tags `clock-vX.Y.Z` (`Software/cmake/clock-version.cmake`; untagged builds are `0.0.0-dev`), the package
+`x-clock/Utilities/pack-store-zip.sh [--expect-version X.Y.Z]` (CI artifact `clock-store-zip`, a dry run until a `clock-v*` tag), `Resources/app-manifest.json`
+(type clockface), the previews `docs/experiments/store_previews.sh` (seven, from the demo states), the images `docs/store/` (the Pulse colourway, from
+`hybridx-link/Tools/Brand/store_images.py clock`), the paste-ready listing and Jon's steps `docs/store/LISTING.md`, `CHANGELOG.md`, and the section in
+`hybridx-link/docs/STORE_RELEASE.md`. The tag and the portal upload are Jon's. **`x-clock/docs/DESIGN.md` is the look-and-voice
 contract and `NOTES.md` has the decisions and what is verified.** Layout: `x-clock/Software/Libs/Core` (pure; header-only for
 what the GUI uses: `FaceView.hpp`, `Demo.hpp`), `Libs/App` (service), `Apps/LVGL-GUI` (the screen, `gui/Palette.hpp` on the
 watch's grid), `Apps/HybridClock-CMake`; the probe stays in `Tools/Probe`. Fonts and the X image are **generated and

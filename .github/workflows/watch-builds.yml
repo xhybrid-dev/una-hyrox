@@ -411,6 +411,28 @@ jobs:
             hybridx-training/Output/Glance/HXTrainingGlance-*.zip
           if-no-files-found: error
 
+      - name: Hybrid Clock store package
+        # The watch face's listing (hybridx-link/docs/STORE_RELEASE.md, x-clock/docs/store/LISTING.md), from
+        # x-clock/Utilities/pack-store-zip.sh (X Training's, for one listing): the .uapp, manifest, icon and
+        # previews in one zip. A dry run unless the push is a clock-v* tag, when the script also refuses a
+        # binary whose version is not the tag's and a package still carrying the development APP_ID.
+        run: |
+          export UNA_SDK=$GITHUB_WORKSPACE/una-sdk
+          EXPECT=""
+          case "${GITHUB_REF_NAME:-}" in
+            clock-v*) EXPECT="--expect-version ${GITHUB_REF_NAME#clock-v}" ;;
+          esac
+          # shellcheck disable=SC2086
+          bash x-clock/Utilities/pack-store-zip.sh $EXPECT
+
+      - name: Upload the Hybrid Clock store package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: clock-store-zip
+          path: |
+            x-clock/Output/HybridClock-*.zip
+          if-no-files-found: error
+
   host-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20

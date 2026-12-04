@@ -2,8 +2,8 @@
 
 The face for the UNA Watch, in the HybridX brand (Jon, 2 December 2026: "Hybrid Clock", Space Grotesk for headers).
 Code lives in `x-clock/` (as `HybridXRun`'s files kept their names); the shown name is **Hybrid Clock**, the app folder
-`HybridClock`, the development App ID `F065DA9CE845FB7A` (md5 of "HybridClock"; the portal issues the real one at the
-store phase). Read `NOTES.md` for the decisions and what has been verified. This page is the design contract.
+`HybridClock`, the App ID `31E3682E63589904` (the portal's, 4 December 2026; the development one was `F065DA9CE845FB7A`, md5 of
+"HybridClock"). The store release: `docs/store/LISTING.md`. Read `NOTES.md` for the decisions and what has been verified. This page is the design contract.
 
 ## The screen (240 x 240 round, 10 frames a second)
 

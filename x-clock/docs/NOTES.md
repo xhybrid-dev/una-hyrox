@@ -114,6 +114,19 @@ time: **Anton 24 instead of 32** (`HEAD_PX` in `gen_assets.py`, the font now `an
 log's `view,done`); the rule, its place (8th) and its line ("n of 4 this week") are unchanged. The Streak glance's own "Banked. Form +14"
 (`formatBankedForm`, the link library) is a different product's text and was left alone.
 
+**F4, the first store release, 1.0.0 (4 December 2026; Jon: "publish this for first release now", with the portal's App ID `31E3682E63589904`):**
+- **Prepared, not tagged.** The App ID is in the CMake file, the simulator and the new `Resources/app-manifest.json` (type `clockface`, the portal's nine
+  activity keys "not used", no `previews` key, no config). The version now comes from `clock-v*` tags (`Software/cmake/clock-version.cmake`, as every other
+  app): **untagged builds are `HybridClock_0.0.0-dev.uapp`**, no longer 0.1.x. The service logs the build's own version.
+- **The package** is `x-clock/Utilities/pack-store-zip.sh` (X Training's, for one listing): built locally as `-DBUILD_VERSION=1.0.0` (a compile check) and run
+  with `--expect-version 1.0.0`, it passed both SDK validators and the ID match, and it refused a wrong version, a mismatched ID and a manifest without
+  the activity keys. CI has a `Hybrid Clock store package` step and the `clock-store-zip` artifact (a dry run until a `clock-v*` tag).
+- **Previews and images**: seven previews from the demo states (a new demo 9, the status with no plan), and the gallery in the Pulse colourway (the clock's
+  `accent2` is now the HybridX yellow, so the X shows on the light cards); no change to any other app's images or to the family banner.
+- **The text and Jon's steps** are `docs/store/LISTING.md` and the "Hybrid Clock" section of `hybridx-link/docs/STORE_RELEASE.md`. Not claimed: battery life,
+  UNA's built-in apps, anything medical. Not yet seen on a watch: days of battery, the 12 hour layout, the first-load boxes' cause.
+- **Left to Jon**: the tag `clock-v1.0.0`, the USB check of that exact binary, the portal upload (Version tab, Upload New, the zip, Release).
+
 **0.1.4 (2 December 2026, late):** Jon's wording: EASE OFF becomes **WORK IS DONE** with the line **"Focus on recovery"** (sentence case, as the
 other lines; he wrote "Focus on Recovery"), and WEEK CLOSED becomes **WEEK COMPLETE**. Triggers, order and colours are unchanged; the log's rule
 names (`ease_off`, `week_closed`) and `Mood::EaseOff`/`WeekClosed` stay, as the rules are still those; Streak's own word for the form zone is still
