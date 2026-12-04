@@ -178,16 +178,17 @@ LISTINGS = {
         "body": "A HybridX watch face: the week on the rim, the X when a session counts, and one word for what matters today.",
         "hero": "previews/4-week.png",
         "cards": [
-            (["YOUR WEEK,", "ROUND THE", "RIM"], "Seven days from Monday, each one none, low or high from your training load. Today wears a white mark.",
-             "previews/4-week.png", False),
-            (["ONE WORD", "THAT", "MATTERS"], "Today's X Training session with its pace, or what your week and your form say. Silent at night.",
+            (["KNOW WHERE", "YOU STAND"], "Your week and your form, right on the watch face. No app to open.",
+             "previews/2-status.png", False),
+            (["TODAY'S", "SESSION ON", "YOUR WRIST"], "Shows the session X Training has planned for today, with its target pace.",
              "previews/1-plan.png", True),
-            (["THE X", "FOR A", "COLON"], "Once a session counts today, the blade X takes the colon's place.",
-             "previews/3-done.png", False),
-            (["READS THE", "X FAMILY"], "Shows what X Streak, X Training and X Run have saved. On its own it is a clean clock.",
-             "previews/2-status.png", True),
-            (["LIFT TO", "LIGHT"], "Raise your wrist and the screen lights for three seconds as the week draws in. Never from 22:00 to 06:00.",
-             "previews/7-night.png", False),
+            (["KNOW WHEN", "TO RECOVER"], "Your form from X Streak tells you when to back off, and when your week's target is met.",
+             "previews/6-recovery.png", False),
+            (["EVERY", "SESSION", "COUNTS"], "Sessions from X Run, X Trail, X Ride, X Workout, X Training and HybridX Race fill your week by themselves.",
+             "previews/3-done.png", True),
+            (["WORKS WITH", "YOUR X APPS"], "@links", "@links", False),
+            (["LIFT TO", "LIGHT"], "The screen lights for three seconds as you raise your wrist, and never between 22:00 and 06:00.",
+             "previews/4-week.png", False),
         ],
     },
     "training-glance": {
@@ -431,6 +432,60 @@ def square(cw, kind, number, card, app_dir, name, listing_name):
     return c.done(), size
 
 
+def links_card(cw, number, lines, name, listing_name):
+    """What the face needs and what each app adds (the clock's "links" card): which apps to have, which are
+    recommended and which are optional. No watch on it: the message is the list."""
+    s = scheme(cw, False)
+    c = Card(1080, 1080, s["ground"], name)
+    c.snapshot()
+    M = 72
+    tag(c, (M, M), "%02d  ·  %s" % (number, listing_name), 24, s["label"])
+    y, _ = headline(c, M, M + 64, lines, 936, 110, s["text"])
+    f = grotesk(34, 500)
+    yy = y + 44
+    c.put((M, yy), "Nothing to set up. On its own it is a clean clock.", f, s["sub"], "la", what="sub")
+    yy += 84
+    ICON = 72
+    fb = grotesk(34, 700)
+    fs = grotesk(30, 500)
+
+    def section(label, kinds, title, text, caption=None):
+        nonlocal yy
+        tag(c, (M, yy), label, 22, s["label"])
+        yy += 40
+        x = M
+        for k in kinds:
+            icon_on(c.img, k + "-1024.png", ICON, (x, yy), s["ground"], s["text"])
+            x += ICON + 14
+        tx = x + 22
+        ty = yy + (ICON - (46 + 40 if title else 40)) // 2
+        if isinstance(text, list):
+            # several short lines beside the icons, one per app
+            ty = yy + (ICON - 42 * len(text)) // 2
+            for t in text:
+                c.put((tx, ty + 32), t, fs, s["sub"], "ls", what="adds")
+                ty += 42
+        elif title:
+            c.put((tx, ty + 34), title, fb, s["text"], "ls", what="app")
+            ty += 46
+            c.put((tx, ty + 30), text, fs, s["sub"], "ls", what="adds")
+        else:
+            c.put((tx, ty + 30), text, fs, s["sub"], "ls", what="adds")
+        yy += ICON + 10
+        if caption:
+            c.put((M, yy + 26), caption, grotesk(26, 500), s["sub"], "ls", what="names")
+            yy += 40
+        yy += 34
+
+    section("ADD AT LEAST ONE", ["run", "trail", "ride", "workout", "training", "race"], None,
+            "Their sessions fill your week.",
+            "X Run · X Trail · X Ride · X Workout · X Training · HybridX Race")
+    section("RECOMMENDED", ["streak"], "X Streak", "Your weekly target, streak and form.")
+    section("OPTIONAL", ["training", "run"], None, ["X Training: today's planned session", "X Run: your VO2max progress"])
+    footer(c, s, M, 1080 - M)
+    return c.done()
+
+
 def family_card(cw, name, light=False):
     s = scheme(cw, light)
     c = Card(1080, 1080, s["ground"], name)
@@ -537,8 +592,11 @@ def main():
         n = 2
         for i, card in enumerate(listing["cards"], start=1):
             slug = re.sub(r"[^a-z0-9]+", "-", " ".join(card[0]).lower().replace("'", ""))[:40].strip("-")
-            img, size = square(cw, kind, i, card, app_dir, "%s %s" % (key, slug),
-                               listing.get("name", FAMILY_NAMES[kind]))
+            if card[2] == "@links":
+                img, size = links_card(cw, i, card[0], "%s %s" % (key, slug), listing.get("name", FAMILY_NAMES[kind])), 0
+            else:
+                img, size = square(cw, kind, i, card, app_dir, "%s %s" % (key, slug),
+                                   listing.get("name", FAMILY_NAMES[kind]))
             img.save(os.path.join(out, "%02d-%s.png" % (n, slug)))
             n += 1
         if not glance and kind != "clock":
