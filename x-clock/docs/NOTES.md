@@ -156,6 +156,21 @@ names (`ease_off`, `week_closed`) and `Mood::EaseOff`/`WeekClosed` stay, as the 
   long run and roughly 100 raises a day in it. The face's own share cannot be separated from those, so the listing still claims no figure. A
   `batt=` on the tick and light lines would let the next log say; not in 1.0.0.
 
+**The store build's first log, 1.0.0 (Jon's `Logs/face_events.csv` from the store install, 5 December 12:57 to 18:08, 5 hours; read on 5 December):**
+- **It is the tagged build and it works from the store's folder.** `start,v1.0.0` (the version stamp from the tag), its own `history.txt` (`days_kept`
+  0 then 1), and the family's files read through `../SharedData` exactly as the development copy did: `acts=5/5 sessions=37 streak=ok plan=ok vo2=ok`
+  and the same `fit=76 fat=119 form=-43 word=5`. No `stop,no GUI`; the first start drew a frame (`gui_resume frames=1`) and decided
+  `head=WORK IS DONE line=Focus on recovery`, the first time those words were decided on a watch. Whether they fit the round face on the panel is
+  for Jon's eyes (the audit says they do).
+- **Both copies were installed**: the 0.1.3 and 1.0.0 services start and stop in turn at 12:57:48 to 12:58:05 (the watch face picker starting each
+  face as it is scrolled past). The USB copy's `.uapp` should be removed, as LISTING.md step 5 says.
+- **One service loss** with no stop line: last event 13:34:35, next start 13:57:30 (23 minutes), no new session counted; self-recovered. Cause unknown
+  (the F0 pattern: "not one app").
+- **Another app in front for about three hours**: no `gui_resume` between 15:08:57 and 18:07:55, 38 raises skipped as `hidden` (so the light rule "never
+  while another app is in front" held on the watch), and the service kept ticking every 10 minutes throughout, so it survived whatever was in front
+  (unknown which; no session was added to the count). The 25 lights sent (3 s each) were all accepted.
+- **The log ends at 18:08:00**: CHARGING at 100% then `COMMAND_APP_STOP` (the charger or USB).
+
 ## Phases
 
 | Phase | Work | Status |
