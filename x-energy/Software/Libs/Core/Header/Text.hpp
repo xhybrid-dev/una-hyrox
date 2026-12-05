@@ -61,6 +61,42 @@ inline size_t duration(uint32_t minutes, char* out, size_t cap)
     return n > 0 && static_cast<size_t>(n) < cap ? static_cast<size_t>(n) : 0;
 }
 
+/// The same, with whole hours from 10 hours on ("7h 32m", "12h"): for sleep debt, where minutes
+/// past ten hours mean nothing.
+inline size_t roughDuration(uint32_t minutes, char* out, size_t cap)
+{
+    if (minutes < 600u) {
+        return duration(minutes, out, cap);
+    }
+    if (out == nullptr || cap == 0) {
+        return 0;
+    }
+    const int n = std::snprintf(out, cap, "%uh", static_cast<unsigned>((minutes + 30u) / 60u));
+    return n > 0 && static_cast<size_t>(n) < cap ? static_cast<size_t>(n) : 0;
+}
+
+/// The same, compact, for a narrow column: "45m", "1h05", "23h59".
+inline size_t shortDuration(uint32_t minutes, char* out, size_t cap)
+{
+    if (out == nullptr || cap == 0) {
+        return 0;
+    }
+    const unsigned h = static_cast<unsigned>(minutes / 60u);
+    const unsigned m = static_cast<unsigned>(minutes % 60u);
+    const int n = h == 0 ? std::snprintf(out, cap, "%um", m) : std::snprintf(out, cap, "%uh%02u", h, m);
+    return n > 0 && static_cast<size_t>(n) < cap ? static_cast<size_t>(n) : 0;
+}
+
+/// Tenths rounded to a whole number: 523 is "52" (heart rate in a sentence).
+inline size_t wholeOfTenths(uint32_t x10, char* out, size_t cap)
+{
+    if (out == nullptr || cap == 0) {
+        return 0;
+    }
+    const int n = std::snprintf(out, cap, "%u", static_cast<unsigned>((x10 + 5u) / 10u));
+    return n > 0 && static_cast<size_t>(n) < cap ? static_cast<size_t>(n) : 0;
+}
+
 /// Tenths as "47.3" (or "-0.4").
 inline size_t tenths(int32_t x10, char* out, size_t cap)
 {
@@ -125,7 +161,7 @@ inline const char* driverWord(Driver d)
         case Driver::None:       return "";
         case Driver::NoNight:    return "No night found";
         case Driver::ShortNight: return "Short night";
-        case Driver::HeartUp:    return "Sleeping heart rate up";
+        case Driver::HeartUp:    return "Sleep heart rate up";
         case Driver::SleepDebt:  return "Sleep debt";
     }
     return "";
@@ -160,6 +196,17 @@ inline size_t learning(uint8_t nightsKnown, uint8_t need, char* out, size_t cap)
     }
     const unsigned night = static_cast<unsigned>(nightsKnown < need ? nightsKnown + 1 : need);
     const int n = std::snprintf(out, cap, "Learning: night %u of %u", night, static_cast<unsigned>(need));
+    return n > 0 && static_cast<size_t>(n) < cap ? static_cast<size_t>(n) : 0;
+}
+
+/// The same, short, for Home's bottom line: "Learning 1 of 3".
+inline size_t learningShort(uint8_t nightsKnown, uint8_t need, char* out, size_t cap)
+{
+    if (out == nullptr || cap == 0) {
+        return 0;
+    }
+    const unsigned night = static_cast<unsigned>(nightsKnown < need ? nightsKnown + 1 : need);
+    const int n = std::snprintf(out, cap, "Learning %u of %u", night, static_cast<unsigned>(need));
     return n > 0 && static_cast<size_t>(n) < cap ? static_cast<size_t>(n) : 0;
 }
 

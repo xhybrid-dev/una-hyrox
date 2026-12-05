@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "HostDataIo.hpp"
+#include "Morning.hpp"
+#include "Record.hpp"
 #include "Replay.hpp"
 #include "Tracker.hpp"
 
@@ -167,6 +169,84 @@ TEST(Recorder, TheWeekThroughTheFilesWithRestarts)
     // The history the screens read.
     EXPECT_EQ(app->rec->history().nights(), r.nights.size());
     EXPECT_EQ(app->rec->history().night(0).day, r.nights.back().day);
+
+    // Regularity from the ring, a day at a time (Recorder::dayStates), as from the batch's labels.
+    const int16_t offset = tzOffsetMin(all.back());
+    const int32_t lastDay = all.back().day;
+    const int32_t firstDay = lastDay - 8;   // whole days inside the ring's ten
+    std::vector<uint8_t> states(9 * 1440u, kStateUnknown);
+    for (size_t k = 0; k < all.size(); ++k) {
+        if (all[k].day >= firstDay && all[k].day <= lastDay) {
+            states[static_cast<size_t>(all[k].day - firstDay) * 1440u + all[k].minuteOfDay] = stateOf(r.labels[k]);
+        }
+    }
+    std::vector<uint8_t> got(9 * 1440u, kStateUnknown);
+    for (int32_t d = firstDay; d < lastDay; ++d) {   // the last day is not whole
+        uint8_t* day = got.data() + static_cast<size_t>(d - firstDay) * 1440u;
+        app->rec->dayStates(d, offset, day);
+        EXPECT_TRUE(std::equal(day, day + 1440, states.data() + static_cast<size_t>(d - firstDay) * 1440u))
+            << XEnergyReplay::dateText(d);
+    }
+    // Two days at a time, as the service sums them, equals the whole index; first as read (the
+    // probe's Off nights leave too few known days once sparse days are masked), then masked.
+    for (int pass = 0; pass < 2; ++pass) {
+        SriSum sum;
+        for (int32_t d = firstDay; d < lastDay; ++d) {
+            uint8_t* day = got.data() + static_cast<size_t>(d - firstDay) * 1440u;
+            if (pass == 1) {
+                maskSparseDay(day);
+                maskSparseDay(states.data() + static_cast<size_t>(d - firstDay) * 1440u);
+            }
+            if (d > firstDay) {
+                sriAddDays(day - 1440, day, sum);
+            }
+        }
+        EXPECT_EQ(sriValue(sum), sleepRegularityIndex(states.data(), 8)) << pass;
+        if (pass == 0) {
+            EXPECT_NE(sriValue(sum), INT16_MIN);
+        }
+    }
+}
+
+TEST(Recorder, AResetBetweenTheRenamesFallsBackToTheBackup)
+{
+    XEnergyHost::MemDataIo io;
+    TrackerState t;
+    t.started = true;
+    t.openDay = 20790;
+    t.frontierUtc = 1796256000u;
+    t.lastUtc = 1796256059u;
+    AppExtras x;
+    x.starts = 7;
+    {
+        Recorder rec(io);
+        ASSERT_TRUE(rec.saveState(t, x));
+    }
+    // The safe replace renamed state.bin to .bak and was reset before the new copy went in.
+    io.files[DataPath::kStateBak] = io.files[DataPath::kState];
+    io.files.erase(DataPath::kState);
+    Recorder rec(io);
+    TrackerState back;
+    AppExtras xb;
+    EXPECT_EQ(rec.loadState(back, xb), StateLoad::Ok);
+    EXPECT_EQ(back.openDay, 20790);
+    EXPECT_EQ(xb.starts, 7);
+    rec.flush();
+    EXPECT_NE(io.text(DataPath::kEvents).find(",state_backup,"), std::string::npos);
+
+    // A damaged primary with a good backup: the backup.
+    io.files[DataPath::kState] = io.files[DataPath::kStateBak];
+    io.files[DataPath::kState][20] ^= 0x5A;
+    Recorder rec2(io);
+    EXPECT_EQ(rec2.loadState(back, xb), StateLoad::Ok);
+    EXPECT_EQ(xb.starts, 7);
+
+    // Neither good: the primary's answer, and nothing half-read.
+    io.files[DataPath::kStateBak][20] ^= 0x5A;
+    Recorder rec3(io);
+    EXPECT_EQ(rec3.loadState(back, xb), StateLoad::Corrupt);
+    EXPECT_FALSE(back.started);
+    EXPECT_EQ(xb.starts, 0);
 }
 
 TEST(Recorder, ACrashLosesOnlyTheMinutesNotYetWritten)

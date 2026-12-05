@@ -112,6 +112,9 @@ jobs:
           # X Energy: the Gate SL0 Energy Probe, a resident logger for sleep, energy and the
           # battery drain -- see x-energy/docs/PROBE.md.
           build x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake energy-probe
+          # X Energy (SL2): the resident app -- sleep, naps, rest and the all-day Energy
+          # score -- see x-energy/docs/NOTES.md, "SL2".
+          build x-energy/Software/Apps/XEnergy-CMake energy
 
       - name: Collect
         run: |
@@ -137,6 +140,7 @@ jobs:
           cp hybridx-training/Output/*.uapp watch-apps/
           cp hybridx-training/Output/Glance/*.uapp watch-apps/
           cp x-energy/Tools/Probe/Output/*.uapp watch-apps/
+          cp x-energy/Output/*.uapp watch-apps/
           ls -l watch-apps
 
       - name: Upload
@@ -587,9 +591,18 @@ jobs:
           cmake --build ci-build/training-tests -j"$(nproc)"
           ctest --test-dir ci-build/training-tests --output-on-failure
 
+      - name: X Energy settings declaration
+        # The manifest's configFields and the app's AppConfig table must agree
+        # (una-sdk Docs/app-config-fields.md 5.1).
+        run: |
+          python3 una-sdk/Utilities/Scripts/app_packer/validate_app_config.py \
+            --check x-energy/Resources/app-manifest.json \
+            --check-bounds x-energy/Software/Libs/App/Sources/AppConfigFields.cpp
+
       - name: X Energy host tests
-        # The Energy Probe's core: the schedule and rotation, the minute row, the night's
-        # battery drain, the state file, fixed-point text.
+        # The Energy Probe's core, and the app's: the minute, sleep, day and Energy rules over
+        # Jon's probe week (the golden), the live Tracker against the batch, the files' formats,
+        # the Recorder through restarts, the words.
         run: |
           export UNA_SDK=$GITHUB_WORKSPACE/una-sdk
           cmake -S x-energy/Tests/Host -B ci-build/x-energy-tests -DCMAKE_BUILD_TYPE=Debug

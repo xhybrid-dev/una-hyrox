@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "CivilDate.hpp"
+#include "Morning.hpp"
 
 namespace XEnergy
 {
@@ -220,7 +221,19 @@ StateLoad Recorder::loadState(TrackerState& t, AppExtras& x)
     if (!mIo.readAll(DataPath::kState, mState, sizeof(mState), len)) {
         len = 0;
     }
-    return decodeState(mState, len, t, mHistory, x);
+    const StateLoad primary = decodeState(mState, len, t, mHistory, x);
+    if (primary == StateLoad::Ok) {
+        return primary;
+    }
+    // A reset between the safe replace's renames leaves only the previous copy.
+    len = 0;
+    if (mIo.readAll(DataPath::kStateBak, mState, sizeof(mState), len) &&
+        decodeState(mState, len, t, mHistory, x) == StateLoad::Ok) {
+        event(mLastUtc, "state_backup", static_cast<int32_t>(primary), 0);
+        return StateLoad::Ok;
+    }
+    decodeState(nullptr, 0, t, mHistory, x);   // empty again
+    return primary;
 }
 
 bool Recorder::readMinute(uint32_t utc, Stored& out)
@@ -228,6 +241,45 @@ bool Recorder::readMinute(uint32_t utc, Stored& out)
     uint8_t buf[kRecordBytes];
     return mIo.readAt(DataPath::kRing, Ring::offsetOf(utc), buf, sizeof(buf)) && decodeRecord(buf, out) &&
            Ring::isMinute(out, utc);
+}
+
+size_t Recorder::dayStates(int32_t day, int16_t offsetMin, uint8_t* states)
+{
+    std::memset(states, kStateUnknown, 1440);
+    if (day < 0) {
+        return 0;
+    }
+    // Local midnight in UTC, less two hours; then 28 hours of slots.
+    const int64_t midnight = static_cast<int64_t>(day) * 86400 - static_cast<int64_t>(offsetMin) * 60;
+    const int64_t from = midnight - 7200;
+    if (from < 0 || from + 28 * 3600 > static_cast<int64_t>(UINT32_MAX)) {
+        return 0;
+    }
+    uint32_t utc = static_cast<uint32_t>(from) / 60u * 60u;
+    uint32_t left = 28u * 60u;
+    size_t found = 0;
+    constexpr size_t kChunk = 32;
+    uint8_t buf[kChunk * kRecordBytes];
+    while (left > 0) {
+        const uint32_t slot = Ring::slotOf(utc);
+        uint32_t n = Ring::kSlots - slot;
+        n = n < kChunk ? n : static_cast<uint32_t>(kChunk);
+        n = n < left ? n : left;
+        if (mIo.readAt(DataPath::kRing, Ring::offsetOf(utc), buf, n * kRecordBytes)) {
+            for (uint32_t k = 0; k < n; ++k) {
+                Stored s;
+                const uint32_t at = utc + k * 60u;
+                if (decodeRecord(buf + k * kRecordBytes, s) && Ring::isMinute(s, at) && s.settled &&
+                    s.minute.day == day && s.minute.minuteOfDay < 1440) {
+                    states[s.minute.minuteOfDay] = stateOf(s.label);
+                    ++found;
+                }
+            }
+        }
+        utc += n * 60u;
+        left -= n;
+    }
+    return found;
 }
 
 void Recorder::error(int32_t file)

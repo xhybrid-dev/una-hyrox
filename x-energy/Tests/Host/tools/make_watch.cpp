@@ -4,11 +4,14 @@
 // --end (default now), run through the app's own Tracker and Recorder, a minute at a time, as
 // the service runs them (a flush and a state save every five minutes), into <app folder>/Data/:
 // minutes.bin, state.bin, nights.csv, days.csv, events.csv. The simulator then opens on his
-// real week. --days keeps only the last N days (a new wearer: --days 2 shows Learning).
+// real week. An --end inside the week cuts it there instead (a morning, for the screens: the
+// simulator is then run at that time with faketime). --days keeps only the last N days (a new
+// wearer: --days 2 shows Learning).
 // --checkin adds a check-in on the last morning. The probe's Off and Heart-only nights had no
 // movement, so nothing could charge Energy: as the replay does, Energy restarts at 50 at 08:00
 // after them (--no-restarts: as the app would, with no such nights). Host only (NOTES "SL2").
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -52,6 +55,7 @@ int main(int argc, char** argv)
     // Whole days, so each minute keeps its time of day; the last minute at or before --end.
     const uint32_t last = week.minutes.back().utc;
     int32_t shift = end > last ? static_cast<int32_t>((end - last) / 86400u) : 0;
+    const uint32_t cut = end < last ? end : UINT32_MAX;   // inside the week: stop there
     const int32_t firstKept = keepDays > 0 ? week.minutes.back().day - keepDays + 1 : INT32_MIN;
     XEnergyHost::DirDataIo io(argv[2]);
     Recorder rec(io);
@@ -81,9 +85,13 @@ int main(int argc, char** argv)
         }
     }
     size_t n = 0;
+    uint32_t lastKept = 0;
     for (Minute m : week.minutes) {
         if (m.day < firstKept) {
             continue;
+        }
+        if (m.utc > cut) {
+            break;
         }
         m.utc += static_cast<uint32_t>(shift) * 86400u;
         m.day += shift;
@@ -96,6 +104,7 @@ int main(int argc, char** argv)
             continue;
         }
         rec.minuteAdded(m);
+        lastKept = m.utc;
         if (++n % 5 == 0 || rec.history().nights() != nights) {
             rec.flush();
             rec.saveState(tracker.state(), extras);
@@ -114,7 +123,7 @@ int main(int argc, char** argv)
     rec.saveState(tracker.state(), extras);
     std::printf("%zu minutes to %s, ending %u (shifted %d days); %zu nights settled, %zu minutes open, %u write "
                 "errors\n",
-                n, argv[2], static_cast<unsigned>(week.minutes.back().utc + static_cast<uint32_t>(shift) * 86400u),
+                n, argv[2], static_cast<unsigned>(lastKept),
                 static_cast<int>(shift), rec.history().nights(), tracker.count(),
                 static_cast<unsigned>(rec.writeErrors()));
     return rec.writeErrors() == 0 ? 0 : 1;

@@ -83,7 +83,9 @@ struct Result {
 Result run(const Loaded& in, const XEnergy::EnergyConstants& c = XEnergy::EnergyConstants{});
 
 /// The week as Markdown (the golden file and Jon's summary).
-std::string markdown(const Result& r);
+/// The report. @p appFolder: an app's folder read with loadAppData (else the probe week's header,
+/// as the golden has it).
+std::string markdown(const Result& r, const char* appFolder = nullptr);
 /// One line a minute: utc,local,label,worn,inactive,hr_good,hr_any,max_step_x10,zone,energy_x10.
 std::string minutesCsv(const Result& r);
 

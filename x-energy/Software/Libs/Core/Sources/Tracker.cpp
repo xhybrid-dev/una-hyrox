@@ -644,7 +644,12 @@ void Tracker::openNight(NightRecord& out) const
 
 void Tracker::openDay(DayRecord& out) const
 {
-    buildDay(mS.openDay, out);
+    dayRecord(mS.openDay, out);
+}
+
+void Tracker::dayRecord(int32_t day, DayRecord& out) const
+{
+    buildDay(day, out);
     out.provisional = true;
 }
 

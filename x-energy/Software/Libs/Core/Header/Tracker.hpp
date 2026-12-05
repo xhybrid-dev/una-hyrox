@@ -222,6 +222,9 @@ public:
     /// The open night as it stands (provisional), and the open day so far.
     void openNight(NightRecord& out) const;
     void openDay(DayRecord& out) const;
+    /// A day so far: the open day (its settled part included), or a later one, whose minutes are
+    /// all in the span (F never passes the open night's start). Provisional.
+    void dayRecord(int32_t day, DayRecord& out) const;
 
     const TrackerState& state() const { return mS; }
     /// After a restart: the state as saved; then add the span's minutes again from the ring.

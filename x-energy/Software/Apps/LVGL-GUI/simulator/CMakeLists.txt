@@ -1,0 +1,78 @@
+# X Energy's PC simulator: the app's service and LVGL GUI processes running
+# against the SDK's mock kernel, with the display in an SDL2 window. Started
+# from the SDK's Waypoint LVGL simulator.
+#
+# Linux (needs libsdl2-dev):
+#   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake --build build
+# Windows (Visual Studio; uses the SDL2 shipped with TouchGFX, which is 32-bit):
+#   cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
+#   cmake --build build --config Debug
+# Run from build/bin so the mock file system lands in ../../../../../Output,
+# i.e. x-energy/Software/Output (git-ignored). The mock kernel has no
+# accelerometer or temperature: the service makes arm angles up from the file
+# Software/Output/sim_motion ("still", "moving" or "off"; none: still from 23:00
+# to 07:00), so the simulator records real minutes, nights and Energy through
+# the real Tracker and files. XENERGY_AUDIT=1 runs the text-fit audit and exits.
+cmake_minimum_required(VERSION 3.21)
+
+if("$ENV{UNA_SDK}" STREQUAL "")
+    message(FATAL_ERROR "UNA_SDK environment variable is not set. Point it at the SDK root.")
+endif()
+
+project(XEnergySimulator C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_C_STANDARD 11)
+
+# Source lists: the mock kernel, the LVGL port and host, the app's own code.
+include($ENV{UNA_SDK}/cmake/una-simulator.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../../Libs/libs.cmake)   # LIBS_SOURCES, LIBS_INCLUDE_DIRS
+include(${CMAKE_CURRENT_SOURCE_DIR}/../lvgl-gui.cmake)          # GUI_APP_SOURCES, GUI_APP_INCLUDE_DIRS
+
+# One output directory for every configuration, so the relative mock file
+# system path resolves the same everywhere.
+set(SIM_BIN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/bin")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${SIM_BIN_DIR}")
+foreach(cfg Debug Release RelWithDebInfo MinSizeRel)
+    string(TOUPPER ${cfg} CFG)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${CFG} "${SIM_BIN_DIR}")
+endforeach()
+
+add_executable(XEnergySimulator
+    main.cpp
+    ${GUI_APP_SOURCES}
+    ${LIBS_SOURCES}
+    ${UNA_SDK_SOURCES_SIMULATOR}
+    ${UNA_SDK_SOURCES_SIMULATOR_SERVICE}
+    ${UNA_SDK_SOURCES_SIMULATOR_LVGL}
+)
+
+target_include_directories(XEnergySimulator PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}          # ConfigurationSimulator.hpp
+    ${GUI_APP_INCLUDE_DIRS}
+    ${LIBS_INCLUDE_DIRS}
+    ${UNA_SDK_INCLUDE_DIRS_SIMULATOR}
+    ${UNA_SDK_INCLUDE_DIRS_GUI_LVGL}
+)
+
+# The identity the .uapp build derives from CMakeLists.txt and git.
+target_compile_definitions(XEnergySimulator PRIVATE
+    ${UNA_SDK_DEFINES_SIMULATOR}
+    ${UNA_SDK_DEFINES_GUI_LVGL}
+    APP_ID="6B7557C2775E08B8"
+    APP_NAME="XEnergy"
+    DEV_ID="HybridX Simulator"
+    BUILD_VERSION="0.1.0-sim"
+)
+
+find_package(Threads REQUIRED)
+target_link_libraries(XEnergySimulator PRIVATE Threads::Threads)
+una_simulator_link_sdl2(XEnergySimulator)
+
+if(MSVC)
+    target_compile_options(XEnergySimulator PRIVATE /W3 /MP)
+else()
+    target_compile_options(XEnergySimulator PRIVATE -Wall -Wextra -Wno-unused-parameter)
+endif()

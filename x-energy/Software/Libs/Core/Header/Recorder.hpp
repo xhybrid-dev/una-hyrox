@@ -34,6 +34,7 @@ namespace DataPath
 {
 constexpr const char* kRing     = "Data/minutes.bin";
 constexpr const char* kState    = "Data/state.bin";
+constexpr const char* kStateBak = "Data/state.bin.bak";   ///< SafeFile's previous copy
 constexpr const char* kNights   = "Data/nights.csv";
 constexpr const char* kDays     = "Data/days.csv";
 constexpr const char* kCheckIns = "Data/checkins.csv";
@@ -78,7 +79,9 @@ public:
 
     /// state.bin from the tracker's state, the history and the app's values.
     bool saveState(const TrackerState& t, const AppExtras& x);
-    /// Reads state.bin (into the history as well).
+    /// Reads state.bin (into the history as well); if it is missing or damaged, the previous
+    /// copy the service's safe replace keeps (state.bin.bak). Returns the primary's answer when
+    /// neither is good.
     StateLoad loadState(TrackerState& t, AppExtras& x);
 
     /// A line in events.csv: "utc,event,detail".
@@ -88,6 +91,12 @@ public:
 
     /// Reads the ring's record for @p utc; false if that slot is not that minute.
     bool readMinute(uint32_t utc, Stored& out);
+
+    /// The regularity states (Morning.hpp: stateOf) of local day @p day, 1440 of them from
+    /// midnight, from the ring's settled minutes; unknown where there is none. @p offsetMin is
+    /// local minus UTC (tzOffsetMin of a recent minute): the ring is read two hours either side
+    /// of the day, for a clock change. Flush first. Returns the minutes found.
+    size_t dayStates(int32_t day, int16_t offsetMin, uint8_t* states);
 
     const History& history() const { return mHistory; }
     uint32_t writeErrors() const { return mErrors; }

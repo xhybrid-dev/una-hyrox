@@ -1,0 +1,42 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "utility"
+  ],
+  "name": "X Energy",
+  "icon": "icon.png",
+  "binary": "XEnergy.uapp",
+  "appVersion": "0.1.0",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [],
+  "description": "Sleep, naps and rest found by themselves, and an all-day Energy score from 0 to 100 that rises as you sleep and rest and falls as you go. Each morning: how long you slept against your need, your sleeping heart rate against your normal, and a readiness score. A wellness app, not a medical device.",
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": false,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "stravaExport": false,
+  "id": "6B7557C2775E08B8",
+  "configFile": "app_config.json",
+  "configFields": [
+    {
+      "id": "sleepNeedMin",
+      "type": "int",
+      "label": "Sleep need (minutes)",
+      "description": "How much sleep you need a night, in minutes: 480 is 8 hours, from 360 (6 hours) to 600 (10 hours). Your nights and sleep debt are measured against it. Also on the watch, in Settings.",
+      "default": 480,
+      "min": 360,
+      "max": 600
+    },
+    {
+      "id": "batterySaver",
+      "type": "bool",
+      "label": "Battery saver",
+      "description": "Reads heart rate one minute in five between 10:00 and 20:00 while you are moving, to make the battery last longer. Nights, naps and rest keep every reading. Also on the watch: Settings.",
+      "default": false
+    }
+  ]
+}

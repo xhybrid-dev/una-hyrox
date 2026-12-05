@@ -25,6 +25,20 @@ TEST(Text, Numbers)
     EXPECT_STREQ(b, "45m");
     Text::duration(0, b, sizeof(b));
     EXPECT_STREQ(b, "0m");
+    Text::roughDuration(599, b, sizeof(b));
+    EXPECT_STREQ(b, "9h 59m");
+    Text::roughDuration(4199, b, sizeof(b));
+    EXPECT_STREQ(b, "70h");
+    Text::shortDuration(1439, b, sizeof(b));
+    EXPECT_STREQ(b, "23h59");
+    Text::shortDuration(65, b, sizeof(b));
+    EXPECT_STREQ(b, "1h05");
+    Text::shortDuration(45, b, sizeof(b));
+    EXPECT_STREQ(b, "45m");
+    Text::wholeOfTenths(523, b, sizeof(b));
+    EXPECT_STREQ(b, "52");
+    Text::wholeOfTenths(525, b, sizeof(b));
+    EXPECT_STREQ(b, "53");
     Text::tenths(473, b, sizeof(b));
     EXPECT_STREQ(b, "47.3");
     Text::tenths(-4, b, sizeof(b));
@@ -40,6 +54,8 @@ TEST(Text, Numbers)
     EXPECT_STREQ(b, "Learning: night 1 of 3");
     Text::learning(5, 3, b, sizeof(b));
     EXPECT_STREQ(b, "Learning: night 3 of 3");
+    Text::learningShort(1, 3, b, sizeof(b));
+    EXPECT_STREQ(b, "Learning 2 of 3");
 }
 
 TEST(Text, Days)

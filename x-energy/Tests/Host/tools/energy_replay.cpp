@@ -48,7 +48,7 @@ int main(int argc, char** argv)
         return 1;
     }
     const XEnergyReplay::Result r = XEnergyReplay::run(in);
-    std::string text = XEnergyReplay::markdown(r);
+    std::string text = XEnergyReplay::markdown(r, app ? argv[first] : nullptr);
     if (app) {
         size_t settled = 0, same = 0;
         for (size_t i = 0; i < in.stored.size() && i < r.labels.size(); ++i) {

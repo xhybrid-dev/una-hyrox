@@ -104,4 +104,11 @@ TEST(Morning, ClockSpreadAcrossMidnight)
     EXPECT_EQ(clockSpreadMin(beds, 4), 12);   // sd of {-10, 10, -10, 10} with n-1
     const uint16_t one[] = {600};
     EXPECT_EQ(clockSpreadMin(one, 1), 0);
+    const uint16_t around[] = {1430, 10};   // 23:50 and 00:10
+    EXPECT_EQ(clockMeanMin(around, 2), 0);
+    const uint16_t late[] = {1380, 1420, 20};   // 23:00, 23:40, 00:20
+    EXPECT_EQ(clockMeanMin(late, 3), 1420);
+    const uint16_t wakes[] = {400, 440};
+    EXPECT_EQ(clockMeanMin(wakes, 2), 420);
+    EXPECT_EQ(clockMeanMin(wakes, 0), kNone16);
 }

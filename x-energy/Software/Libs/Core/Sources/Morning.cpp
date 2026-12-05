@@ -150,4 +150,17 @@ uint16_t clockSpreadMin(const uint16_t* minuteOfDay, size_t n)
     return static_cast<uint16_t>(std::sqrt(sq / static_cast<double>(n - 1)) + 0.5);
 }
 
+uint16_t clockMeanMin(const uint16_t* minuteOfDay, size_t n)
+{
+    if (minuteOfDay == nullptr || n == 0) {
+        return kNone16;
+    }
+    uint32_t sum = 0;
+    for (size_t i = 0; i < n; ++i) {
+        sum += (minuteOfDay[i] % 1440u + 720u) % 1440u;
+    }
+    const uint32_t mean = (sum + static_cast<uint32_t>(n / 2)) / static_cast<uint32_t>(n);
+    return static_cast<uint16_t>((mean + 720u) % 1440u);
+}
+
 } // namespace XEnergy

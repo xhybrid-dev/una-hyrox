@@ -104,6 +104,10 @@ bool maskSparseDay(uint8_t* states);
 /// that 23:50 and 00:10 are 20 minutes apart. 0 with fewer than 2.
 uint16_t clockSpreadMin(const uint16_t* minuteOfDay, size_t n);
 
+/// Their mean clock time, taken the same way (23:50 and 00:10 average to 00:00); kNone16 with
+/// none.
+uint16_t clockMeanMin(const uint16_t* minuteOfDay, size_t n);
+
 } // namespace XEnergy
 
 #endif // XENERGY_MORNING_HPP
