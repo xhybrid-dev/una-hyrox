@@ -90,9 +90,12 @@ void markInactive(const Minute* m, size_t n, const uint8_t* worn, uint8_t* inact
 }
 
 SleepWindow findMainSleep(const Minute* m, size_t n, const uint8_t* worn, const uint8_t* inactive,
-                          uint8_t dayRestingHr, const SleepParams& p)
+                          uint8_t dayRestingHr, const SleepParams& p, WindowInfo* info)
 {
     SleepWindow best;
+    if (info != nullptr) {
+        *info = WindowInfo{};
+    }
     if (m == nullptr || worn == nullptr || inactive == nullptr || n < p.window || p.window == 0) {
         return best;
     }
@@ -138,6 +141,10 @@ SleepWindow findMainSleep(const Minute* m, size_t n, const uint8_t* worn, const 
         }
     }
     nb = merged + 1;
+    if (info != nullptr) {
+        info->anyBlock = true;
+        info->lastEndUtc = m[blocks[nb - 1].b].utc + 60u;
+    }
     // 3. The heart-rate guard, then the longest.
     uint32_t bestSec = 0;
     for (size_t k = 0; k < nb; ++k) {
@@ -155,6 +162,9 @@ SleepWindow findMainSleep(const Minute* m, size_t n, const uint8_t* worn, const 
         bool core = false;
         for (size_t i = a; i <= b && !core; ++i) {
             core = m[i].minuteOfDay >= p.coreFrom && m[i].minuteOfDay < p.coreTo;
+        }
+        if (info != nullptr && k + 1 == nb) {
+            info->lastMayMatter = core;
         }
         if (!core) {
             continue;   // a daytime block: a nap, not the night

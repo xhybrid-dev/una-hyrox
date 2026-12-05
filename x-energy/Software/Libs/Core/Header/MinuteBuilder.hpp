@@ -2,8 +2,8 @@
  ******************************************************************************
  * @file    MinuteBuilder.hpp
  * @brief   Sums one minute of samples into a Minute: 5-second arm angles and
- *          their largest step, the summed change, ENMO, heart rate in two
- *          trust tiers, temperature, charging and motion events.
+ *          their largest step, the summed change, heart rate in two trust
+ *          tiers, temperature and charging.
  *
  * A trimmed copy of the Energy Probe's MinuteEpoch (x-energy/Tools/Probe), which
  * stays as it is. Pure, fixed-size, no heap. The last angle carries over, so a
@@ -26,7 +26,6 @@ class MinuteBuilder
 public:
     static constexpr uint8_t  kBuckets  = 12;
     static constexpr uint32_t kBucketMs = 5000;
-    static constexpr float    kGravity  = 9.80665f;
 
     /// A new minute starting at @p utc (local @p day and @p minuteOfDay). The last angle is kept.
     void begin(uint32_t utc, int32_t day, uint16_t minuteOfDay);
@@ -39,7 +38,8 @@ public:
     void heart(float bpm, float trust);
     void temperature(float celsius);
     void charging(bool on) { if (on) mFlags |= kFlagCharging; }
-    void sigMotion() { if (mSig < 255) ++mSig; }
+    /// Battery saver had heart rate off this minute (HeartPlan): effort carries the last zone.
+    void heartOff() { mFlags |= kFlagHeartOff; }
 
     /// The minute so far.
     Minute finish() const;
@@ -50,7 +50,6 @@ private:
     float    mBy[kBuckets] {};
     float    mBz[kBuckets] {};
     uint16_t mBn[kBuckets] {};
-    double   mEnmoSum   = 0;
     uint32_t mAccN      = 0;
     uint32_t mGoodSum   = 0;
     uint16_t mGoodN     = 0;
@@ -59,7 +58,6 @@ private:
     uint16_t mAnyN      = 0;
     int32_t  mTempSum   = 0;
     uint16_t mTempN     = 0;
-    uint8_t  mSig       = 0;
     uint8_t  mFlags     = 0;
     int16_t  mLastAngle = INT16_MIN;   ///< tenths of a degree, from the last minute
 };

@@ -64,10 +64,19 @@ struct SleepWindow {
     size_t last  = 0;   ///< the last inactive minute (inclusive)
 };
 
+/// What the resident app needs to know before it calls a night final (Tracker): only the last
+/// block can still grow, and only into later minutes.
+struct WindowInfo {
+    bool     anyBlock      = false;
+    uint32_t lastEndUtc    = 0;       ///< the end of the last joined block's last minute
+    bool     lastMayMatter = false;   ///< it touches the small hours, so it is, or could become, the night
+};
+
 /// The main sleep in the span: the longest qualifying block. @p dayRestingHr is the
-/// daytime resting baseline (0 if not known yet: no heart-rate guard).
+/// daytime resting baseline (0 if not known yet: no heart-rate guard). @p info, if given,
+/// describes the last block.
 SleepWindow findMainSleep(const Minute* m, size_t n, const uint8_t* worn, const uint8_t* inactive,
-                          uint8_t dayRestingHr, const SleepParams& p = SleepParams{});
+                          uint8_t dayRestingHr, const SleepParams& p = SleepParams{}, WindowInfo* info = nullptr);
 
 struct NightReport {
     bool     found          = false;

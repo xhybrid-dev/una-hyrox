@@ -25,9 +25,7 @@ std::vector<Minute> day(size_t count, uint8_t (*hrAt)(size_t), bool (*stillAt)(s
         m.maxStepX10 = s ? 10 : 300;
         m.changeX10 = s ? 30 : 1500;
         m.hrGood = hrAt(i);
-        m.hrGoodN = 60;
         m.hrAny = m.hrGood;
-        m.hrAnyN = 60;
         out.push_back(m);
     }
     return out;

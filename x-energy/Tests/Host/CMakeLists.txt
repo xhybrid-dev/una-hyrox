@@ -50,6 +50,14 @@ add_executable(x-energy-host-tests
     MorningTest.cpp
     ProbeWeekTest.cpp
     GoldenTest.cpp
+    # SL2
+    RecordTest.cpp
+    TrackerTest.cpp
+    HeartPlanTest.cpp
+    HistoryTest.cpp
+    StateCodecTest.cpp
+    TextTest.cpp
+    RecorderTest.cpp
 )
 # The probe's headers first for its tests; X Energy's core has its own names (XEnergy::).
 target_include_directories(x-energy-host-tests PRIVATE "${PROBE_CORE}/Header")
@@ -61,6 +69,10 @@ target_compile_definitions(x-energy-host-tests PRIVATE
 # The probe week through the core, for Jon's review (docs/experiments/review_charts.py).
 add_executable(energy_replay tools/energy_replay.cpp)
 target_link_libraries(energy_replay PRIVATE xenergy-core)
+
+# A pretend watch for the simulator: the probe week through the app's Tracker and Recorder (SL2).
+add_executable(make_watch tools/make_watch.cpp)
+target_link_libraries(make_watch PRIVATE xenergy-core)
 
 enable_testing()
 add_test(NAME x-energy-host-tests COMMAND x-energy-host-tests)

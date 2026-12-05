@@ -32,11 +32,9 @@ void still(Minute& m, uint8_t hr)
     m.flags |= kFlagHasMotion;
     m.maxStepX10 = 10;      // 1 degree: still, but a living arm
     m.changeX10 = 30;
-    m.enmoX10 = 40;
     m.hrGood = hr;
     m.hrGoodMin = hr;
     m.hrAny = hr;
-    m.hrGoodN = m.hrAnyN = 60;
     m.tempX10 = 305;
 }
 
@@ -45,10 +43,8 @@ void moving(Minute& m, uint8_t hr)
     m.flags |= kFlagHasMotion;
     m.maxStepX10 = 300;
     m.changeX10 = 1500;
-    m.enmoX10 = 400;
     m.hrGood = hr;
     m.hrAny = hr;
-    m.hrGoodN = m.hrAnyN = 60;
 }
 
 struct Night {

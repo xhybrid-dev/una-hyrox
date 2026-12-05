@@ -25,28 +25,30 @@ enum MinuteFlag : uint8_t {
     kFlagCharging  = 1u << 0,   ///< on the charger: never worn
     kFlagHasMotion = 1u << 1,   ///< the accelerometer delivered this minute
     kFlagHasHeart  = 1u << 2,   ///< some heart rate arrived (any trust)
+    kFlagHeartOff  = 1u << 3,   ///< Battery saver had heart rate off this minute (HeartPlan)
+    kFlagMask      = 0x0F,
 };
 
+/// 20 bytes: the resident app holds up to a day of them (Tracker), so only what a rule reads
+/// is kept (SL2 dropped ENMO, the sample counts and significant motion, which none used).
 struct Minute {
     uint32_t utc         = 0;        ///< the minute's start, UTC seconds
     int32_t  day         = 0;        ///< local date, days since 1970-01-01
     uint16_t minuteOfDay = 0;        ///< local, 0 to 1439
     uint16_t maxStepX10  = kNone16;  ///< largest change between 5-second arm angles, tenths of a degree
     uint16_t changeX10   = kNone16;  ///< the minute's summed angle change, tenths of a degree
-    uint16_t enmoX10     = kNone16;  ///< ENMO, tenths of a milli-g
     uint8_t  hrGood      = 0;        ///< mean heart rate of samples at trust 2 or more; 0 none
     uint8_t  hrGoodMin   = 0;        ///< their lowest; 0 none
-    uint8_t  hrGoodN     = 0;        ///< how many
     uint8_t  hrAny       = 0;        ///< mean at trust 1 to 3 (Race's gate), for effort; 0 none
-    uint8_t  hrAnyN      = 0;
-    uint8_t  sigMotion   = 0;        ///< significant-motion events
-    int16_t  tempX10     = kNoTemp;  ///< the watch's temperature, tenths of a degree C
     uint8_t  flags       = 0;        ///< MinuteFlag
-    uint8_t  pad         = 0;
+    int16_t  tempX10     = kNoTemp;  ///< the watch's temperature, tenths of a degree C
 
     bool hasMotion() const { return (flags & kFlagHasMotion) != 0 && maxStepX10 != kNone16; }
     bool charging() const { return (flags & kFlagCharging) != 0; }
+    bool heartOff() const { return (flags & kFlagHeartOff) != 0; }
 };
+
+static_assert(sizeof(Minute) == 20, "the Tracker's span is sized on a 20-byte minute");
 
 /// What a minute turned out to be, once its night and day are worked out.
 enum class Label : uint8_t {

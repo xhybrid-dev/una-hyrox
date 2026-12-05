@@ -55,14 +55,12 @@ void MinuteBuilder::begin(uint32_t utc, int32_t day, uint16_t minuteOfDay)
         mBx[b] = mBy[b] = mBz[b] = 0.0f;
         mBn[b] = 0;
     }
-    mEnmoSum = 0;
     mAccN = 0;
     mGoodSum = mAnySum = 0;
     mGoodN = mAnyN = 0;
     mGoodMin = 0;
     mTempSum = 0;
     mTempN = 0;
-    mSig = 0;
     mFlags = 0;
 }
 
@@ -91,10 +89,6 @@ void MinuteBuilder::accel(uint32_t offsetMs, float x, float y, float z)
     if (mBn[b] < 0xFFFF) {
         ++mBn[b];
     }
-    const double mag = std::sqrt(static_cast<double>(x) * x + static_cast<double>(y) * y +
-                                 static_cast<double>(z) * z);
-    const double enmo = mag / kGravity - 1.0;
-    mEnmoSum += enmo > 0 ? enmo * 1000.0 : 0.0;
     ++mAccN;
 }
 
@@ -150,23 +144,19 @@ Minute MinuteBuilder::finish() const
         }
         m.maxStepX10 = clamp16(maxStep);
         m.changeX10 = clamp16(change);
-        m.enmoX10 = clamp16(roundToInt(mEnmoSum * 10.0 / mAccN));
         m.flags |= kFlagHasMotion;
     }
     if (mGoodN > 0) {
         m.hrGood = static_cast<uint8_t>((mGoodSum + mGoodN / 2u) / mGoodN);
         m.hrGoodMin = mGoodMin;
-        m.hrGoodN = static_cast<uint8_t>(mGoodN > 255 ? 255 : mGoodN);
     }
     if (mAnyN > 0) {
         m.hrAny = static_cast<uint8_t>((mAnySum + mAnyN / 2u) / mAnyN);
-        m.hrAnyN = static_cast<uint8_t>(mAnyN > 255 ? 255 : mAnyN);
         m.flags |= kFlagHasHeart;
     }
     if (mTempN > 0) {
         m.tempX10 = static_cast<int16_t>(mTempSum / static_cast<int32_t>(mTempN));
     }
-    m.sigMotion = mSig;
     return m;
 }
 

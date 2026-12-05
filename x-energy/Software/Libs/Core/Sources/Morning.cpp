@@ -78,26 +78,57 @@ int16_t sleepRegularityIndex(const uint8_t* states, size_t days)
     if (states == nullptr || days < 2) {
         return INT16_MIN;
     }
-    uint32_t pairs = 0;
-    uint32_t same = 0;
-    const size_t n = days * 1440u;
-    for (size_t i = 0; i + 1440u < n; ++i) {
-        const uint8_t a = states[i];
-        const uint8_t b = states[i + 1440u];
+    SriSum sum;
+    for (size_t d = 0; d + 1 < days; ++d) {
+        sriAddDays(states + d * 1440u, states + (d + 1) * 1440u, sum);
+    }
+    return sriValue(sum);
+}
+
+void sriAddDays(const uint8_t* dayA, const uint8_t* dayB, SriSum& sum)
+{
+    if (dayA == nullptr || dayB == nullptr) {
+        return;
+    }
+    for (size_t i = 0; i < 1440u; ++i) {
+        const uint8_t a = dayA[i];
+        const uint8_t b = dayB[i];
         if (a == kStateUnknown || b == kStateUnknown) {
             continue;
         }
-        ++pairs;
+        ++sum.pairs;
         if (a == b) {
-            ++same;
+            ++sum.same;
         }
     }
-    if (pairs < 720) {
+}
+
+int16_t sriValue(const SriSum& sum)
+{
+    if (sum.pairs < 720) {
         return INT16_MIN;
     }
     // Phillips 2017: SRI = -100 + 200 x (agreements / pairs).
-    const int32_t sri = -100 + static_cast<int32_t>((200u * same + pairs / 2u) / pairs);
+    const int32_t sri = -100 + static_cast<int32_t>((200u * sum.same + sum.pairs / 2u) / sum.pairs);
     return static_cast<int16_t>(sri);
+}
+
+bool maskSparseDay(uint8_t* states)
+{
+    if (states == nullptr) {
+        return false;
+    }
+    uint32_t known = 0;
+    for (size_t k = 0; k < 1440u; ++k) {
+        known += states[k] != kStateUnknown ? 1u : 0u;
+    }
+    if (known >= kKnownDayMinutes) {
+        return true;
+    }
+    for (size_t k = 0; k < 1440u; ++k) {
+        states[k] = kStateUnknown;
+    }
+    return false;
 }
 
 uint16_t clockSpreadMin(const uint16_t* minuteOfDay, size_t n)

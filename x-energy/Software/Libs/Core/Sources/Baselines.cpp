@@ -81,4 +81,44 @@ int16_t Baselines::nightTempX10() const
     return v == 0 ? kNoTemp : static_cast<int16_t>(static_cast<int32_t>(v) - 1000);
 }
 
+namespace
+{
+void saveSeries(ByteWriter& w, const uint16_t* ring, uint8_t count, uint8_t head)
+{
+    w.u8(count);
+    w.u8(head);
+    for (uint8_t i = 0; i < Baselines::kDays; ++i) {
+        w.u16(ring[i]);
+    }
+}
+
+bool loadSeries(ByteReader& r, uint16_t* ring, uint8_t& count, uint8_t& head)
+{
+    count = r.u8();
+    head = r.u8();
+    for (uint8_t i = 0; i < Baselines::kDays; ++i) {
+        ring[i] = r.u16();
+    }
+    return r.ok() && count <= Baselines::kDays && head < Baselines::kDays;
+}
+} // namespace
+
+void Baselines::save(ByteWriter& w) const
+{
+    saveSeries(w, mSleepHr, mSleepN, mSleepH);
+    saveSeries(w, mAsleep, mAsleepN, mAsleepH);
+    saveSeries(w, mTemp, mTempN, mTempH);
+    saveSeries(w, mRest, mRestN, mRestH);
+}
+
+bool Baselines::load(ByteReader& r)
+{
+    const bool ok = loadSeries(r, mSleepHr, mSleepN, mSleepH) && loadSeries(r, mAsleep, mAsleepN, mAsleepH) &&
+                    loadSeries(r, mTemp, mTempN, mTempH) && loadSeries(r, mRest, mRestN, mRestH);
+    if (!ok) {
+        *this = Baselines{};
+    }
+    return ok;
+}
+
 } // namespace XEnergy

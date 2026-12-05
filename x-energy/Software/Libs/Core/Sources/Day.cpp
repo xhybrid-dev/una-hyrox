@@ -115,34 +115,57 @@ uint16_t dayRestingHrX10(const Minute* m, size_t n, const uint8_t* worn, const L
     if (m == nullptr || worn == nullptr) {
         return 0;
     }
-    // A histogram of whole bpm: no heap, no sort.
-    uint16_t hist[256] = {};
-    uint32_t total = 0;
+    RestingHistogram h;
     for (size_t i = 0; i < n; ++i) {
-        if (worn[i] != kWearOn || !isStill(m[i]) || m[i].hrGood == 0) {
-            continue;
-        }
-        if (labels != nullptr && labels[i] != Label::Awake && labels[i] != Label::Rest &&
-            labels[i] != Label::RaisedRest) {
-            continue;
-        }
-        if (hist[m[i].hrGood] < 0xFFFF) {
-            ++hist[m[i].hrGood];
-        }
-        ++total;
+        h.add(m[i], worn[i], labels != nullptr ? labels[i] : Label::Awake);
     }
-    if (total < 30) {
+    return h.valueX10();
+}
+
+void RestingHistogram::clear()
+{
+    for (uint16_t b = 0; b < 256; ++b) {
+        mHist[b] = 0;
+    }
+    mTotal = 0;
+}
+
+void RestingHistogram::add(const Minute& m, uint8_t worn, Label label)
+{
+    if (worn != kWearOn || !isStill(m) || m.hrGood == 0) {
+        return;
+    }
+    if (label != Label::Awake && label != Label::Rest && label != Label::RaisedRest) {
+        return;
+    }
+    // A histogram of whole bpm: no heap, no sort.
+    if (mHist[m.hrGood] < 0xFFFF) {
+        ++mHist[m.hrGood];
+    }
+    ++mTotal;
+}
+
+uint16_t RestingHistogram::valueX10() const
+{
+    if (mTotal < kMinMinutes) {
         return 0;
     }
-    const uint32_t target = (total + 3u) / 4u;   // the 25th percentile
+    const uint32_t target = (mTotal + 3u) / 4u;   // the 25th percentile
     uint32_t seen = 0;
     for (uint16_t b = 0; b < 256; ++b) {
-        seen += hist[b];
+        seen += mHist[b];
         if (seen >= target) {
             return static_cast<uint16_t>(b * 10u);
         }
     }
     return 0;
+}
+
+void RestingHistogram::setBin(uint8_t bpm, uint16_t count)
+{
+    mTotal -= mHist[bpm];
+    mHist[bpm] = count;
+    mTotal += count;
 }
 
 } // namespace XEnergy

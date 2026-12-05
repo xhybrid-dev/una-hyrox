@@ -20,6 +20,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "Minute.hpp"
+
 namespace XEnergy
 {
 
@@ -62,9 +64,41 @@ int32_t sleepDebt(const uint16_t* asleepMin, size_t nights, uint16_t needMin);
 /// Minute states for the regularity index.
 enum State : uint8_t { kAwake = 0, kAsleep = 1, kStateUnknown = 2 };
 
+/// A minute's state from its label: asleep or napping is asleep; off the wrist or no data is
+/// unknown; everything else, awake in the night included, is awake.
+inline uint8_t stateOf(Label l)
+{
+    switch (l) {
+        case Label::Asleep:
+        case Label::Nap:
+            return kAsleep;
+        case Label::Unknown:
+        case Label::OffWrist:
+            return kStateUnknown;
+        default:
+            return kAwake;
+    }
+}
+
 /// The Sleep Regularity Index over @p days whole local days of minute states (1440 a day,
 /// starting at midnight): -100 to 100, or INT16_MIN with fewer than 720 known pairs.
 int16_t sleepRegularityIndex(const uint8_t* states, size_t days);
+
+/// The same, two days at a time (the app reads its ring a day at a time): the pairs of each
+/// minute of @p dayA with the same minute of the next day, @p dayB.
+struct SriSum {
+    uint32_t pairs = 0;
+    uint32_t same  = 0;
+};
+void sriAddDays(const uint8_t* dayA, const uint8_t* dayB, SriSum& sum);
+/// -100 to 100, or INT16_MIN with fewer than 720 pairs.
+int16_t sriValue(const SriSum& sum);
+
+/// A day counts towards regularity only with 80 % of its minutes known: otherwise a day with
+/// its night missing compares mostly awake minutes and looks perfectly regular. Sets the whole
+/// day unknown and returns false when it falls short.
+constexpr uint16_t kKnownDayMinutes = 1152;
+bool maskSparseDay(uint8_t* states);
 
 /// The spread (standard deviation, in minutes) of clock times of day, taken around noon so
 /// that 23:50 and 00:10 are 20 minutes apart. 0 with fewer than 2.

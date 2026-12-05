@@ -17,6 +17,9 @@
 
 #include "Baselines.hpp"
 #include "CivilDate.hpp"
+#include "HostDataIo.hpp"
+#include "Record.hpp"
+#include "Recorder.hpp"
 #include "TrainingLoad.hpp"
 
 namespace XEnergyReplay
@@ -186,20 +189,14 @@ Loaded loadProbeLogs(const std::string& dir)
                 }
                 m.maxStepX10 = static_cast<uint16_t>(std::min(step, 0xFFFEL));
                 m.changeX10 = static_cast<uint16_t>(std::min(change, 0xFFFEL));
-                long enmo = 0;
-                if (num(get(r, "enmo_mg_x10"), enmo)) {
-                    m.enmoX10 = static_cast<uint16_t>(std::min(enmo, 0xFFFEL));
-                }
                 m.flags |= kFlagHasMotion;
             }
             long ok = 0, meanX10 = 0, trustX10 = 0, hmin = 0, hmax = 0;
             if (num(get(r, "hr_ok"), ok) && ok > 0 && num(get(r, "hr_mean_x10"), meanX10)) {
                 m.hrAny = static_cast<uint8_t>(std::min((meanX10 + 5) / 10, 255L));
-                m.hrAnyN = static_cast<uint8_t>(std::min(ok, 255L));
                 m.flags |= kFlagHasHeart;
                 if (num(get(r, "trust_mean_x10"), trustX10) && trustX10 >= 15) {
                     m.hrGood = m.hrAny;
-                    m.hrGoodN = m.hrAnyN;
                     if (num(get(r, "hr_min"), hmin)) {
                         m.hrGoodMin = static_cast<uint8_t>(std::min(hmin, 255L));
                     }
@@ -212,10 +209,6 @@ Loaded loadProbeLogs(const std::string& dir)
             if (num(get(r, "temp_x100"), t)) {
                 m.tempX10 = static_cast<int16_t>(t / 10);
             }
-            long sig = 0;
-            if (num(get(r, "md_sig"), sig)) {
-                m.sigMotion = static_cast<uint8_t>(std::min(sig, 255L));
-            }
             long rx = 0;
             if (num(get(r, "rhr_x10"), rx) && rx > 0) {
                 rhr[m.day] = static_cast<uint16_t>(rx);
@@ -223,11 +216,53 @@ Loaded loadProbeLogs(const std::string& dir)
             byUtc[m.utc] = m;   // a part-row and its restart: the later wins
         }
     }
+    // One minute per UTC minute, as the app's ring keeps them (Record.hpp): where the probe wrote a
+    // part-row and the row after a charge or a restart in the same minute, the later wins (SL2).
     for (const auto& kv : byUtc) {
-        out.minutes.push_back(kv.second);
+        if (!out.minutes.empty() && out.minutes.back().utc / 60u == kv.first / 60u) {
+            out.minutes.back() = kv.second;
+        } else {
+            out.minutes.push_back(kv.second);
+        }
     }
     for (const auto& kv : rhr) {
         out.kernelRhr.push_back(kv);
+    }
+    return out;
+}
+
+Loaded loadAppData(const std::string& appDir)
+{
+    Loaded out;
+    out.restarts = false;
+    XEnergyHost::DirDataIo io(appDir);
+    uint8_t head[Ring::kHeaderBytes];
+    if (!io.readAt(DataPath::kRing, 0, head, sizeof(head)) || !Ring::headerOk(head)) {
+        return out;
+    }
+    std::vector<uint8_t> ring(Ring::kSlots * kRecordBytes);
+    if (!io.readAt(DataPath::kRing, Ring::kHeaderBytes, ring.data(), ring.size())) {
+        return out;
+    }
+    std::vector<Stored> all;
+    for (uint32_t slot = 0; slot < Ring::kSlots; ++slot) {
+        Stored s;
+        if (decodeRecord(ring.data() + slot * kRecordBytes, s) && Ring::slotOf(s.minute.utc) == slot) {
+            all.push_back(s);
+        }
+    }
+    std::sort(all.begin(), all.end(), [](const Stored& a, const Stored& b) { return a.minute.utc < b.minute.utc; });
+    for (const Stored& s : all) {
+        out.minutes.push_back(s.minute);
+        out.stored.push_back(s.settled ? s.label : Label::Unknown);
+    }
+    Recorder rec(io);
+    TrackerState t;
+    AppExtras x;
+    if (rec.loadState(t, x) == StateLoad::Ok) {
+        for (int k = 0; k < 5; ++k) {
+            out.zoneTh[k] = x.zones[k];
+        }
     }
     return out;
 }
@@ -238,6 +273,7 @@ Result run(const Loaded& in, const EnergyConstants& c)
     r.minutes = in.minutes;
     r.constants = c;
     r.maxHr = in.maxHr;
+    r.restarts = in.restarts;
     const size_t n = r.minutes.size();
     r.worn.assign(n, 0);
     r.inactive.assign(n, 0);
@@ -254,8 +290,9 @@ Result run(const Loaded& in, const EnergyConstants& c)
 
     // Edwards' zones are 50-60, 60-70, 70-80, 80-90 and 90-100 % of maximum heart rate. The app
     // uses the watch's own thresholds; the replay takes the week's highest sample as the maximum.
+    const bool watchZones = in.zoneTh[0] > 0;
     for (int k = 0; k < 5; ++k) {
-        r.zoneTh[k] = static_cast<uint8_t>((in.maxHr * (50 + 10 * k) + 50) / 100);
+        r.zoneTh[k] = watchZones ? in.zoneTh[k] : static_cast<uint8_t>((in.maxHr * (50 + 10 * k) + 50) / 100);
     }
 
     const int32_t first = m[0].day;
@@ -303,13 +340,14 @@ Result run(const Loaded& in, const EnergyConstants& c)
             ri.baselineX10 = night.baselineSleepX10;
             ri.debt7Min = night.debt7;
             night.readiness = readiness(ri);
-            base.addNight(night.report.lowest30X10, night.report.asleepMin, night.report.tempX10);
         } else {
             night.readiness = readiness(ReadinessInput{});
         }
         r.nights.push_back(night);
 
-        // The day: its naps and rest, then its resting rate for tomorrow's baselines.
+        // The day: its naps and rest, then its resting rate for tomorrow's baselines. Its nap
+        // rule uses the sleeping baseline through last night, not tonight's: the app settles
+        // the day with tonight, but cannot have known tonight while the day ran (SL2).
         const size_t da = lowerUtcIndex(d, 0);
         const size_t db = lowerUtcIndex(d + 1, 0);
         DayOut day;
@@ -326,8 +364,11 @@ Result run(const Loaded& in, const EnergyConstants& c)
                 day.spells.push_back(s);
             }
             day.restingX10 = dayRestingHrX10(m + da, db - da, r.worn.data() + da, r.labels.data() + da);
-            base.addDay(day.restingX10);
         }
+        if (night.report.found) {
+            base.addNight(night.report.lowest30X10, night.report.asleepMin, night.report.tempX10);
+        }
+        base.addDay(day.restingX10);
         restingByDay[d] = base.restingHr();
         r.days.push_back(day);
     }
@@ -337,7 +378,7 @@ Result run(const Loaded& in, const EnergyConstants& c)
     // app) restarts Energy at its starting value at 08:00 after such a night.
     std::map<int32_t, bool> restartDay;
     for (const NightOut& night : r.nights) {
-        if (!night.motion) {
+        if (!night.motion && in.restarts) {
             restartDay[night.day + 1] = true;
         }
     }
@@ -390,39 +431,18 @@ Result run(const Loaded& in, const EnergyConstants& c)
         day.energyEnd = static_cast<uint8_t>((end + 500) / 1000);
     }
 
-    // Regularity over every whole day there is, and the spread of bed and wake times.
+    // Regularity over every whole day there is, and the spread of bed and wake times. A day
+    // enters only if 80 % of its minutes are known (maskSparseDay).
     const size_t days = static_cast<size_t>(last - first + 1);
     std::vector<uint8_t> states(days * 1440u, kStateUnknown);
     for (size_t i = 0; i < n; ++i) {
         const size_t slot = static_cast<size_t>(m[i].day - first) * 1440u + m[i].minuteOfDay;
-        if (slot >= states.size()) {
-            continue;
-        }
-        switch (r.labels[i]) {
-            case Label::Asleep:
-            case Label::Nap:
-                states[slot] = kAsleep;
-                break;
-            case Label::Unknown:
-            case Label::OffWrist:
-                break;
-            default:
-                states[slot] = kAwake;
-                break;
+        if (slot < states.size()) {
+            states[slot] = stateOf(r.labels[i]);
         }
     }
-    // A day enters only if 80 % of its minutes are known: a day with a night missing would
-    // otherwise compare mostly awake daytime minutes and look perfectly regular.
     for (size_t d = 0; d < days; ++d) {
-        size_t known = 0;
-        for (size_t k = 0; k < 1440u; ++k) {
-            known += states[d * 1440u + k] != kStateUnknown ? 1u : 0u;
-        }
-        if (known < 1152u) {
-            for (size_t k = 0; k < 1440u; ++k) {
-                states[d * 1440u + k] = kStateUnknown;
-            }
-        }
+        maskSparseDay(states.data() + d * 1440u);
     }
     r.sri = sleepRegularityIndex(states.data(), days);
     std::vector<uint16_t> beds, wakes;
@@ -443,7 +463,11 @@ std::string markdown(const Result& r)
     o << "# X Energy: the probe week through the SL1 core\n\n";
     o << "Generated by `energy_replay` from `Tests/Host/fixtures/probe-week` (Jon's Energy Probe logs, "
          "24 November to 5 December 2026). Golden: a change here is a change in what the app would say.\n\n";
-    o << "Heart-rate zones (Edwards: 50/60/70/80/90 % of the week's highest sample, " << r.maxHr << " bpm): ";
+    if (r.maxHr > 0) {
+        o << "Heart-rate zones (Edwards: 50/60/70/80/90 % of the week's highest sample, " << r.maxHr << " bpm): ";
+    } else {
+        o << "Heart-rate zones (the watch's own): ";
+    }
     for (int k = 0; k < 5; ++k) {
         o << static_cast<int>(r.zoneTh[k]) << (k < 4 ? ", " : ".\n\n");
     }
@@ -462,7 +486,8 @@ std::string markdown(const Result& r)
     for (const NightOut& nt : r.nights) {
         o << "| " << dateText(nt.day) << " | ";
         if (!nt.report.found) {
-            o << (nt.motion ? "no sleep found" : "no movement data (Energy restarts at 50 at 08:00)")
+            o << (nt.motion ? "no sleep found"
+                            : (r.restarts ? "no movement data (Energy restarts at 50 at 08:00)" : "no movement data"))
               << " | | | | | | | | | | | | |\n";
             continue;
         }

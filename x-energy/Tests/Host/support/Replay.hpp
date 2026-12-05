@@ -31,7 +31,13 @@ struct Loaded {
     std::vector<XEnergy::Minute> minutes;
     int      maxHr = 0;            ///< the highest heart-rate sample of the week
     std::vector<std::pair<int32_t, uint16_t>> kernelRhr;   ///< day, the watch's RHR x10
+    uint8_t  zoneTh[5] = {};       ///< the watch's zones (an app's Data/); else from maxHr
+    bool     restarts = true;      ///< the probe's 08:00 Energy restart after a night with no movement
+    std::vector<XEnergy::Label> stored;   ///< an app's settled labels (Unknown where not settled)
 };
+
+/// Every minute in an app's Data/minutes.bin, and its zones from state.bin. Empty on failure.
+Loaded loadAppData(const std::string& appDir);
 
 /// Reads every min_*.csv in @p dir. Empty on failure.
 Loaded loadProbeLogs(const std::string& dir);
@@ -69,6 +75,7 @@ struct Result {
     uint16_t                     bedSpread = 0, wakeSpread = 0;
     uint8_t                      zoneTh[5] = {};
     int                          maxHr = 0;
+    bool                         restarts = true;   ///< the probe's 08:00 restarts were applied
     XEnergy::EnergyConstants     constants;
 };
 

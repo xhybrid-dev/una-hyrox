@@ -59,6 +59,30 @@ void labelSpells(const Spell* s, size_t count, const Label* in, Label* labels);
 /// awake minutes (at least 30 of them), in tenths of a bpm; 0 if too few.
 uint16_t dayRestingHrX10(const Minute* m, size_t n, const uint8_t* worn, const Label* labels);
 
+/// The same, a minute at a time: the resident app adds each minute once it is settled, so the
+/// day's rate needs none of its minutes kept (Tracker). 512 bytes.
+class RestingHistogram
+{
+public:
+    static constexpr uint32_t kMinMinutes = 30;
+
+    void clear();
+    /// Counts the minute if it is worn, still, has good heart rate and is labelled awake, rest
+    /// or raised heart rate at rest.
+    void add(const Minute& m, uint8_t worn, Label label);
+    /// Tenths of a bpm; 0 with fewer than kMinMinutes.
+    uint16_t valueX10() const;
+    uint32_t total() const { return mTotal; }
+
+    uint16_t bin(uint8_t bpm) const { return mHist[bpm]; }
+    /// For a reload: sets one bin and keeps the total in step.
+    void setBin(uint8_t bpm, uint16_t count);
+
+private:
+    uint16_t mHist[256] {};
+    uint32_t mTotal = 0;
+};
+
 } // namespace XEnergy
 
 #endif // XENERGY_DAY_HPP

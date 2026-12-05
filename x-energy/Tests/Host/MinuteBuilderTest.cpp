@@ -21,7 +21,6 @@ TEST(MinuteBuilder, StillArmHasNoSteps)
     EXPECT_TRUE(m.hasMotion());
     EXPECT_EQ(m.maxStepX10, 0);
     EXPECT_EQ(m.changeX10, 0);
-    EXPECT_EQ(m.enmoX10, 0);
     EXPECT_TRUE(isStill(m));
     EXPECT_EQ(m.utc, 1000u);
     EXPECT_EQ(m.minuteOfDay, 600);
@@ -84,33 +83,23 @@ TEST(MinuteBuilder, HeartRateTiers)
     const Minute m = b.finish();
     EXPECT_EQ(m.hrGood, 52);
     EXPECT_EQ(m.hrGoodMin, 50);
-    EXPECT_EQ(m.hrGoodN, 2);
     EXPECT_EQ(m.hrAny, 58);    // (50 + 54 + 70) / 3
-    EXPECT_EQ(m.hrAnyN, 3);
     EXPECT_TRUE(m.flags & kFlagHasHeart);
 }
 
-TEST(MinuteBuilder, TemperatureChargingAndEvents)
+TEST(MinuteBuilder, TemperatureChargingAndHeartOff)
 {
     MinuteBuilder b;
     b.begin(0, 0, 0);
     b.temperature(30.04f);
     b.temperature(30.26f);
     b.charging(true);
-    b.sigMotion();
-    b.sigMotion();
+    b.heartOff();
     const Minute m = b.finish();
     EXPECT_EQ(m.tempX10, 301);
     EXPECT_TRUE(m.charging());
-    EXPECT_EQ(m.sigMotion, 2);
-}
-
-TEST(MinuteBuilder, EnmoInMilliG)
-{
-    MinuteBuilder b;
-    b.begin(0, 0, 0);
-    for (int i = 0; i < 10; ++i) {
-        b.accel(0, 0.0f, 0.0f, 1.5f * kG);
-    }
-    EXPECT_EQ(b.finish().enmoX10, 5000);
+    EXPECT_TRUE(m.heartOff());
+    // A new minute clears the flags.
+    b.begin(60, 0, 1);
+    EXPECT_FALSE(b.finish().heartOff());
 }

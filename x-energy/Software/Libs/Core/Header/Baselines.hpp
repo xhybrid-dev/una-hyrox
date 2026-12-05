@@ -14,6 +14,8 @@
 
 #include <cstdint>
 
+#include "Bytes.hpp"
+
 namespace XEnergy
 {
 
@@ -38,6 +40,11 @@ public:
     int16_t nightTempX10() const;
 
     uint8_t nights() const { return mSleepN; }
+
+    /// For X Energy's state file (StateCodec): every series as it stands.
+    void save(ByteWriter& w) const;
+    /// False (and the baselines empty) if what is read cannot be ours.
+    bool load(ByteReader& r);
 
 private:
     static void push(uint16_t* ring, uint8_t& count, uint8_t& head, uint16_t v);
