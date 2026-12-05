@@ -871,19 +871,58 @@ below).
   - **three look like naps**: heart rate near sleeping level, about 46 bpm (1 December
     13:25-13:53, 5 December 14:52-15:22, 24 November 20:04-20:51). Jon to confirm;
   - the rest are **rest** (54 to 61 bpm).
-- **28 November 15:39-20:45: 170 still minutes at 102 bpm.** The arm was still but the
-  body was working: on a bike, driving, or watching sport. **Stillness alone would call it
-  rest; heart rate says otherwise.** Naps and rest must be gated on heart rate.
+- ~~28 November 15:39-20:45: 170 still minutes at 102 bpm~~ **Withdrawn (5 December).**
+  My scan joined two separate stretches across a gap:
+  - the last two minutes before the battery ran flat at 15:40, which carried the 102 bpm;
+  - 17:58-20:44, when the watch sat on the charger.
+  - The real finding there is the next section's. Gap-aware scans only from here on.
 
-### Off the wrist
+### Off the wrist (revised 5 December, with `events.csv`)
 
-- The touch sensor said "off" for only 17 minutes all week, with the optical reading at
-  zero each time:
-  - 25 November 19:41;
-  - 28 November 10:35-10:44;
-  - 1 December 18:15-18:17.
-- The bedside-table hour (PROBE step 5.2) does not appear to have been done. It is still
-  the test of whether a still watch on a table is told apart from deep sleep.
+**Two long stretches on a wall charger did the bedside-table test by accident:**
+- 28 November 17:58-20:44, after the battery ran flat;
+- 5 December 10:04-11:08.
+- On a wall charger the probe keeps running. From a computer, USB stops it.
+
+**`TOUCH_DETECT` is no use for this.** It said "on the wrist" for every one of the 256
+charger minutes. It said "off" only 17 times all week.
+
+**The optical sensor is unreliable off the wrist.**
+- On 28 November it read zero every second: no heart rate.
+- On 5 December it reported a phantom pulse, 40 to 85 bpm at trust about 1. Race's gate
+  (trust 1 to 3) let it through.
+- **So heart rate for sleep, rest and naps needs trust 2 or more, and worn minutes.**
+  - Race's gate stays for exercise. By day, 55 % of worn minutes have a mean trust under 1.5.
+
+**What does tell them apart is the arm's micro-movement.**
+- Asleep, the 5-second angles still move: the minute's change has a median of 0.6° and is
+  under 0.2° in 10.6 % of minutes. On the charger it is 0.0°.
+- Asleep, trust is 2.7 and the watch reads 30 °C; on the charger, trust is 0 to 0.8 and
+  it reads 25.5 °C.
+- **Rule: 10 minutes or more in a row with the angle change under 0.2° means off the
+  wrist.**
+  - It caught every charger stretch (five runs).
+  - It never fired in eleven nights of sleep or 7,830 daytime minutes.
+- It needs the accelerometer, which costs little.
+- The two daytime nap candidates pass it: 1 December, change 0.7°, trust 2.8; 5 December,
+  0.4°, trust 2.8. The evening of 24 November passes too.
+
+### Restarts and resets (`events.csv`, 39 service starts in eleven days)
+
+- **USB mode:** almost every restart is charging from a computer (USB stop, then a
+  restart), or a reboot while installing apps. Each loses the minutes the probe was
+  stopped.
+- **A flat battery** (Saturday 28 November, 15:40, after Friday's Off night began at 11 %)
+  gave an orderly `COMMAND_APP_STOP`. The probe autostarted at 17:58 when the watch came
+  back on the charger.
+- **Four boots with no stop before them:**
+  - 24 November 22:32: an app update (Jon);
+  - **4 December 14:02**;
+  - **5 December 12:57** (during activity, heart rate 105 to 119);
+  - **5 December 13:57**, an hour later.
+  - The last three to be asked. If they were not app installs, the watch reset itself.
+    Each loses up to ten buffered minutes.
+- The next build flushes every 5 rows.
 
 ### Gate SL0: the answer
 
@@ -919,6 +958,9 @@ below).
 - **Regularity and sleep debt:** from 7 nights.
 - **Optional:** the how-you-feel check-in (Jon to decide).
 - **Not in v1:** sleep stages, HRV, SpO2, breathing rate.
+
+**Worn or not** (revised 5 December): **the arm's micro-movement**, not the touch sensor (see "Off the wrist").
+Sleep, rest and naps use heart rate only at trust 2 or more.
 
 **How it runs**, from the probe's figures:
 - **Movement all the time** (10 Hz, batched more than now: fewer wakes).
