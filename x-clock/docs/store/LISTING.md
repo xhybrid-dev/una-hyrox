@@ -1,8 +1,9 @@
 # Hybrid Clock 1.0.0: the store listing, paste-ready
 
 For Jon, to copy into the portal. The source of this text, and the checks behind each claim, is
-`hybridx-link/docs/STORE_RELEASE.md` ("Hybrid Clock"); keep the two in step. Written 4 December 2026, after Jon wore 0.1.x (0.1.4 is the
-last build he saw: "working really well so far").
+`hybridx-link/docs/STORE_RELEASE.md` ("Hybrid Clock"); keep the two in step. Written 4 December 2026, after Jon wore 0.1.x (0.1.3 is the
+last build his logs show, 2 to 5 December: "working really well so far"; the 0.1.4 words WORK IS DONE and WEEK COMPLETE are first on his wrist
+in 1.0.0, so look for them in the USB check).
 
 **App ID** `31E3682E63589904` (the portal's; in the CMake file, the manifest and the simulator). **Tag** `clock-v1.0.0`.
 **Package** `HybridClock-1.0.0.zip`, CI's artifact **`clock-store-zip`**.
