@@ -24,6 +24,14 @@ include("${UNA_SDK_ROOT}/Tests/Host/cmake/FetchGoogleTest.cmake")
 
 set(PROBE_CORE "${CMAKE_CURRENT_LIST_DIR}/../../Tools/Probe/Software/Libs/Core")
 
+# X Energy's own core (SL1 on), the family's link library (Edwards zones), and the host-only
+# replay of the probe's logs.
+set(XE_CORE "${CMAKE_CURRENT_LIST_DIR}/../../Software/Libs/Core")
+set(XE_LINK "${CMAKE_CURRENT_LIST_DIR}/../../Software/Libs/Link")
+file(GLOB XE_CORE_SOURCES CONFIGURE_DEPENDS "${XE_CORE}/Sources/*.cpp")
+add_library(xenergy-core STATIC ${XE_CORE_SOURCES} support/Replay.cpp)
+target_include_directories(xenergy-core PUBLIC "${XE_CORE}/Header" "${XE_LINK}/Header" support)
+
 add_executable(x-energy-host-tests
     ScheduleTest.cpp
     MinuteEpochTest.cpp
@@ -34,9 +42,25 @@ add_executable(x-energy-host-tests
     "${PROBE_CORE}/Sources/MinuteEpoch.cpp"
     "${PROBE_CORE}/Sources/NightSummary.cpp"
     "${PROBE_CORE}/Sources/StateFile.cpp"
+    # SL1
+    MinuteBuilderTest.cpp
+    SleepTest.cpp
+    DayTest.cpp
+    EnergyTest.cpp
+    MorningTest.cpp
+    ProbeWeekTest.cpp
+    GoldenTest.cpp
 )
+# The probe's headers first for its tests; X Energy's core has its own names (XEnergy::).
 target_include_directories(x-energy-host-tests PRIVATE "${PROBE_CORE}/Header")
-target_link_libraries(x-energy-host-tests PRIVATE GTest::gtest_main)
+target_link_libraries(x-energy-host-tests PRIVATE xenergy-core GTest::gtest_main)
+target_compile_definitions(x-energy-host-tests PRIVATE
+    XENERGY_FIXTURES="${CMAKE_CURRENT_LIST_DIR}/fixtures/probe-week"
+    XENERGY_GOLDEN="${CMAKE_CURRENT_LIST_DIR}/golden")
+
+# The probe week through the core, for Jon's review (docs/experiments/review_charts.py).
+add_executable(energy_replay tools/energy_replay.cpp)
+target_link_libraries(energy_replay PRIVATE xenergy-core)
 
 enable_testing()
 add_test(NAME x-energy-host-tests COMMAND x-energy-host-tests)

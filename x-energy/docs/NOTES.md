@@ -977,3 +977,121 @@ Sleep, rest and naps use heart rate only at trust 2 or more.
 - **SL3:** the glance and the family.
 - **SL5:** the store.
 - SL4 (HRV) is dropped unless UNA adds beat timing.
+
+---
+
+## SL1: the core (5 December 2026)
+
+**Jon's go and his answers** (5 December 2026):
+- build the full app;
+- his logs may go in the repo as test data;
+- an optional check-in;
+- daytime heart rate every second, with a Battery saver setting (one minute in five by day);
+- the score is called **Energy**;
+- the default sleep need is **8 hours**.
+
+**Built:** `Software/Libs/Core` (namespace `XEnergy`; pure, no heap, no SDK).
+- **`Minute` and `MinuteBuilder`:** a minute's record. It is the probe's `MinuteEpoch`, trimmed:
+  - the largest 5-second arm step and the summed change;
+  - ENMO;
+  - heart rate at trust 2 or more (*good*) and at Race's gate (*any*);
+  - temperature, charging and significant motion.
+- **`Sleep`:**
+  - worn or not;
+  - still and inactive minutes;
+  - the main sleep window;
+  - the night's numbers;
+  - the labels.
+- **`Day`:** naps, rest, raised heart rate at rest, and the day's resting rate.
+- **`Baselines`:** 14-day medians, none until 3 exist.
+- **`Energy`.**
+- **`Morning`:** readiness, sleep debt, the Sleep Regularity Index, the spread of clock times.
+- **`CheckIn`.**
+- **`CivilDate`:** a copy of the probe's.
+- **`Software/Libs/Link`:** a copy of `hybridx-link`, for the Edwards zones and, later, `StreakNow`.
+  `x-energy` is added to `check-link-copies.sh`.
+
+**The rules, and where each comes from:**
+
+| Rule | Value | Source |
+|---|---|---|
+| Still minute | no 5-second step over 5° | van Hees et al. 2015 |
+| Inactive | in 5 or more still minutes in a row | van Hees 2015 ("5 minutes or more") |
+| Off the wrist | 10 or more minutes in a row with the angle change under 0.2°, or charging | ours, from the probe week ("Off the wrist") |
+| The night's window | 30-minute stretches at least 80 % still, joined across gaps of 60 minutes or less, touching 00:00-06:00, not 15 bpm or more above daytime resting; the longest. Searched 18:00 to 14:00 | **ours**, tuned on the probe nights. HDCZA (van Hees 2018) is the published method of this kind. Its exact parameters could not be fetched here (the paper's sites are outside this session's network); to check against it later |
+| Asleep, awake in the night, wakings | inactive minutes inside the window; the others; runs of 3 or more not inactive | van Hees 2015 for asleep; ours for wakings |
+| Nap | 20 or more inactive minutes, 80 % of the spell, good HR at most sleeping baseline + 8 | ours |
+| Rest; raised HR at rest | 10 or more still minutes at most resting + 10; or resting + 15 or more | ours |
+| Daytime resting HR | 25th percentile of good HR over still, worn, awake minutes (30 or more) | ours |
+| The heart-rate floor | minutes asleep whose lowest reading is 40 or below are counted | SL0 finding |
+| Effort zones | Edwards: 50/60/70/80/90 % of maximum, one to five points | Edwards 1993, as the family's `TrainingLoad.hpp`. The app uses the watch's own thresholds |
+| Sleep Regularity Index | -100 to 100: 100 means the same times every day, 0 means random | Phillips et al. 2017 |
+| Readiness | sleep against need 45 %, sleeping HR against normal 35 % (10 points a bpm over), the week's debt 20 % (a point per 6 minutes); the lowest part under 80 named | ours, provisional |
+
+**Energy's constants** (`EnergyConstants`; **ours, provisional, for Jon to tune**):
+
+| Per minute | Value |
+|---|---|
+| Asleep or napping | 0.4 % of the gap to 100, plus 0.02 % for each bpm below daytime resting (up to 15; 5 assumed without a reading) |
+| Rest | +0.015 points |
+| Awake | -0.045 points (2.7 an hour) |
+| Awake in the night | -0.010 |
+| Effort | -0.070 per Edwards point (zone 3 for an hour: -12.6) |
+| Raised HR at rest | -0.030 on top of awake |
+| Off the wrist, no data | held |
+
+- Sleep charges a share of the gap, not a fixed amount, so a good night lifts Energy near the top
+  whatever the evening left, and it never overshoots.
+- A first, fixed-rate model drifted to 0 at every bedtime.
+
+**On Jon's week** (`Tests/Host/golden/probe_week.md`, from `energy_replay`; charts in `docs/review/`):
+
+| Night | Asleep | Woke | Time asleep | Awake in night | Wakings | Lowest 30 min HR | Energy bed > wake | Readiness |
+|---|---|---|---|---|---|---|---|---|
+| Tue 24 Nov | 23:14 | 08:06 | 7h17 | 95 min | 10 | 41.9 | 10 > 89 | 92 |
+| Thu 26 Nov | 23:40 | 07:40 | 6h48 | 72 min | 8 | 40.8 (328 min on the floor) | 4 > 85 | 84 |
+| Sat 28 Nov (Motion) | 00:38 | 07:45 | 6h04 | 63 min | 7 | - | 10 > 85 | 71, sleep debt |
+| Wed 2 Dec | 23:37 | 07:18 | 6h03 | 98 min | 14 | 42.4 | 8 > 85 | 65, sleep debt |
+| Fri 4 Dec | 00:48 | 07:00 | 4h54 | 78 min | 10 | 44.2 | 0 > 74 | 57, sleep debt |
+
+- **The other six nights had no movement data** (Off, Heart, Heart 1 in 5), so they say so.
+  - In the replay only, Energy restarts at 50 at 08:00 after them, so the next day is readable.
+  - The app always records movement.
+- **Energy by day:**
+  - 74 to 89 on waking;
+  - down to 10 to 25 by midnight after run days (25 and 27 November, 3 December);
+  - 36 on an ordinary Sunday (29 November).
+- **Off the wrist:** both charger stretches (28 November evening, 5 December 10:05-11:08) are
+  marked, and no minute of any night is.
+- **Naps and rest:**
+  - the 5 December nap (14:52, 29 minutes at 46) is found;
+  - 1 December 13:25 is called rest at 44 bpm: too few inactive minutes for a nap;
+  - 27 November's evening shows raised heart rate at rest (68 to 69 against about 49), after
+    the long run.
+- **The regularity index has too few known whole days in the probe week** (the nights without
+  movement), so it is "-". The spread of onsets is 41 minutes, of wake times 25.
+
+**Verified:**
+- 80 host tests: the probe's 39 and 41 new (unit, behaviour on the real week, golden).
+- The core compiles for the watch (`arm-none-eabi-g++ -mcpu=cortex-m33 ... -fno-exceptions
+  -fno-rtti -Wall -Wextra`, no warnings): about 5 KB of code, no static data.
+- `check-link-copies.sh` passes for 8 apps.
+- The golden file matches `energy_replay`.
+- The 12 charts were looked at.
+
+**The SL1 gate: for Jon to check** (on `docs/review/day-*.png` and the golden table):
+1. **Bed and wake times:** are the five nights' times right, from memory? Above all 4 December:
+   asleep at 00:48, though the crude window said 22:23. The evening before was still, at 55 to
+   80 bpm.
+2. **Time asleep and wakings:**
+   - The rule counts asleep only in 5-minute still runs, so 63 to 98 minutes awake and 7 to 14
+     wakings a night. Too strict for how the nights felt?
+   - A looser rule would count every still minute.
+3. **Energy's shape:** 74 to 89 on waking, 10 to 36 by midnight, lower after runs. Right, too
+   harsh, or too soft? The levers:
+   - awake drain (2.7 an hour);
+   - effort (12.6 an hour in zone 3);
+   - the sleep rate.
+4. **Readiness:** "sleep debt" leads most mornings, because time asleep is under the 8-hour
+   need on most nights. Fair, or should debt weigh less?
+5. **1 December 13:25 (44 bpm):** a nap or not?
