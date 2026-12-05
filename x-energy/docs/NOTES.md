@@ -1095,3 +1095,24 @@ Sleep, rest and naps use heart rate only at trust 2 or more.
 4. **Readiness:** "sleep debt" leads most mornings, because time asleep is under the 8-hour
    need on most nights. Fair, or should debt weigh less?
 5. **1 December 13:25 (44 bpm):** a nap or not?
+
+### The SL1 gate: Jon's answers (5 December 2026)
+
+1. **4 December:** "a late one and about that time". The core's 00:48 onset stands.
+2. **Time asleep and wakings** (the 5-minute rule, 63 to 98 minutes awake, 7 to 14 wakings):
+   "looks good". The rule stays.
+3. **Energy's shape** (74 to 89 on waking, 10 to 36 by midnight, lower after runs): "probably
+   also fair". The constants stay as they are.
+4. **Readiness** (sleep debt leading most mornings): fair. "A few short nights and late nights,
+   so energy has not been full", and the app "can't assume full energy in the morning after short
+   or disturbed nights".
+   - That is how the model already works. Sleep charges only while asleep, by a share of the gap,
+     so a short night stops short: 74 after 4h54 on 4 December, against 85 to 89 after longer
+     nights.
+   - Awake in the night drains a little.
+   - No change.
+5. **1 December 13:25 at 44 bpm:** "possibly a nap, rest". It stays rest: the rule needs 20
+   inactive minutes, and borderline spells fall to the cautious side.
+
+**SL1 passed.** The core, its rules and its constants are as committed (`golden/probe_week.md`
+unchanged). Next: SL2, the resident app and its screens, planned in plan mode first.

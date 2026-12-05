@@ -678,7 +678,7 @@ link. The pre-release review's fixes (a plan was settled retroactively; the cloc
     compile check of the glance: Trail Quest's recipe with `hybridx-training/Software/Apps/HXTrainingGlance-CMake`
     into `hybridx-training/build/arm-glance`; its store images: `hybridx-link/Tools/Brand/store_images.py training-glance`.
 
-## X Energy (`x-energy/`) — SL1 (the core), at its gate
+## X Energy (`x-energy/`) — SL1 passed; SL2 (the app) next
 A fourteenth app (24 November 2026; first scoped as "X Sleep", named **X Energy** by Jon):
 automatic sleep and nap tracking, rest, and an all-day **Energy** score (0 to 100; Garmin's Body
 Battery idea, never that name), tied to the family's training load. **Gate SL0 passed**
@@ -687,10 +687,10 @@ full logging costs about 0.1-0.2 mA (about 7 days a charge instead of 9); no bea
 watch; heart rate floors at 40 bpm; the touch sensor cannot tell off-wrist, the arm's micro-movement
 can (NOTES "Gate SL0: the week", "Off the wrist"). Jon said go (5 December 2026): daytime heart rate
 every second with a Battery saver setting, the score called **Energy**, an 8-hour default sleep need,
-an optional check-in, and his logs as test data. **SL1, the pure core, is built and at its gate**
-(NOTES "SL1"): Jon checks his week's nights, naps and Energy (`docs/review/day-*.png`,
-`Tests/Host/golden/probe_week.md`) and the provisional constants before SL2 (the resident app and
-screens), SL3 (glance, family), SL5 (store). SL4 (HRV) is dropped.
+an optional check-in, and his logs as test data. **SL1, the pure core, passed its gate** (5 December
+2026, NOTES "SL1" and "The SL1 gate"): Jon agreed his week's nights, naps, Energy and readiness
+(`docs/review/day-*.png`, `Tests/Host/golden/probe_week.md`) with no constant changed. Next: SL2 (the
+resident app and screens), SL3 (glance, family), SL5 (store). SL4 (HRV) is dropped.
 - **Docs:** the desk study, the metric catalogue, Gate SL0, SL1 and the phases: `x-energy/docs/NOTES.md`;
   the probe's step-by-step: `PROBE.md`. Read `NOTES.md` at the start of each phase, and work only on it.
 - **Rules:** the same standing rules as Race apply. Also:
