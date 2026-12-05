@@ -61,6 +61,7 @@ void MainScreen::onShow()
 {
     mMenu->select(mModel.menu().get());
     mModel.menu().resetChildren();
+    mModel.setButtonsLocked(false);   // no run in progress
     mModel.resetIdleTimer();
     onGpsFix(mModel.hasGpsFix());
     onAccessoryStatus(mModel.getAccessoryState(), "");

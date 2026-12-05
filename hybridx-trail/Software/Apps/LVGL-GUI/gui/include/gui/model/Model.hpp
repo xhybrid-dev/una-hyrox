@@ -102,6 +102,11 @@ public:
     void setHoldConfirmMode(HoldConfirmMode mode);
     HoldConfirmMode getHoldConfirmMode() const;
 
+    /// Button lock for the live run (R2 held 3 s toggles it, TrackScreen). It outlives
+    /// the screen, so an alert screen in between does not unlock; the main menu clears it.
+    void setButtonsLocked(bool locked) { mButtonsLocked = locked; }
+    bool buttonsLocked() const { return mButtonsLocked; }
+
     // Track
     void setPendingIntervalsMode(bool mode);
     bool isPendingIntervalsMode() const;
@@ -196,6 +201,7 @@ private:
 
     // Track
     HoldConfirmMode        mHoldConfirmMode       = HoldConfirmMode::Discard;
+    bool                   mButtonsLocked         = false;
     bool                   mPendingIntervalsMode  = false;
     Track::IntervalsData   mPendingAlertIntervals {};  ///< Snapshot from last INTERVALS_PHASE_ALERT
     Track::State           mTrackState            {};
