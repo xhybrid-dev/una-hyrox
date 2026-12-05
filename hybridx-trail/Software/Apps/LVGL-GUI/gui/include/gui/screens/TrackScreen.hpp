@@ -90,6 +90,11 @@ private:
     uint16_t firstFace() const;
     void setTime(uint8_t h, uint8_t m);
     void updateHrIcon();
+    /// Button lock: R2 held kLockHoldMs toggles it; while locked every other key is ignored.
+    static constexpr uint32_t kLockHoldMs = 3000;
+    static void lockTimerCb(lv_timer_t* t);
+    void toggleLock();
+    void syncLockHint();
     void setIntervalsPhase(const Track::IntervalsData& iv);
 
     // The face on display (240 x 240), behind the indicator, buttons and banner
@@ -158,6 +163,8 @@ private:
     lv_obj_t*   mBannerArrow = nullptr;   ///< the way back to the line, in the off-course band
     lv_point_precise_t mArrowPts[5] {};
     lv_timer_t* mBannerTimer = nullptr;
+    lv_timer_t* mLockTimer   = nullptr;   ///< running while R2 is held
+    bool        mSwallowR2   = false;     ///< the click after a lock hold is not a lap
     bool        mStandingBanner = false;   ///< off course or wrong way: shown until it clears
     // The faces this run has, in order (the map ones only with a route)
     uint16_t mFaces[App::MenuNav::TrackView::ID_COUNT] {};

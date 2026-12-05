@@ -976,3 +976,19 @@ The steps, the release notes and a draft entry: `docs/SUBMISSION.md`.
 - **Not done on a watch:** the whole of T4. The release steps put Jon's short watch test (with the
   tag's own `.uapp`) before the upload.
 
+
+## Button lock (5 December 2026, Jon's request)
+
+Hold **R2 for 3 seconds** on the live run screen to lock the buttons, and again to unlock.
+- `TrackScreen`: R2's press code starts a 3 s LVGL timer, any R2 release cancels it. At 3 s the lock
+  toggles (`Model::buttonsLocked`), a cap banner says "Locked, Hold R2 to unlock" or "Unlocked", and the
+  bezel's R2 (lap) hint goes while locked. The click that follows the hold is swallowed, so it never
+  marks a lap or flips the map.
+- While locked every other key is ignored; a press shows "Locked, Hold R2 to unlock" for 1.5 s.
+  An off-course or wrong-way banner is never overwritten.
+- A short R2 still acts on its click, as before (no delay to laps or the map flip).
+- The lock is the Model's, so an alert screen in between does not clear it; `MainScreen::onShow` does.
+- **Checked:** the simulator (Xvfb, xdotool): lock, a key ignored, a short R2 ignored, unlock, paging
+  works again. **Not done on a watch:** whether the kernel sends the click after a 3 s hold (the code
+  eats it either way), and a wet or gloved feel of 3 s. A lock also blocks R1, so a run cannot be
+  ended while locked: unlock first.

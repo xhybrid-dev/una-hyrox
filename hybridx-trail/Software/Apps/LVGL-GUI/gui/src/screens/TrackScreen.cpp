@@ -99,6 +99,10 @@ void TrackScreen::build()
 
 TrackScreen::~TrackScreen()
 {
+    if (mLockTimer) {
+        lv_timer_delete(mLockTimer);
+        mLockTimer = nullptr;
+    }
     if (mBannerTimer) {
         lv_timer_delete(mBannerTimer);
         mBannerTimer = nullptr;
@@ -314,6 +318,7 @@ uint8_t TrackScreen::faceIndex(uint16_t id) const
 void TrackScreen::onShow()
 {
     mModel.menu().track.action.reset();
+    syncLockHint();
 
     const Track::Data& data = mModel.getTrackData();
     mIntervalsMode    = data.intervalsMode;
@@ -385,6 +390,35 @@ void TrackScreen::onKey(uint8_t code)
 {
     namespace Btn = SDK::GUI::Button;
     const uint8_t at = faceIndex(mFaceId);
+
+    // Button lock: hold R2 for kLockHoldMs to lock or unlock. The timer starts on the
+    // press and any release cancels it; the click that follows a completed hold is eaten.
+    if (code == Btn::R2_PRESS) {
+        mSwallowR2 = false;
+        if (mLockTimer) {
+            lv_timer_delete(mLockTimer);
+        }
+        mLockTimer = lv_timer_create(&TrackScreen::lockTimerCb, kLockHoldMs, this);
+        lv_timer_set_repeat_count(mLockTimer, 1);
+        return;
+    }
+    if (code == Btn::R2_RELEASE) {
+        if (mLockTimer) {
+            lv_timer_delete(mLockTimer);
+            mLockTimer = nullptr;
+        }
+        return;
+    }
+    if (code == Btn::R2 && mSwallowR2) {
+        mSwallowR2 = false;
+        return;
+    }
+    if (mModel.buttonsLocked()) {
+        if (Btn::isButtonCode(code) && !mStandingBanner) {
+            showBanner("Locked", "Hold R2 to unlock", SDK::GUI::Color::GRAY_DARK, 1500);
+        }
+        return;
+    }
 
     // With a route: R2 flips between the map and the data screen you were on,
     // so the map is one press away from anywhere. On the map UP and DOWN zoom
@@ -460,6 +494,32 @@ void TrackScreen::onKey(uint8_t code)
         default:
             break;
     }
+}
+
+void TrackScreen::lockTimerCb(lv_timer_t* t)
+{
+    auto* self       = static_cast<TrackScreen*>(lv_timer_get_user_data(t));
+    self->mLockTimer = nullptr;   // a one-shot timer deletes itself
+    self->toggleLock();
+}
+
+void TrackScreen::toggleLock()
+{
+    const bool locked = !mModel.buttonsLocked();
+    mModel.setButtonsLocked(locked);
+    mSwallowR2 = true;
+    syncLockHint();
+    if (!mStandingBanner) {
+        showBanner(locked ? "Locked" : "Unlocked", locked ? "Hold R2 to unlock" : "",
+                   locked ? SDK::GUI::Color::GRAY_DARK : SDK::GUI::Color::TEAL_DARK, 1500);
+    }
+}
+
+/// The R2 hint on the bezel is the lap button; it goes while the buttons are locked.
+void TrackScreen::syncLockHint()
+{
+    mButtons->set(Widgets::Buttons::NONE, Widgets::Buttons::NONE, Widgets::Buttons::NONE,
+                  mModel.buttonsLocked() ? Widgets::Buttons::NONE : Widgets::Buttons::AMBER);
 }
 
 // -- HybridX Trail: navigation ----------------------------------------------------
