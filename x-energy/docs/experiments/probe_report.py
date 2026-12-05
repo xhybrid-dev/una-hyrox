@@ -76,23 +76,33 @@ def battery(logs, out):
             f"{'?' if drain is None else f'{drain:.2f}'} | {'' if cap is None else f'{cap:.2f}'} | "
             f"{'' if gauge is None else f'{gauge:.2f}'} | {r['worn_min']} | {r['hr_min']} | {flags_text(r['flags'])} |"
         )
-        clean = int(r["flags"] or 0) & (1 | 8 | 16) == 0 and drain is not None and hours is not None and hours >= 4
+        # The gauge pins at 100 % and over-reads its mAh straight off the charger, and is coarse near
+        # empty (Gate SL0, "The week"): such nights are shown but not compared.
+        mid = start is not None and end is not None and start < 98.0 and end > 15.0
+        clean = (int(r["flags"] or 0) & (1 | 8 | 16) == 0 and drain is not None and hours is not None and hours >= 4
+                 and mid)
         if clean:
-            by_mode.setdefault(r["mode"], []).append(drain)
+            by_mode.setdefault(r["mode"], []).append((drain, cap))
     out.append("")
-    out.append("Clean nights only (4 hours or more, no charger, no mode change, battery read at both ends):\n")
+    out.append("Clean nights only (4 hours or more, no charger, no mode change, battery read at both ends, starting "
+               "below 98 % and ending above 15 %, where the gauge reads straight). Even so, a heavy load just before "
+               "or at either end skews a night: read the minute files before trusting one alone.\n")
     if not by_mode:
         out.append("None yet.\n")
         return
-    base = statistics.mean(by_mode["off"]) if "off" in by_mode else None
-    out.append("| Mode | Nights | Mean drain %/h | Over Off, %/h | Days on a charge at this rate |")
-    out.append("|---|---|---|---|---|")
+    base = statistics.mean(d for d, _ in by_mode["off"]) if "off" in by_mode else None
+    caps = [c for _, c in by_mode.get("off", []) if c is not None]
+    base_ma = statistics.mean(caps) if caps else None
+    out.append("| Mode | Nights | Mean drain %/h | Over Off, %/h | Mean mA (mAh drop) | Over Off, mA |")
+    out.append("|---|---|---|---|---|---|")
     for mode in sorted(by_mode, key=lambda m: MODE_ORDER.index(m) if m in MODE_ORDER else 99):
-        d = by_mode[mode]
+        d = [x for x, _ in by_mode[mode]]
+        c = [y for _, y in by_mode[mode] if y is not None]
         mean = statistics.mean(d)
         over = "" if base is None else f"{mean - base:+.2f}"
-        days = f"{100.0 / (mean * 24):.1f}" if mean > 0 else "?"
-        out.append(f"| {mode} | {len(d)} | {mean:.2f} | {over} | {days} |")
+        ma = f"{statistics.mean(c):.2f}" if c else ""
+        over_ma = f"{statistics.mean(c) - base_ma:+.2f}" if c and base_ma is not None else ""
+        out.append(f"| {mode} | {len(d)} | {mean:.2f} | {over} | {ma} | {over_ma} |")
     out.append("")
     if base is None:
         out.append("No clean Off night yet, so no baseline to compare with.\n")

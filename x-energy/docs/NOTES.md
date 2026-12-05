@@ -780,3 +780,158 @@ Jon's notes):
   `HEART_BEAT`.
 - **The gauge's design capacity**, logged once.
 - **Flushing more often** at night (5 rows), since a reset loses what is buffered.
+
+---
+
+## Gate SL0: the week (Jon's logs to 5 December 2026)
+
+Eleven nights, 24 November to 4 December, every mode at least once:
+- Full: 24, 26 November, 2 and 4 December;
+- Off: 25, 27 November, 1 and 3 December;
+- Motion: 28 November; Heart: 29; Heart 1 in 5: 30;
+- every day Full.
+
+About 13,800 minute rows. Read with `probe_report.py` and by hand (the scripts' figures
+below).
+
+### The logger: it works
+
+- **Coverage:**
+  - every night has all its rows: 600 for a recording mode, 60 when Off;
+  - every recording minute has its sensors (accelerometer, heart rate, temperature,
+    touch, gauge).
+- **Uptime:** eleven days resident, through app updates, USB, charging and X Training
+  sessions.
+- **Resets:** none it caused. The one on the 24th was an app update.
+- **Wakes a minute:** about 182 in Full, 61 in Motion or Heart, 13 in Heart 1 in 5, and
+  under 1 when Off.
+- **Two known bugs, both harmless to the data:**
+  - the part-row at each stop goes to `min_19700101.csv` (8 rows in the week);
+  - Off nights count touch-carried "worn" minutes.
+
+### The battery
+
+- **The gauge reads straight only in the middle of the charge.**
+  - **Straight off the charger**, % sits at 100 and the remaining mAh is inflated: 212, 164
+    and 135 mAh for a battery of about 125. It then falls by 1.5 to 2.8 mAh an hour as it
+    settles.
+  - **Near empty** it moves in big steps.
+  - **A heavy load** (GPS) skews the next hours either way: up after the 25th's run; down
+    at the end of 3 December's Off night and the start of 4 December's Full night.
+  - So the nights that started at 100 % (Motion, Heart, Heart 1 in 5, and Off on
+    1 December) **cannot be compared**. `probe_report.py` now leaves out nights that start
+    at 98 % or more or end at 15 % or less.
+- **Mid-charge nights, by the mAh slope** (the scripts' fits; heavy-load stretches left
+  out):
+
+  | Mode | Nights | Whole watch, mA |
+  |---|---|---|
+  | Full | 24 Nov, 26 Nov, 2 Dec | 0.67 to 0.90 (about 0.75 to 0.83) |
+  | Off | 25 Nov (second half), 27 Nov (low), 3 Dec (first 8 h) | 0.45 to 0.77 (about 0.55 to 0.72) |
+
+- **So Full costs about +0.1 to +0.2 mA** over the idle watch.
+  - The idle watch's 0.55 to 0.7 mA agrees with the retailer's 10 days on about 125 mAh
+    (0.52 mA).
+  - At rest, Full means about 7 days on a charge instead of about 9. GPS sessions come on
+    top of both.
+  - This is far less than the desk study feared. The watch probably samples heart rate
+    for its own daily figures anyway, so our subscription adds little to the optical
+    sensor's cost. That is a guess, to put to UNA.
+- **The split between movement and heart rate is not settled.**
+  - Heart (0.75 mA in its second half) and Heart 1 in 5 (0.36 to 0.46) both started at
+    100 %, and Motion's night is unusable.
+  - **To settle it: charge in the morning, not the evening**, so the nights start in the
+    middle of the charge.
+
+### Sleep (the crude window; no Garmin or diary to check it against yet)
+
+| Night | Mode | Asleep about | Hours | Still inside | Lowest 30 min HR |
+|---|---|---|---|---|---|
+| Tue 24 Nov | Full | 22:59 to 07:59* | 9.0 | 87 % | 42.3 |
+| Thu 26 Nov | Full | 23:25 to 07:41 | 8.3 | 88 % | 41.0 |
+| Sat 28 Nov | Motion | 00:31 to 07:51 | 7.3 | 88 % | - |
+| Wed 2 Dec | Full | 23:22 to 07:22 | 8.0 | 87 % | 43.4 |
+| Fri 4 Dec | Full | 22:23 to 07:08 | 8.8 | 75 % | 44.1 |
+
+\* 07:59 is the window's end.
+
+- Bedtimes run 22:23 to 00:31 (the Saturday latest) and wakes 07:08 to 07:59: a regular
+  sleeper, which the Sleep Regularity Index will show.
+- **Heart rate sits at exactly 40 bpm in 75 to 418 minutes a night.** With Jon's resting
+  rate at 41, this is almost certainly **a floor in the watch's heart rate**: the lowest
+  sleeping values are clipped. It is a question for UNA, and the energy model must not
+  rely on values under about 42.
+- **Night and day separate on every channel** (24 November above, the same all week):
+  heart rate, arm stillness, ENMO, significant-motion and activity events, and the watch's
+  temperature (29 to 33 °C at night).
+
+### Naps, rest, and the still arm that is not rest
+
+- Daytime spells of 20 minutes or more with the arm still:
+  - **three look like naps**: heart rate near sleeping level, about 46 bpm (1 December
+    13:25-13:53, 5 December 14:52-15:22, 24 November 20:04-20:51). Jon to confirm;
+  - the rest are **rest** (54 to 61 bpm).
+- **28 November 15:39-20:45: 170 still minutes at 102 bpm.** The arm was still but the
+  body was working: on a bike, driving, or watching sport. **Stillness alone would call it
+  rest; heart rate says otherwise.** Naps and rest must be gated on heart rate.
+
+### Off the wrist
+
+- The touch sensor said "off" for only 17 minutes all week, with the optical reading at
+  zero each time:
+  - 25 November 19:41;
+  - 28 November 10:35-10:44;
+  - 1 December 18:15-18:17.
+- The bedside-table hour (PROBE step 5.2) does not appear to have been done. It is still
+  the test of whether a still watch on a table is told apart from deep sleep.
+
+### Gate SL0: the answer
+
+**Go.**
+- The watch can track sleep, rest and naps automatically, all day and night, at about 0.1
+  to 0.2 mA, roughly two days of battery life out of nine.
+- It works from movement, heart rate and the watch's temperature.
+- Not possible through the SDK: HRV, breathing rate, SpO2, HRV-based stress and sleep
+  stages.
+- Still to settle:
+  - the movement/heart-rate split (nights mid-charge);
+  - the bedside hour;
+  - a few nights against the Garmin or a diary, before SL1 tunes thresholds.
+
+## The full app: proposed scope (for Jon to agree; SL1 starts in plan mode)
+
+**What v1 shows** (from the catalogue, now with evidence):
+- **Last night:** bedtime and wake time, time asleep, wakings and restless spells,
+  sleeping heart rate and its lowest 30 minutes against your normal, and the watch's
+  temperature change.
+- **Naps and rest:**
+  - a nap is a still spell of 20 minutes or more at near-sleeping heart rate;
+  - rest is still, awake and near your resting rate;
+  - a still arm with a raised heart rate is not rest.
+- **Energy (0 to 100, all day):**
+  - charged by sleep and rest, faster the further heart rate sits below your daytime
+    normal;
+  - drained by effort (the family's Edwards zones, and X apps' sessions via `act_*.json`)
+    and by raised heart rate at rest;
+  - its constants are Jon's to tune on these nights.
+- **Readiness (morning):** sleep against need, sleeping heart rate against normal, and form
+  from X Streak.
+- **Regularity and sleep debt:** from 7 nights.
+- **Optional:** the how-you-feel check-in (Jon to decide).
+- **Not in v1:** sleep stages, HRV, SpO2, breathing rate.
+
+**How it runs**, from the probe's figures:
+- **Movement all the time** (10 Hz, batched more than now: fewer wakes).
+- **Heart rate:** every second in the sleep window; by day either every second (+0.1 to
+  0.2 mA) or one minute in five. **Jon to choose**, once the split is measured.
+- **The watch's daily figures:** read hourly.
+- **Rows:** a compact minute row (the probe's, trimmed), flushed every 5 rows at night.
+
+**Phases** (as planned in "Proposed phases"):
+- **SL1, the pure core:** the window finder, minute scoring, naps, energy, readiness.
+  Host-tested on **these eleven nights and days as fixtures** (Jon to agree that his data
+  goes in the private repo).
+- **SL2:** the resident app and its screens.
+- **SL3:** the glance and the family.
+- **SL5:** the store.
+- SL4 (HRV) is dropped unless UNA adds beat timing.
