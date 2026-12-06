@@ -1226,6 +1226,12 @@ service never exits because the screen closed. Gate SL2 is two weeks on Jon's wr
     against 8h 54m on the probe week, where six nights have no movement).
 - **Trends' heart line** reads "Normal now". Night: heart's "Your normal" is the normal that night was
   judged against, so the two can differ by a few tenths.
+- **Trends counts and names only what it shows.**
+  - On waking counts the mornings that have a bar. It had said "11 mornings" over 5 bars: the probe
+    week's six nights without movement have none.
+  - "This morning" and "Last night" are used only when the newest value is last night's, by Today's
+    date. Until last night settles (about 100 minutes after waking), the newest is the night before,
+    and the line reads "Latest".
 - **Readiness on a night still in progress is hidden before 04:00.** At 03:30 it was 13, from half a
   night.
 
@@ -1234,11 +1240,11 @@ service never exits because the screen closed. Gate SL2 is two weeks on Jon's wr
 | | text | data | bss | total |
 |---|---|---|---|---|
 | Service | 47,252 | 820 | 60,488 | 108,560 B, inside the default 500 KB |
-| GUI | 224,488 | 2,652 | 139,260 | |
+| GUI | 224,696 | 2,652 | 139,260 | |
 
 - The span (1,440 minutes) and the service live in static storage. No heap in the minute loop.
 - The service's stack is 10 KB. The deepest core frame is `decodeState`, at 1,224 B.
-- `XEnergy_0.1.0.uapp` is 281,524 bytes.
+- `XEnergy_0.1.0.uapp` is 281,732 bytes.
 
 ### Verified (here)
 

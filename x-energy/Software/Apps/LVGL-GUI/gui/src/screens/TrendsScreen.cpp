@@ -27,6 +27,14 @@ const char* dayLetter(uint8_t weekdayMon0)
 }
 } // namespace
 
+bool TrendsScreen::isLastNight(const CustomMessage::TrendsData& t) const
+{
+    // The newest settled night is last night once it has settled (about 100 minutes after
+    // waking); until then it is the night before. Today's date is the latest minute's.
+    const CustomMessage::TodayData& d = mModel.today();
+    return t.nights > 0 && d.valid && d.day > 0 && t.lastDay == d.day - 1;
+}
+
 void TrendsScreen::build()
 {
     mTitle = std::make_unique<Widgets::Title>(mRoot, "");
@@ -133,6 +141,7 @@ void TrendsScreen::heartPage()
     uint16_t lo = t.normalX10 ? t.normalX10 : 0xFFFF;
     uint16_t hi = t.normalX10;
     uint16_t last = 0;
+    bool newest = false;   // the last known is last night's (else an older one's)
     for (uint8_t i = 0; i < n; ++i) {
         const uint16_t x = t.lowest30X10[from + i];
         if (x == 0) {
@@ -141,6 +150,7 @@ void TrendsScreen::heartPage()
         lo = x < lo ? x : lo;
         hi = x > hi ? x : hi;
         last = x;
+        newest = i + 1 == n && isLastNight(t);
     }
     if (hi == 0) {
         mBars->set(nullptr, 0, 0, 1, 0, Widgets::Bars::Style::Dots, Palette::kHeart);
@@ -159,7 +169,7 @@ void TrendsScreen::heartPage()
     char a[12], b[12], line[40];
     if (last) {
         Text::tenths(last, a, sizeof(a));
-        std::snprintf(line, sizeof(line), "Last night %s", a);
+        std::snprintf(line, sizeof(line), newest ? "Last night %s" : "Latest %s", a);
         lv_label_set_text(mLine1, line);
         Theme::setColor(mLine1, Palette::kHeart);
     } else {
@@ -184,25 +194,29 @@ void TrendsScreen::wakePage()
     const uint8_t from = static_cast<uint8_t>(CustomMessage::TrendsData::kNights - n);
     uint16_t v[CustomMessage::TrendsData::kNights] = {};
     uint8_t last = CustomMessage::kNoPoint;
+    unsigned known = 0;    // the mornings with a bar (nights not found have none)
+    bool newest = false;   // the last known is last night's (else an older one's)
     for (uint8_t i = 0; i < n; ++i) {
         const uint8_t e = t.energyWake[from + i];
         // 0 is a gap to the bars, so a (rare) 0 on waking shows as 1.
         v[i] = e == CustomMessage::kNoPoint ? 0 : (e == 0 ? 1 : e);
         if (e != CustomMessage::kNoPoint) {
             last = e;
+            ++known;
+            newest = i + 1 == n && isLastNight(t);
         }
     }
     mBars->set(v, n, 0, 100, 50, Widgets::Bars::Style::Bars, Palette::kGood);
     char line[40];
     if (last != CustomMessage::kNoPoint) {
-        std::snprintf(line, sizeof(line), "This morning %u", static_cast<unsigned>(last));
+        std::snprintf(line, sizeof(line), newest ? "This morning %u" : "Latest %u", static_cast<unsigned>(last));
         lv_label_set_text(mLine1, line);
         Theme::setColor(mLine1, Palette::energy(last));
     } else {
         lv_label_set_text(mLine1, t.valid ? "No mornings yet" : "");
         Theme::setColor(mLine1, Palette::kText);
     }
-    std::snprintf(line, sizeof(line), "Energy, %u mornings", static_cast<unsigned>(n));
+    std::snprintf(line, sizeof(line), known == 1 ? "Energy, %u morning" : "Energy, %u mornings", known);
     lv_label_set_text(mLine2, line);
 }
 

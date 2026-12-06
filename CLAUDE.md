@@ -729,6 +729,7 @@ check-in and Settings (Battery saver, sleep need); Jon's two weeks: `docs/WATCH_
   - host tests (the probe's and the app core's, the golden included): `cmake -S x-energy/Tests/Host -B x-energy/build-tests && cmake --build x-energy/build-tests && x-energy/build-tests/x-energy-host-tests`;
     after a rule or constant changes, `XENERGY_UPDATE_GOLDEN=1 x-energy/build-tests/x-energy-host-tests --gtest_filter='Golden.*'` and read the diff;
   - the week through the core: `x-energy/build-tests/energy_replay <Logs dir> [--md out.md] [--csv minutes.csv]`;
+    the charts: `python3 x-energy/docs/experiments/review_charts.py minutes.csv x-energy/docs/review` (matplotlib);
     an app's `Data/` folder (Jon's watch): `energy_replay --data <app folder> [...]`;
   - a pretend watch from the probe week: `x-energy/build-tests/make_watch x-energy/Tests/Host/fixtures/probe-week
     <app folder> [--end UTC] [--checkin] [--days N]` (an `--end` inside the week cuts it there);
@@ -742,7 +743,6 @@ check-in and Settings (Battery saver, sleep need); Jon's two weeks: `docs/WATCH_
     restart: `sim_run.sh [work-dir]` (about 6 minutes);
   - the app on the watch's compiler: Trail Quest's recipe with `x-energy/Software/Apps/XEnergy-CMake` into
     `x-energy/build/arm-app` (not `build/arm`, the probe's);
-    its charts: `python3 x-energy/docs/experiments/review_charts.py minutes.csv x-energy/docs/review` (matplotlib);
   - the core on the watch's compiler: `arm-none-eabi-g++ -mcpu=cortex-m33 -mfpu=fpv5-sp-d16 -mfloat-abi=hard
     -mthumb -std=c++17 -fno-exceptions -fno-rtti -c` on `x-energy/Software/Libs/Core/Sources/*.cpp`
     (with `-I` the Core and Link headers);

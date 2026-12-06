@@ -39,6 +39,8 @@ private:
     void wakePage();
     void regularityPage();
     void showGraph(bool on);
+    /// The trends' newest night is last night (settled this morning), by Today's date.
+    bool isLastNight(const CustomMessage::TrendsData& t) const;
 
     std::unique_ptr<Widgets::Title>   mTitle;
     std::unique_ptr<Widgets::Bars>    mBars;
