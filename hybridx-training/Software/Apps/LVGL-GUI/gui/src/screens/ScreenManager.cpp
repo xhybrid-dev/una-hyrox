@@ -21,6 +21,7 @@
 #include "gui/screens/MenuAlertValueScreen.hpp"
 #include "gui/screens/AlertSavedScreen.hpp"
 #include "gui/screens/TrackStartConfirmScreen.hpp"
+#include "gui/screens/TrackModeConfirmScreen.hpp"
 #include "gui/screens/TrackIntervalsCountdownScreen.hpp"
 #include "gui/screens/TrackScreen.hpp"
 #include "gui/screens/TrackIntervalsAlertScreen.hpp"
@@ -171,6 +172,7 @@ Screen* ScreenManager::create(ScreenId id)
         case ScreenId::MenuAlertDistanceSaved:    return new AlertSavedScreen(m, Alert::Distance);
         case ScreenId::MenuAlertTimeSaved:        return new AlertSavedScreen(m, Alert::Time);
 
+        case ScreenId::TrackModeConfirm:          return new TrackModeConfirmScreen(m);
         case ScreenId::TrackStartConfirm:         return new TrackStartConfirmScreen(m);
         case ScreenId::TrackIntervalsCountdown:   return new TrackIntervalsCountdownScreen(m);
         case ScreenId::Track:                     return new TrackScreen(m);
