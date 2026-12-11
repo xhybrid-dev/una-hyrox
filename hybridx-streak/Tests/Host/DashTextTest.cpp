@@ -384,7 +384,7 @@ TEST(DashText, NumbersRowsInOrder)
     n = DashWords::numbersRows(v, rows);
     ASSERT_EQ(n, DashWords::kMaxRows);
     EXPECT_STREQ(rows[2].label, "Energy");
-    EXPECT_STREQ(rows[2].tip, "68 \xC2\xB7 resting");
+    EXPECT_STREQ(rows[2].tip, "68 \xC2\xB7 energised");   // its level, not "resting"
     EXPECT_STREQ(rows[3].label, "Readiness");
     EXPECT_STREQ(rows[3].tip, "63 \xC2\xB7 short night");
     EXPECT_STREQ(rows[4].label, "VO2max");
@@ -461,6 +461,23 @@ TEST(DashText, EnergyRowsEveryStateFits)
     v.energy.charging = 1;
     ASSERT_TRUE(DashWords::energyRow(v, r));
     EXPECT_STREQ(r.tip, "100 \xC2\xB7 charging");
+    v.energy.charging = 0;
+    v.energy.state    = static_cast<uint8_t>(HybridXLink::EnergyState::OffWrist);
+    ASSERT_TRUE(DashWords::energyRow(v, r));
+    EXPECT_STREQ(r.tip, "100 \xC2\xB7 off the wrist");
+    // The five levels (Jon, 11 December 2026), each fitting the wheel's tip.
+    v.energy.state = static_cast<uint8_t>(HybridXLink::EnergyState::Rest);
+    const struct { uint8_t e; const char* tip; } kLevels[] = {
+        {19, "19 \xC2\xB7 drained"}, {20, "20 \xC2\xB7 low"}, {46, "46 \xC2\xB7 balanced"},
+        {79, "79 \xC2\xB7 energised"}, {100, "100 \xC2\xB7 fully charged"},
+    };
+    for (const auto& k : kLevels) {
+        v.energy.energy = k.e;
+        ASSERT_TRUE(DashWords::energyRow(v, r));
+        EXPECT_STREQ(r.tip, k.tip);
+        expectFits(r);
+    }
+    v.energy.energy = 100;
     for (uint8_t d = 0; d < HybridXLink::kEnergyDriverCount; ++d) {
         v.energy.driver = d;
         ASSERT_TRUE(DashWords::readinessRow(v, r));

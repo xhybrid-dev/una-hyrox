@@ -37,6 +37,7 @@
 #include "Commands.hpp"
 #include "FaceClock.hpp"
 #include "FaceView.hpp"
+#include "LocalClock.hpp"
 #include "ViewAge.hpp"
 
 class ModelListener;
@@ -76,6 +77,9 @@ protected:
     uint32_t               mLastStaleAsk = 0;
     uint32_t               mLastBlankAsk = 0;   ///< frame of the last request made because there is still no time or view
     bool                   mHaveView = false;
+    uint8_t                mIs12h      = 0;   ///< the kernel's settings, as the service last sent them
+    uint8_t                mMonthFirst = 0;   ///< (24 hours and day first until it has)
+    bool                   mServiceClock = false;   ///< a FACE_CLOCK has come (logged once)
     bool                   mDemo     = false;   ///< the simulator's scenario: the service is ignored
 
     volatile bool mResumed   = false;
@@ -85,6 +89,9 @@ protected:
     uint16_t      mSuspends  = 0;
 
     void tick();
+    /// Set the model's clock from the watch's own (time() and localtime_r(), as the SDK's faces read it), so the
+    /// face shows the time without waiting for the service (NOTES "Loading faster"). Nothing if the clock is unset.
+    void readOwnClock();
     /// Re-read the model's clock and age the view; true if what is drawn has changed.
     bool refresh();
     void sendLife(uint8_t kind);

@@ -102,9 +102,16 @@ void wordChoices(const View& v, Choices& head, Choices& line, uint8_t& headColou
         }
         case State::Now: {
             head.add("Energy %u", e);
-            const char* word = HybridXLink::energyStateWord(v.energyState, v.charging);
+            // Energy's level in a word (Jon, 11 December 2026: "Low", not "Awake"); the state
+            // only while Energy is not being measured (charging, off the wrist, no data).
+            const char* word = HybridXLink::energyLevelShown(v.energyState, v.charging)
+                                   ? HybridXLink::energyLevelWord(v.energy)
+                                   : HybridXLink::energyStateWord(v.energyState, v.charging);
             if (v.hasWake && !v.charging) {
-                line.add("%s, woke on %u", word, static_cast<unsigned>(v.wakeEnergy));
+                // "woke 81", not "woke on 81": "Balanced, woke on 81" is 197 px, one past the band,
+                // and one wording for every level reads the same all day. "Fully charged" stands
+                // alone (with its waking, 204 px); at 80 and over the waking is close to it anyway.
+                line.add("%s, woke %u", word, static_cast<unsigned>(v.wakeEnergy));
             }
             line.add("%s", word);
             break;
@@ -153,8 +160,11 @@ bool hasBar(const View& v)
 
 uint8_t energyColour(uint8_t energy)
 {
-    return energy >= 75 ? GLANCE_COLOR_GREEN
-                        : (energy >= 50 ? GLANCE_COLOR_CYAN : (energy >= 25 ? GLANCE_COLOR_YELLOW_DARK : GLANCE_COLOR_BROWN));
+    // By Energy's five levels, as the app's ring (hybridx-link's energyLevel).
+    static constexpr uint8_t kByLevel[HybridXLink::kEnergyLevelCount] = {
+        GLANCE_COLOR_BROWN, GLANCE_COLOR_YELLOW_DARK, GLANCE_COLOR_CYAN_LIGHT, GLANCE_COLOR_CYAN, GLANCE_COLOR_GREEN,
+    };
+    return kByLevel[HybridXLink::energyLevel(energy)];
 }
 
 void words(const View& v, Words& out)

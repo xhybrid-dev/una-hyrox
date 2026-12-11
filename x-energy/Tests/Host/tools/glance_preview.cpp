@@ -91,17 +91,26 @@ int main(int argc, char** argv)
     EnergyNow f = fileAt(c, 810, EnergyState::Awake);
     draw("Morning", &f, c, w, h, n);
 
+    // Energy's five words (Jon, 11 December 2026), through a day.
+    c = at(kDay, 13, 10);
+    f = fileAt(c, 862, EnergyState::Awake);
+    draw("Midday, fully charged", &f, c, w, h, n);
+
     c = at(kDay, 15, 5);
     f = fileAt(c, 683, EnergyState::Rest);
-    draw("Afternoon, resting", &f, c, w, h, n);
+    draw("Afternoon, energised", &f, c, w, h, n);
 
     c = at(kDay, 18, 20);
     f = fileAt(c, 420, EnergyState::Awake);
-    draw("Evening, after a run", &f, c, w, h, n);
+    draw("Evening, balanced", &f, c, w, h, n);
+
+    c = at(kDay, 20, 45);
+    f = fileAt(c, 287, EnergyState::Awake);
+    draw("Evening, low", &f, c, w, h, n);
 
     c = at(kDay, 22, 30);
     f = fileAt(c, 118, EnergyState::Awake);
-    draw("Late, very low", &f, c, w, h, n);
+    draw("Late, drained", &f, c, w, h, n);
 
     c = at(kDay + 1, 2, 0);
     f = fileAt(c, 520, EnergyState::Asleep);

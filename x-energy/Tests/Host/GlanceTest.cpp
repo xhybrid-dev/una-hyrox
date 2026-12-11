@@ -77,14 +77,14 @@ TEST(Glance, MorningShowsTheNightAndReadiness)
     EXPECT_EQ(l.items[3].colour, energyColour(68));
 }
 
-TEST(Glance, AfterNoonTheStateAndTheWaking)
+TEST(Glance, AfterNoonTheLevelAndTheWaking)
 {
     const Clock c = at(kDay, 15, 5);
     const EnergyNow f = fileAt(c);
     View v;
     makeView(&f, c, v);
     EXPECT_EQ(v.state, State::Now);
-    EXPECT_EQ(line(v), "Energy 68 | Resting, woke on 81");
+    EXPECT_EQ(line(v), "Energy 68 | Energised, woke 81");   // the level, not "Resting"
 }
 
 TEST(Glance, AnOpenNightHasNotWoken)
@@ -97,7 +97,7 @@ TEST(Glance, AnOpenNightHasNotWoken)
     View v;
     makeView(&f, c, v);
     EXPECT_EQ(v.state, State::Now);
-    EXPECT_EQ(line(v), "Energy 68 | Asleep");
+    EXPECT_EQ(line(v), "Energy 68 | Energised");
 }
 
 TEST(Glance, YesterdaysReadinessIsNotThisMorning)
@@ -109,7 +109,7 @@ TEST(Glance, YesterdaysReadinessIsNotThisMorning)
     View v;
     makeView(&f, c, v);
     EXPECT_EQ(v.state, State::Now);
-    EXPECT_EQ(line(v), "Energy 68 | Resting");   // nor its waking
+    EXPECT_EQ(line(v), "Energy 68 | Energised");   // nor its waking
 }
 
 TEST(Glance, LearningAndCharging)
@@ -158,7 +158,51 @@ TEST(Glance, ReadsTheFileText)
                     "\"n\":[20796,1369,441,359,810,1],\"r\":[20797,63,4,0]}";
     View v;
     makeView(t, std::strlen(t), at(kDay, 15, 10), v);
-    EXPECT_EQ(line(v), "Energy 68 | Awake, woke on 81");
+    EXPECT_EQ(line(v), "Energy 68 | Energised, woke 81");
+}
+
+TEST(Glance, EnergysFiveWords)
+{
+    // Jon's words (11 December 2026), by fifths, with the bar in the level's colour.
+    const Clock c = at(kDay, 15, 5);
+    const struct { uint16_t x10; const char* text; uint8_t colour; } kCases[] = {
+        {460, "Energy 46 | Balanced, woke 81", GLANCE_COLOR_CYAN_LIGHT},
+        {190, "Energy 19 | Drained, woke 81", GLANCE_COLOR_BROWN},
+        {200, "Energy 20 | Low, woke 81", GLANCE_COLOR_YELLOW_DARK},
+        {790, "Energy 79 | Energised, woke 81", GLANCE_COLOR_CYAN},
+        {800, "Energy 80 | Fully charged", GLANCE_COLOR_GREEN}   // too wide with its waking,
+    };
+    for (const auto& k : kCases) {
+        EnergyNow f = fileAt(c);
+        f.energyX10 = k.x10;
+        View v;
+        makeView(&f, c, v);
+        EXPECT_EQ(line(v), k.text);
+        EXPECT_EQ(energyColour(v.energy), k.colour) << k.text;
+    }
+    // Not measured: the state says why, as before.
+    EnergyNow f = fileAt(c);
+    f.state = static_cast<uint8_t>(EnergyState::OffWrist);
+    View v;
+    makeView(&f, c, v);
+    EXPECT_EQ(line(v), "Energy 68 | Off the wrist, woke 81");
+    f.state = static_cast<uint8_t>(EnergyState::Unknown);
+    makeView(&f, c, v);
+    EXPECT_EQ(line(v), "Energy 68 | No data, woke 81");
+    // Every level fits with the widest waking, or stands alone.
+    for (unsigned e = 0; e <= 100; ++e) {
+        View w {};
+        w.state = State::Now;
+        w.energy = static_cast<uint8_t>(e);
+        w.energyState = static_cast<uint8_t>(EnergyState::Awake);
+        w.hasWake = true;
+        w.wakeEnergy = 100;
+        Words t;
+        words(w, t);
+        EXPECT_LE(Fonts::width(t.line, Fonts::kRegular18), kBandW) << t.line;
+        EXPECT_EQ(std::strncmp(t.line, HybridXLink::energyLevelWord(w.energy),
+                               std::strlen(HybridXLink::energyLevelWord(w.energy))), 0) << t.line;
+    }
 }
 
 TEST(Glance, EveryWordingFitsTheBand)

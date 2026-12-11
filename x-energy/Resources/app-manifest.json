@@ -9,7 +9,7 @@
   "appVersion": "0.1.0",
   "minKernelVersion": "1.4.0",
   "requiredHardware": [],
-  "description": "Sleep, naps and rest found by themselves, and an all-day Energy score from 0 to 100 that rises as you sleep and rest and falls as you go. Each morning: how long you slept against your need, your sleeping heart rate against your normal, and a readiness score. A wellness app, not a medical device.",
+  "description": "An all-day Energy score from 0 to 100, with sleep, naps and rest found by themselves and a readiness score each morning. Works with the X apps. A wellness app, not a medical device.",
   "supportsLaps": false,
   "supportsDistance": false,
   "supportsTrack": false,
@@ -19,7 +19,7 @@
   "supportsSpeed": "none",
   "customMeasures": [],
   "stravaExport": false,
-  "id": "6B7557C2775E08B8",
+  "id": "A2D0E516924D45FE",
   "configFile": "app_config.json",
   "configFields": [
     {

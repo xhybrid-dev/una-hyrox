@@ -252,3 +252,30 @@ TEST(EnergyNow, PointsAndWords)
     EXPECT_STREQ(energyDriverWord(static_cast<uint8_t>(EnergyDriver::ShortNight)), "Short night");
     EXPECT_STREQ(energyDriverWord(kEnergyDriverCount), "");
 }
+
+TEST(EnergyNow, LevelWordsByFifths)
+{
+    // Jon's five words (11 December 2026), each band's edges.
+    const struct { uint8_t points; const char* word; uint8_t level; } kCases[] = {
+        {0, "Drained", 0},     {19, "Drained", 0},    {20, "Low", 1},          {39, "Low", 1},
+        {40, "Balanced", 2},   {59, "Balanced", 2},   {60, "Energised", 3},    {79, "Energised", 3},
+        {80, "Fully charged", 4}, {100, "Fully charged", 4}, {255, "Fully charged", 4},
+    };
+    for (const auto& c : kCases) {
+        EXPECT_EQ(energyLevel(c.points), c.level) << unsigned(c.points);
+        EXPECT_STREQ(energyLevelWord(c.points), c.word) << unsigned(c.points);
+    }
+    for (unsigned e = 0; e <= 100; ++e) {
+        EXPECT_LT(energyLevel(static_cast<uint8_t>(e)), kEnergyLevelCount);
+        const std::string w = energyLevelWord(static_cast<uint8_t>(e));
+        EXPECT_EQ(w.find("attery"), std::string::npos);   // never "Body Battery"
+    }
+    // The level speaks while Energy is measured; not charging, off the wrist or with no data.
+    for (uint8_t s = 0; s < kEnergyStateCount; ++s) {
+        const bool measured = s != static_cast<uint8_t>(EnergyState::Unknown)
+                              && s != static_cast<uint8_t>(EnergyState::OffWrist);
+        EXPECT_EQ(energyLevelShown(s, false), measured) << unsigned(s);
+        EXPECT_FALSE(energyLevelShown(s, true)) << unsigned(s);
+    }
+    EXPECT_FALSE(energyLevelShown(kEnergyStateCount, false));
+}

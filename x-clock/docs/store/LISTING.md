@@ -61,6 +61,12 @@ Your week, round the time.
 
 Choose it in Settings, Watch Face. Made by HybridX.
 
+## What's new in 1.0.1 (release notes, 11 December 2026)
+
+> The face starts faster: the time is there the moment the face appears.
+
+Tag `clock-v1.0.1` (the steps above, with the new tag); the artifact `clock-store-zip` then holds `HybridClock-1.0.1.zip`.
+
 ## What's new in 1.0.0 (release notes)
 
 First release.

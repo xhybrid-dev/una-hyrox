@@ -14,7 +14,7 @@ set(APP_USER_NAME "X Energy")           # the label on the glances screen
 set(APP_FILE_NAME "XEnergyGlance")
 set(APP_TYPE "Glance")
 set(DEV_ID "HybridX")
-set(APP_ID "AC1DBD80CF090AA9")          # the development ID (first 16 hex of md5("XEnergyGlance")); the portal issues the real one at SL5
+set(APP_ID "136B65C77CA54C9A")          # the portal's (11 December 2026); the development one was AC1DBD80CF090AA9
 set(RESOURCES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Resources")
 # Its own output folder, so the app's Output/ keeps exactly one .uapp.
 set(OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Output/Glance")

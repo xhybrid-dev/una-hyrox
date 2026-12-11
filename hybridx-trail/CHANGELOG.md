@@ -11,13 +11,25 @@ prefix for the SDK's version script. The store release of the Streak family:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
+### Added
+
+- X Energy's figures in the saved file (X Energy NOTES "SL3"): Energy at the start and the end and this morning's readiness, as the session's developer fields `energy_start`, `energy_end` and `readiness` (whole points; left empty when X Energy is not running). The UNA app should show each as a card.
+
+## [1.2.0] - 2026-12-05
+
+### Added
+
+- **Button lock**: hold R2 for 3 seconds on the live run screen to lock the buttons (a pocket or a glove cannot lap, pause
+  or stop the run), and again to unlock (NOTES "Button lock").
+
 ## [1.1.0] - 2026-11-24
 
 The first field test's amendments (NOTES "T4").
 
 ### Added
 
-- X Energy's figures in the saved file (X Energy NOTES "SL3"): Energy at the start and the end and this morning's readiness, as the session's developer fields `energy_start`, `energy_end` and `readiness` (whole points; left empty when X Energy is not running). The UNA app should show each as a card.
 - **Wrong way**: on the route but running it backwards (30 m back along it), a quick, insistent
   buzz and an orange "Wrong way / turn around" with an arrow the route's way; a reminder every
   minute; "Right way" once you are running it forwards again. Never on an out-and-back's

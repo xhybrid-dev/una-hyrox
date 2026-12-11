@@ -145,7 +145,9 @@ now never sits at 0: a long day ends at about 10.
    safely, **power the watch off and on**, and add **X Energy** to the glances screen.
 2. **The glance:**
    - in the morning, before noon: **"Energy 81"** with a bar, then **"Slept 5h59, ready 63"**;
-   - later in the day: **"Resting, woke on 81"** (or Awake, Asleep, Charging);
+   - later in the day: Energy's level and your waking, **"Energised, woke 81"** (the words: Drained,
+     Low, Balanced, Energised, Fully charged; "Fully charged" stands alone; Charging and Off the wrist
+     say so instead);
    - after X Energy has been stopped for 45 minutes (on the charger, say): Energy in grey, then
      **"At 14:05"**.
 
@@ -155,7 +157,7 @@ now never sits at 0: a long day ends at about 10.
    end should be at or below Energy start after anything hard. Each app must open, record and save
    as before while X Energy runs. If the cards are missing, send that activity's `.fit` (in the
    app's `Activity/` folder) and `Apps/SharedData/HybridX/energy_now.json`.
-4. **Streak, Your numbers:** an **Energy** row ("68 · resting") and, in the morning, a
+4. **Streak, Your numbers:** an **Energy** row ("68 · energised") and, in the morning, a
    **Readiness** row ("63 · short night"). With X Energy stopped for 45 minutes, Energy reads
    "Open X Energy" (amber when the row is not the highlighted one).
 5. **Battery saver:** switch it on (Menu, Settings) for three or four days, and note the days a charge.

@@ -53,6 +53,20 @@ Model::Model()
         mShown    = HybridClock::ageView(mView, mViewDay, mNow);
     }
 #endif
+    if (!mDemo) {
+        readOwnClock();   // the time on the first frame, before the service has said anything
+        refresh();
+        LOG_INFO("own clock: %s %02u:%02u\n", mNow.valid ? "set" : "unset", static_cast<unsigned>(mNow.hour),
+                 static_cast<unsigned>(mNow.minute));
+    }
+}
+
+void Model::readOwnClock()
+{
+    const HybridClock::ClockData c = HybridClock::readLocalClock(mIs12h != 0, mMonthFirst != 0);
+    if (c.valid) {
+        mFaceClock.set(c, lv_tick_get());
+    }
 }
 
 void Model::frameTimerCb(lv_timer_t* timer)
@@ -112,6 +126,11 @@ void Model::tick()
     if (mResumed) {
         mResumed = false;
         ++mResumes;
+        // The watch's clock at once (the service's answer follows): the time is right on the first frame back.
+        readOwnClock();
+        if (refresh()) {
+            this->changed();
+        }
         sendLife(1);
         // Whatever the kernel drew over the face is still in the framebuffer, and the service's last
         // messages may have been dropped while this GUI was off screen: ask for everything again.
@@ -164,13 +183,20 @@ bool Model::customMessageHandler(SDK::MessageBase* msg)
             mHaveView = true;
             mShown    = HybridClock::ageView(mView, mViewDay == kNoDay ? mNow.day : mViewDay, mNow);
             break;
-        case CustomMessage::FACE_CLOCK:
-            mFaceClock.set(static_cast<CustomMessage::FaceClock*>(msg)->d, lv_tick_get());
+        case CustomMessage::FACE_CLOCK: {
+            const HybridClock::ClockData& d = static_cast<CustomMessage::FaceClock*>(msg)->d;
+            if (!mServiceClock) {
+                mServiceClock = true;
+                LOG_INFO("service clock: first\n");   // how long after "own clock" (docs/experiments/load_check.sh)
+            }
+            mIs12h      = d.is12h;
+            mMonthFirst = d.monthFirst;
+            mFaceClock.set(d, lv_tick_get());
             refresh();
             if (mHaveView) {
                 mShown = HybridClock::ageView(mView, mViewDay == kNoDay ? mNow.day : mViewDay, mNow);
             }
-            break;
+        } break;
         case CustomMessage::FACE_WAKE:
             LOG_INFO("wake flourish\n");
             if (modelListener) {

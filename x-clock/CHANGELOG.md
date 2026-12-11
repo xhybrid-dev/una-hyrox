@@ -11,6 +11,15 @@ Releases are tagged `clock-vX.Y.Z`; `Software/cmake/clock-version.cmake` strips 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+### Changed
+
+- **The face loads faster.** It reads the watch's clock itself the moment it starts, as UNA's own faces do, so the time is
+  drawn on the first frame rather than "--:--" until the service answers. The service sends the time before anything else,
+  reads the family's files once on a start (it read them twice), and no longer saves its history in the first minute
+  (NOTES "Loading faster").
+
 ## [1.0.0] - 2026-12-04
 
 First store release. It had been worn on the wrist as development builds 0.1.0, 0.1.1 and 0.1.3 (2 to 5 December 2026); the 0.1.4 wording (WORK IS DONE,

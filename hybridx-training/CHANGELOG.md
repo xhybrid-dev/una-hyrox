@@ -11,8 +11,16 @@ prefix for the SDK's version script. The store release of the family:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
 ### Added
 
+- **The target pace in the saved file**: a session with pace targets writes the step's target (the middle of its band, in
+  seconds per km) into every record as the developer field `target_pace` (number 10), so the UNA app can show it beside
+  the pace you ran. Open and heart-rate steps leave it empty; a free run's file is unchanged (NOTES "Target pace in the
+  FIT file").
+- **Treadmill run or GPS run?** After Start (a free run or today's session) one screen says which it will be, so the
+  Treadmill switch cannot be missed: R1 goes on as before, R2 goes back.
 - X Energy's figures in the saved file (X Energy NOTES "SL3"): Energy at the start and the end and this morning's readiness, as the session's developer fields `energy_start`, `energy_end` and `readiness` (whole points; left empty when X Energy is not running). The UNA app should show each as a card.
 - **Form after a save**: with X Streak installed (a version that leaves its training load,
   Streak NOTES "S10"), the Saved screen says where your form now stands, under the session's load

@@ -206,7 +206,7 @@ void TrendsScreen::wakePage()
             newest = i + 1 == n && isLastNight(t);
         }
     }
-    mBars->set(v, n, 0, 100, 50, Widgets::Bars::Style::Bars, Palette::kGood);
+    mBars->set(v, n, 0, 100, 50, Widgets::Bars::Style::Bars, Palette::kEnergised);
     char line[40];
     if (last != CustomMessage::kNoPoint) {
         std::snprintf(line, sizeof(line), newest ? "This morning %u" : "Latest %u", static_cast<unsigned>(last));

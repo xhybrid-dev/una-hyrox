@@ -38,6 +38,13 @@ Your plan, on your wrist.
 
 Made by HybridX. Training advice is general, not medical: stop if something hurts.
 
+## What's new in 1.3.0 (release notes, 11 December 2026)
+
+- **Your target pace in the activity:** a session with pace targets saves each step's target with your run, beside the pace you ran.
+- **Treadmill run or GPS run?** After Start, one screen says which it will be, so the Treadmill switch is never missed. R1 goes on, R2 goes back.
+- **Your form after a save:** with X Streak installed, the Saved screen says where your form now stands.
+- Ready for X Energy (coming to the store): your Energy at the start and end of each session, and this morning's readiness, saved with the run.
+
 ## What's new in 1.1.0 (release notes)
 
 - **The plan learns from what you do.** A session you miss is noted; a missed key session takes a later quality session's place, a week you mostly missed is repeated, and a missed long run is offered the next day. A new **Changes** item on the main menu moves tomorrow's session to today (or today's to tomorrow), skips a session, pauses the plan, or ends it.

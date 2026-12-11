@@ -1192,7 +1192,8 @@ service never exits because the screen closed. Gate SL2 is two weeks on Jon's wr
 
 **The watch build:** `Software/Apps/XEnergy-CMake`:
 - `APP_NAME XEnergy`, `APP_USER_NAME "X Energy"`, a Utility.
-- The development APP_ID `6B7557C2775E08B8`: the first 16 characters of md5("XEnergy").
+- APP_ID `A2D0E516924D45FE`, the portal's (11 December 2026). The development one was `6B7557C2775E08B8`
+  (the first 16 characters of md5("XEnergy")). A store install's folder is the App ID (`Apps/A2D0E516924D45FE`).
 - Tags `energy-vX.Y.Z`, through `Software/cmake/energy-version.cmake`. Untagged builds are 0.1.0.
 - The phone settings `sleepNeedMin` (480, 360 to 600) and `batterySaver` (off) are in
   `Resources/app-manifest.json` and `AppConfigFields.cpp`. CI checks the two agree.
@@ -1390,21 +1391,21 @@ app). X Energy is its only writer, through its SafeFile (temporary, backup, prim
 
 ### The glance
 
-`Software/Libs/Glance` and `Apps/XEnergyGlance-CMake` (its own listing; development App ID
-`AC1DBD80CF090AA9`, md5 of "XEnergyGlance"). It reads `energy_now.json` (then its `.bak`) when shown
+`Software/Libs/Glance` and `Apps/XEnergyGlance-CMake` (its own listing; App ID `136B65C77CA54C9A`, the
+portal's, 11 December 2026; the development one was `AC1DBD80CF090AA9`, md5 of "XEnergyGlance"). It reads `energy_now.json` (then its `.bak`) when shown
 and never writes. Text and filled rectangles only; letters only in the 18 and 20 point faces, which
 hold ASCII alone (no middle dot); every wording within the 196 px band (`GlanceTest`).
 
 | State | Line 1 | Line 2 |
 |---|---|---|
 | Morning (readiness today, before noon) | Energy 68 and a bar | "Slept 5h59, ready 63" |
-| Now | Energy 68 and a bar | "Resting, woke on 81" (the wake figure once the night is settled) |
+| Now | Energy 68 and a bar | "Energised, woke 81": Energy's level, and the wake figure once the night is settled ("Energy's five words", below) |
 | Learning (under three nights) | Energy 50 and a bar | "Learning: night 1 of 3" |
 | Stale (today, but over 45 minutes old) | "Energy 68", grey | "At 14:05" |
 | Not running / no file / no date | "X Energy" | "Open X Energy" / "Set the watch's date" |
 
 "Readiness" spelt out is 218 px with the night: past the band, so the morning line says "ready".
-The bar's colour is by band (75 green, 50 cyan, 25 amber, below brown). A preview of every state from
+The bar's colour is by Energy's level (80 green, 60 cyan, 40 pale cyan, 20 amber, below brown). A preview of every state from
 the real layout code: `docs/experiments/glance_preview.py` (`Tests/Host/tools/glance_preview`).
 
 ### Energy in the X apps' FIT files
@@ -1431,8 +1432,8 @@ see "Energy start", "Energy end" and "Readiness".
 `FamilyReader` reads the file (primary, then backup) into `FamilyView::energy` (8 bytes; the
 `DASH_VIEW` message still fits the pool). `DashWords` adds, after today's plan:
 
-- **Energy**: "68 · resting" (the state in lower case; "charging" while it charges; the figure alone
-  for no data); "Open X Energy" when the file is old (amber, except on the highlighted row, which the
+- **Energy**: "68 · energised" (Energy's level in lower case; "charging" while it charges, "off the
+  wrist" off it; the figure alone for no data); "Open X Energy" when the file is old (amber, except on the highlighted row, which the
   wheel draws white); "Date not set" with no clock; "Needs
   X Energy" with no file.
 - **Readiness**: "63 · short night", this morning's only, while X Energy runs.
@@ -1466,4 +1467,41 @@ Seven rows at most (`kMaxRows`). The screens: `hybridx-streak/docs/experiments/c
 
 - Readiness in X Training (not chosen).
 - Sessions from `act_*.json` feeding Energy's effort: still heart-rate zones only.
-- The store, the brand and the portal IDs: SL5.
+- The store and the brand: SL5.
+
+## Energy's five words (11 December 2026)
+
+Jon, with the glance on his wrist ("Energy 46 / Awake, woke on 81"): the user does not need telling they
+are awake; the word should say where their Energy stands. His words: **Drained, Low, Balanced, Energised,
+Fully charged**. By fifths, one rule for every screen (`energyLevel`, `energyLevelWord` and
+`energyLevelShown` in hybridx-link's `EnergyNow.hpp`, header-only, so every GUI can use it):
+
+| Energy | Word | App (`Palette::energy`) | Glance bar |
+|---|---|---|---|
+| 80 to 100 | Fully charged | LIME_SOFT | GREEN |
+| 60 to 79 | Energised | CYAN | CYAN |
+| 40 to 59 | Balanced | CYAN_LIGHT | CYAN_LIGHT |
+| 20 to 39 | Low | YELLOW_DARK (amber) | YELLOW_DARK |
+| 0 to 19 | Drained | ORANGE_DARK | BROWN |
+
+- Over Jon's two weeks he woke on 76 to 90 (Fully charged, now and then Energised), and his long days
+  ended on 9 to 14 (Drained), as he wanted those days to end.
+- **Where:** Home's word under the number (`Text::energyWord`; the state line above it stays, the app
+  being where the detail is); the glance's line 2; Streak's Your numbers ("68 · energised", lower case
+  as its other rows). The ring, the 24-hour line and the Trends bars take the level's colour.
+- **Not measured, not a level:** charging, off the wrist and no data keep their state word ("Charging",
+  "Off the wrist, woke 81"), because Energy is not being measured then.
+- **The glance says "woke 81", not "woke on 81":** "Balanced, woke on 81" is 197 px, one past the 196 px
+  band, and one wording for every level reads the same all day. "Fully charged" stands alone (204 px with
+  its waking); at 80 and over the waking is close to it anyway. `GlanceTest.EnergysFiveWords` checks
+  every level from 0 to 100 against the band.
+- **Checked:** the link's `LevelWordsByFifths`, X Energy's `Text` and `Glance` tests, Streak's `DashText`;
+  the glance preview (every level); `audit.sh`, 0 problems.
+
+## The portal's App IDs (11 December 2026)
+
+X Energy `A2D0E516924D45FE` and the X Energy Glance `136B65C77CA54C9A`, from Jon. Each is in its CMake
+file; the app's also in its manifest and simulator. A store install lives in `Apps/A2D0E516924D45FE`, so
+moving from a development install means copying `Data/` across (or it learns again for three nights) and
+deleting the development `.uapp` first: two copies would both start at boot and both write
+`energy_now.json`. The rest of SL5 (the packager, the brand, the images, previews and listing) is next.

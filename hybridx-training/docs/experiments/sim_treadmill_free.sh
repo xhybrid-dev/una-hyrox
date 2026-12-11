@@ -35,7 +35,9 @@ snap() { [ -n "$SHOTS" ] && mkdir -p "$SHOTS" && DISPLAY=$DISP timeout 10 import
 key 2; key 2; key 3; snap f1-treadmill-on      # Today -> Free run -> the Treadmill switch, on
 key 1                                          # back to Free run
 snap f2-free-run
-key 3 2                                        # R1: Start (no GPS fix to wait for)
+key 3 1                                        # R1: Start -> "Treadmill run" to confirm (0f3c220)
+snap f2b-mode
+key 3 2                                        # R1: yes (no GPS fix to wait for)
 snap f3-running
 sleep "$SECS"
 key 3 1                                        # R1: the action menu
