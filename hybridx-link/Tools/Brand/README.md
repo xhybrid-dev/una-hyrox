@@ -29,6 +29,11 @@ not yellow and black on all of them, but a varied, cohesive portfolio.
 | X Workout | Iron | graphite `#161618` | pink `#FF2E88` | `#EDEDED` | black |
 | X Streak | Glacier | navy `#0B1F33` | ice teal `#2EC4C4` | snow `#F4FAFB` | teal |
 | X Training | Cadence | aubergine `#24123F` | violet `#8B5CF6`, amber `#FFB020` | `#F4F0FB` | black |
+| X Energy | Charge | night black `#0E1311` | lime `#A3E635`, sleep lavender `#A5A6F6` | `#F3F8EA` | black |
+
+X Energy (Jon, 11 December 2026) and Hybrid Clock (Pulse) have colourways of their own but are not in
+`FAMILY`: they are not activity apps, so they are not on the family card or banner. Each has a "Works with
+your X apps" card instead (`links_card`, its content from the listing's `"links"`).
 
 Two of the colourways come from HybridX's own work: Engine is the "Build a Bigger Engine" VO2max
 campaign's palette, and Iron's pink is the HybridX app's pink mode.
@@ -46,8 +51,10 @@ campaign's palette, and Iron's pink is the HybridX app's pink mode.
   | Workout | a kettlebell | pink |
   | Streak | the summit | navy |
   | Training | the plan's climbing bars | violet |
+  | Energy | a crescent moon with a bolt in its hollow (no gauge, X Run's; no battery) | lime |
 
-- **Glances:** each glance has its app's glyph reversed onto the light colour.
+- **Glances:** each glance has its app's glyph reversed onto the light colour (X Energy's, whose disc is
+  lime, onto its night black).
 - **What it writes:**
   - **For the watch:** each app's `Resources/icon_60x60.png` and `icon_30x30.png`, and each
     glance's store icon `Resources/Glance/icon_60x60.png`.
@@ -85,7 +92,8 @@ UNA_SDK=/path/to/una-sdk python3 hybridx-link/Tools/Brand/store_images.py
 
 **The check:** the run fails if any text has less than 4.5:1 contrast. It measures each text
 block against the real pixels under it (the ground, the X, the watch), not against the card's
-base colour.
+base colour. It also fails if any text comes within 8 px of a card's edge, where it would be cut off
+(since 11 December 2026: X Energy's links card ran off the right edge and the contrast check could not see it).
 
 ## The asset pack (`pack_assets.py`)
 

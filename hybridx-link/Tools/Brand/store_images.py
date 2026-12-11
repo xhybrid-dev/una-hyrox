@@ -220,9 +220,53 @@ LISTINGS = {
              "Glance/previews/3-at-risk.png", False),
         ],
     },
+    # X Energy (SL5, 11 December 2026): every claim is X Energy's listing's (x-energy/docs/store/LISTING.md), checked
+    # against the app and its wellness rules (never "Body Battery", no stress, no sleep stages, nothing diagnosed).
+    "energy": {
+        "title": "X ENERGY", "kicker": "For UNA Watch",
+        "tagline": "Your energy, all day.",
+        "body": "An Energy score from 0 to 100, sleep and naps found by themselves, and readiness each morning.",
+        "hero": "previews/1-energy.png",
+        "cards": [
+            (["ENERGY,", "ALL DAY"], "0 to 100: it rises as you sleep and rest, and falls as you go. One word sums it up.",
+             "previews/4-today.png", False),
+            (["SLEEP,", "FOUND BY", "ITSELF"], "When you fell asleep and woke, and time asleep against the sleep you need. Nothing to press.",
+             "previews/3-sleep.png", True),
+            (["READY", "EACH", "MORNING"], "A readiness score when you wake, and what held it back.",
+             "previews/2-last-night.png", False),
+            (["YOUR", "TRENDS"], "Time asleep, sleeping heart rate, Energy on waking and how regular your sleep is.",
+             "previews/5-asleep.png", True),
+            (["WORKS WITH", "YOUR X APPS"], "@links", "@links", False),
+        ],
+        "links": {
+            "subline": "Nothing to set up. It works on its own.",
+            "sections": [
+                ("SAVES YOUR ENERGY IN", ["run", "trail", "ride", "workout", "training", "race"], None,
+                 ["At the start and end", "of each session."],
+                 "X Run · X Trail · X Ride · X Workout · X Training · HybridX Race"),
+                ("SHOWS IT IN", ["streak"], "X Streak", "Your Energy and readiness.", None),
+                ("ADD ITS GLANCE", ["energy-glance"], "X Energy Glance", "Your Energy on the glances screen.", None),
+            ],
+        },
+    },
+    "energy-glance": {
+        "kind": "energy", "glance": True, "name": "X Energy Glance", "needs": "X Energy",
+        "title": "X ENERGY GLANCE", "kicker": "For UNA Watch",
+        "tagline": "Your Energy, at a glance.",
+        "body": "Your Energy, its word and the Energy you woke on, on the glances screen. Needs X Energy.",
+        "hero": "Glance/previews/2-afternoon.png",
+        "cards": [
+            (["YOUR ENERGY,", "AT A GLANCE"], "The number, its word and a bar in its colour, without opening the app.",
+             "Glance/previews/2-afternoon.png", True),
+            (["HOW YOU", "SLEPT"], "Until noon: how long you slept and this morning's readiness.",
+             "Glance/previews/1-morning.png", False),
+            (["NEEDS", "X ENERGY"], "X Energy works it all out. The glance shows what it has saved.",
+             "Glance/previews/4-learning.png", True),
+        ],
+    },
 }
 
-FAMILY_NAMES = {"clock": "Hybrid Clock", "race": "HybridX Race", "run": "X Run", "trail": "X Trail", "ride": "X Ride",
+FAMILY_NAMES = {"clock": "Hybrid Clock", "energy": "X Energy", "race": "HybridX Race", "run": "X Run", "trail": "X Trail", "ride": "X Ride",
                 "workout": "X Workout", "streak": "X Streak", "training": "X Training"}
 
 # -- Colours on a card -----------------------------------------------------------------------
@@ -291,6 +335,11 @@ class Card:
 
     def check(self):
         for box, fg, what, text in self.blocks:
+            # Text that leaves the card is cut off: as much a failure as text that does not read (X Energy's links
+            # card ran off the right edge, 11 December 2026). Within 8 px of an edge counts as off it (the family
+            # banner's first column label is the closest any card comes, 22 px).
+            if box[0] < 8 or box[1] < 8 or box[2] > self.base.width - 8 or box[3] > self.base.height - 8:
+                LOW.append((self.name, what, text, "off the card"))
             x0, y0, x1, y1 = [int(round(v)) for v in box]
             x0, y0 = max(0, x0), max(0, y0)
             x1, y1 = min(self.base.width, x1), min(self.base.height, y1)
@@ -433,9 +482,23 @@ def square(cw, kind, number, card, app_dir, name, listing_name):
     return c.done(), size
 
 
-def links_card(cw, number, lines, name, listing_name):
-    """What the face needs and what each app adds (the clock's "links" card): which apps to have, which are
+# The clock's links card: what the face needs and what each app adds. A listing may give its own ("links").
+CLOCK_LINKS = {
+    "subline": "Nothing to set up. On its own it is a clean clock.",
+    "sections": [
+        ("ADD AT LEAST ONE", ["run", "trail", "ride", "workout", "training", "race"], None,
+         "Their sessions fill your week.",
+         "X Run · X Trail · X Ride · X Workout · X Training · HybridX Race"),
+        ("RECOMMENDED", ["streak"], "X Streak", "Your weekly target, streak and form.", None),
+        ("OPTIONAL", ["training", "run"], None, ["X Training: today's planned session", "X Run: your VO2max progress"], None),
+    ],
+}
+
+
+def links_card(cw, number, lines, name, listing_name, links=None):
+    """What a listing works with (the clock's "links" card, and X Energy's): which apps to have, which are
     recommended and which are optional. No watch on it: the message is the list."""
+    links = links or CLOCK_LINKS
     s = scheme(cw, False)
     c = Card(1080, 1080, s["ground"], name)
     c.snapshot()
@@ -444,7 +507,7 @@ def links_card(cw, number, lines, name, listing_name):
     y, _ = headline(c, M, M + 64, lines, 936, 110, s["text"])
     f = grotesk(34, 500)
     yy = y + 44
-    c.put((M, yy), "Nothing to set up. On its own it is a clean clock.", f, s["sub"], "la", what="sub")
+    c.put((M, yy), links["subline"], f, s["sub"], "la", what="sub")
     yy += 84
     ICON = 72
     fb = grotesk(34, 700)
@@ -478,11 +541,8 @@ def links_card(cw, number, lines, name, listing_name):
             yy += 40
         yy += 34
 
-    section("ADD AT LEAST ONE", ["run", "trail", "ride", "workout", "training", "race"], None,
-            "Their sessions fill your week.",
-            "X Run · X Trail · X Ride · X Workout · X Training · HybridX Race")
-    section("RECOMMENDED", ["streak"], "X Streak", "Your weekly target, streak and form.")
-    section("OPTIONAL", ["training", "run"], None, ["X Training: today's planned session", "X Run: your VO2max progress"])
+    for label, kinds, title, text, caption in links["sections"]:
+        section(label, kinds, title, text, caption)
     footer(c, s, M, 1080 - M)
     return c.done()
 
@@ -539,6 +599,8 @@ def banner(cw, kind, listing, app_dir, glance, name):
         badge = "For the X family"
     elif kind == "clock":
         badge = "Best with the X apps"
+    elif kind == "energy":
+        badge = "Works with the X apps"
     else:
         badge = "Counts in X Streak"
     tag(c, (M + 146, H - M - 120 - 70 + 46), badge, 24, s["text"])
@@ -628,20 +690,21 @@ def main():
         for i, card in enumerate(listing["cards"], start=1):
             slug = re.sub(r"[^a-z0-9]+", "-", " ".join(card[0]).lower().replace("'", ""))[:40].strip("-")
             if card[2] == "@links":
-                img, size = links_card(cw, i, card[0], "%s %s" % (key, slug), listing.get("name", FAMILY_NAMES[kind])), 0
+                img, size = links_card(cw, i, card[0], "%s %s" % (key, slug), listing.get("name", FAMILY_NAMES[kind]),
+                                       listing.get("links")), 0
             else:
                 img, size = square(cw, kind, i, card, app_dir, "%s %s" % (key, slug),
                                    listing.get("name", FAMILY_NAMES[kind]))
             img.save(os.path.join(out, "%02d-%s.png" % (n, slug)))
             n += 1
-        if not glance and kind != "clock":
+        if not glance and kind not in ("clock", "energy"):
             family_card(cw, key + " family", light=(kind != "race")).save(os.path.join(out, "%02d-the-x-family.png" % n))
         print("wrote", out)
     fam = os.path.join(ROOT, "hybridx-link", "docs", "brand")
     family_banner("family banner").save(os.path.join(fam, "family-banner.png"))
     print("wrote", os.path.join(fam, "family-banner.png"))
 
-    print("contrast: %d text blocks checked against the pixels under them, %d under 4.5:1"
+    print("contrast: %d text blocks checked against the pixels under them and the card's edges, %d under 4.5:1 or off the card"
           % (CHECKED[0], len(LOW)))
     for b in LOW:
         print("  LOW", b)

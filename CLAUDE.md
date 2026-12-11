@@ -698,7 +698,7 @@ link. The pre-release review's fixes (a plan was settled retroactively; the cloc
     compile check of the glance: Trail Quest's recipe with `hybridx-training/Software/Apps/HXTrainingGlance-CMake`
     into `hybridx-training/build/arm-glance`; its store images: `hybridx-link/Tools/Brand/store_images.py training-glance`.
 
-## X Energy (`x-energy/`) — SL3 built; at Gate SL3
+## X Energy (`x-energy/`) — SL5 built (the store release); at Gate SL5
 A fourteenth app (24 November 2026; first scoped as "X Sleep", named **X Energy** by Jon):
 automatic sleep and nap tracking, rest, and an all-day **Energy** score (0 to 100; Garmin's Body
 Battery idea, never that name), tied to the family's training load. **Gate SL0 passed**
@@ -722,7 +722,10 @@ App ID `136B65C77CA54C9A`, 11 December 2026); `energy_start`, `energy_end` and `
 22) in Run, X Training, Race, Trail, Workout and Ride; Energy and Readiness rows in Streak's Your
 numbers. Energy's level is one word by fifths (Jon, 11 December 2026): **Drained, Low, Balanced, Energised, Fully
 charged** (`HybridXLink::energyLevelWord`, header-only in the link's `EnergyNow.hpp`), on the glance, X Energy's Home and
-Streak's row. Next: SL5 (store; the draft listing `docs/store/LISTING.md`). SL4 (HRV) is dropped.
+Streak's row. **SL5, the store release, is built and at its gate** (11 December 2026, NOTES "SL5"): the **Charge** colourway
+(lime on night black, sleep lavender; a crescent moon and a bolt), off the family card as Hybrid Clock; untagged builds are
+`0.0.0-dev`; Gate SL5 is Jon's week with the final build beside the store's X apps (`docs/WATCH_TEST.md`), then the tag
+`energy-v1.0.0` (Jon's) releases both listings. SL4 (HRV) is dropped.
 - **Docs:** the desk study, the metric catalogue, Gate SL0, SL1, SL2 and the phases: `x-energy/docs/NOTES.md`;
   the probe's step-by-step: `PROBE.md`; the app's two weeks on the wrist: `WATCH_TEST.md`. Read `NOTES.md` at the start of each phase, and work only on it.
 - **Rules:** the same standing rules as Race apply. Also:
@@ -749,7 +752,7 @@ Streak's row. Next: SL5 (store; the draft listing `docs/store/LISTING.md`). SL4 
     `Software/Apps/LVGL-GUI` (as Streak's; anything it uses from the core is header-only); the watch
     build `Software/Apps/XEnergy-CMake` (app folder `XEnergy`, the portal's APP_ID `A2D0E516924D45FE` since 11 December 2026, the development one was `6B7557C2775E08B8`,
     Utility, autostart; tags `energy-vX.Y.Z` through `Software/cmake/energy-version.cmake`;
-    `XEnergy_<version>.uapp` from CI); placeholder icons `Resources/make_icons.py`;
+    `XEnergy_<version>.uapp` from CI, `0.0.0-dev` untagged); icons from `hybridx-link/Tools/Brand/make_icons.py`;
   - `Software/Libs/Link`: a **copy** of `hybridx-link` (edit the original, then
     `hybridx-link/Utilities/check-link-copies.sh --sync`);
   - the probe `Tools/Probe` (app folder `EnergyProbe`, development APP_ID `939CAA3975888E07`, 0.1.0,
@@ -779,6 +782,11 @@ Streak's row. Next: SL5 (store; the draft listing `docs/store/LISTING.md`). SL4 
     `UNA_SDK=... python3 x-energy/docs/experiments/glance_preview.py x-energy/build-tests/glance_preview <out.png>`;
     a local watch compile check: Trail Quest's recipe with `x-energy/Software/Apps/XEnergyGlance-CMake` into
     `x-energy/build/arm-glance`; `sim_run.sh` also checks the `energy_now.json` the app writes;
+  - the store (SL5): the packages `x-energy/Utilities/pack-store-zip.sh [--glance] [--expect-version X.Y.Z]` (CI artifacts
+    `energy-store-zip` and `energy-glance-store-zip`, dry runs until an `energy-v*` tag); the app's previews
+    `x-energy/docs/experiments/store_previews.sh [--recapture]` (eight, cut from `docs/screens/sl2-*.png`); the glance's
+    `glance_preview.py ... --store x-energy/Resources/Glance/previews`; the images `hybridx-link/Tools/Brand/store_images.py
+    energy energy-glance`; the listing and Jon's steps `x-energy/docs/store/LISTING.md`; `x-energy/CHANGELOG.md`;
   - the probe: its simulator `x-energy/Tools/Probe/Software/Apps/LVGL-GUI/simulator` (`TZ` moves its local
     time; `docs/experiments/probe_screens.sh`, `night_check.sh`); its logs: `python3
     x-energy/docs/experiments/probe_report.py <Logs dir> [--md out.md]`; a local watch compile check:

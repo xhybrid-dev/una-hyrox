@@ -173,6 +173,32 @@ now never sits at 0: a long day ends at about 10.
 5. **Battery saver:** how many days a charge, with it on?
 6. **Bedtime:** does a long, hard day now end at about 5 to 15?
 
+## Gate SL5: the final build beside the store's X apps (from 11 December 2026)
+
+SL5 makes X Energy ready for the store (NOTES "SL5"): the brand's icon (a crescent moon and a bolt on lime), the
+store packages and the listing. The app itself is SL3's, so this week is Gate SL3's questions (above) answered
+with the build that will go to the store, beside the X apps you now have from the store.
+
+1. **Install**, from the newest green **Watch builds** run on `claude/trusting-knuth-wwpbda`, over USB. Only
+   X Energy and its glance: keep the store's X apps and X Streak as they are.
+
+   | What | File in watch-apps | Folder on the watch |
+   |---|---|---|
+   | X Energy (copy over the old one; keep `Data/`) | `XEnergy_0.0.0-dev.uapp` | `Apps/XEnergy/` |
+   | Its glance (copy over the old one) | `XEnergyGlance_0.0.0-dev.uapp` | `Apps/XEnergyGlance/` |
+
+   Delete the old `XEnergy_0.1.0.uapp` and `XEnergyGlance_0.1.0.uapp` from those folders first, so each holds one
+   `.uapp`. Untagged builds are now called 0.0.0-dev; the store's will be 1.0.0, built from the same code. Eject
+   safely and **power the watch off and on**.
+2. **The icon:** X Energy's new icon in the app list (a crescent moon and a bolt on a lime disc), at both sizes.
+3. **Gate SL3's steps 2 to 5** (above): the glance through a day, an activity in each store X app you use and its
+   three cards in the UNA app, Streak's Your numbers, Battery saver for three or four days.
+4. **Send back** the answers to Gate SL3's six questions, the photos, and the `Data/` folder.
+
+**When it passes:** tag `energy-v1.0.0` and upload, as `docs/store/LISTING.md`, "Jon's steps on release day". That
+includes moving from this USB install to the store's: copy `Apps/XEnergy/Data` off, delete `Apps/XEnergy` and
+`Apps/XEnergyGlance`, install both from the store, and copy `Data` into `Apps/A2D0E516924D45FE/`.
+
 ## Removing it
 
 Over USB, delete the folder `Apps/XEnergy` (copy `Data` first), then restart the watch.

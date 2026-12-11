@@ -6,9 +6,9 @@
 #
 # una-version.sh normalises only apps-v / sdk-v / v, so "energy-v1.2.0" comes
 # back verbatim and app_merging.py would reject it: strip the prefix here, and
-# fall back for anything that is not X.Y.Z (untagged or dirty trees). X Energy
-# has no tag yet: its SL2 test builds, on Jon's wrist for Gate SL2, are 0.1.0
-# until the first energy-v tag (NOTES "SL2").
+# fall back for anything that is not X.Y.Z (untagged or dirty trees) to
+# 0.0.0-dev, as Hybrid Clock's does, so pack-store-zip.sh treats such a build as
+# a dry run. Until SL5 the fallback was 0.1.0 (NOTES "SL5").
 #
 # A -DBUILD_VERSION=... on the command line still wins.
 if(NOT DEFINED BUILD_VERSION)
@@ -21,7 +21,7 @@ if(NOT DEFINED BUILD_VERSION)
     string(REGEX MATCH "BUILD_VERSION=([^\n]+)$" _unused "${_energy_version_out}")
     string(REGEX REPLACE "^energy-v" "" _energy_version "${CMAKE_MATCH_1}")
     if(NOT _energy_version MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
-        set(_energy_version "0.1.0")
+        set(_energy_version "0.0.0-dev")
     endif()
     set(BUILD_VERSION "${_energy_version}")
     message("X Energy BUILD_VERSION: ${BUILD_VERSION} (from energy-v* tags)")

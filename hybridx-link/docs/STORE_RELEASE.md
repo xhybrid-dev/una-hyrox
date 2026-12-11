@@ -748,3 +748,38 @@ new tag on publish**; **Target** the branch `claude/trusting-knuth-wwpbda` at it
 
 **Before uploading:** the UNA app check above (an outdoor X Run activity: is there an empty "Distance estimate" card?), and
 the usual USB check of each tag's own `.uapp` (release-day step 5). The release notes are "What's new" above.
+
+## X Energy 1.0.0 (two new listings; prepared 11 December 2026, SL5)
+
+X Energy (`x-energy/`) and its glance, each its own listing, both released by one tag. The listing's text, what goes in each
+zip, the previews' order and Jon's steps: `x-energy/docs/store/LISTING.md`. The changes: `x-energy/CHANGELOG.md`.
+
+| Listing | Zip (CI artifact) | Tag | App ID |
+|---|---|---|---|
+| X Energy (new, a utility that starts with the watch) | `XEnergy-<v>.zip` (`energy-store-zip`) | `energy-v1.0.0` | the portal's `A2D0E516924D45FE` (Jon, 11 December 2026) |
+| X Energy Glance (new, needs X Energy) | `XEnergyGlance-<v>.zip` (`energy-glance-store-zip`) | the same tag | the portal's `136B65C77CA54C9A` (Jon, 11 December 2026) |
+
+- **The brand:** the Charge colourway (lime `#A3E635` on night black, the app's sleep lavender second; Jon, 11 December 2026),
+  a crescent moon with a bolt in its hollow. Not on the family card, as Hybrid Clock: a "Works with your X apps" card instead.
+- **Before the tag:** Gate SL5, Jon's week with the final build beside the store's X apps (`x-energy/docs/WATCH_TEST.md`).
+- **The order:** the app, then the glance (it needs the app).
+- **The move to the store's install** on Jon's own watch: copy `Apps/XEnergy/Data` off, delete `Apps/XEnergy` (two copies would
+  both start at boot and both write `energy_now.json`), install from the store, copy `Data` into `Apps/A2D0E516924D45FE/`.
+- **Asked of UNA, not yet answered:** whether a full-time autostart service is acceptable in the store (X Energy NOTES,
+  "Questions for UNA" 6). Worth asking before the upload: it is the one thing that could get the listing refused.
+
+### Checked on 11 December 2026 (here)
+
+- Both built for the watch at `-DBUILD_VERSION=1.0.0` (Trail Quest's local recipe; CI's build is the one to install).
+- Both packagers pass with `--expect-version 1.0.0`: the App IDs agree in the CMake files, the manifests and the simulator; the
+  manifests pass the SDK's validators and the portal's own rule (the nine activity keys, no `previews` key); appVersion and
+  minKernelVersion (1.4.0) are stamped from the binary. A wrong version and an untagged `0.0.0-dev` build are refused as a
+  release; an untagged build packages as a dry run.
+- The store images pass the contrast check and the new edge check (`hybridx-link/Tools/Brand/README.md`); every other
+  listing's icons, the clock's links card and the family banner came out byte-identical.
+- Every claim in the listing, the store images and the CHANGELOG checked against the app and X Energy's wellness rules:
+  never "Body Battery", no "stress", no sleep stages, nothing diagnosed, "a wellness app, not a medical device".
+
+**Found while checking, not changed here:** the family card (`06-the-x-family.png`) of HybridX Race, X Run, X Ride, X Workout
+and X Streak still shows six apps (made on 9 November, before X Training joined), and Streak's cards 03 and 04 show its
+screens from before S9. `store_images.py` makes them afresh; they need uploading only at each listing's next update.

@@ -438,6 +438,40 @@ jobs:
           name: clock-store-zip
           path: |
             x-clock/Output/HybridClock-*.zip
+
+      - name: X Energy store packages
+        # X Energy's two listings (x-energy/docs/store/LISTING.md, hybridx-link/docs/STORE_RELEASE.md), from
+        # x-energy/Utilities/pack-store-zip.sh (X Training's): the app, then with --glance its glance, each
+        # with its .uapp, manifest, icon and previews. Dry runs unless the push is an energy-v* tag, when the
+        # script also refuses a binary whose version is not the tag's and a package still carrying a
+        # development APP_ID. One tag releases both: they are built from the same commit and version.
+        run: |
+          export UNA_SDK=$GITHUB_WORKSPACE/una-sdk
+          EXPECT=""
+          case "${GITHUB_REF_NAME:-}" in
+            energy-v*) EXPECT="--expect-version ${GITHUB_REF_NAME#energy-v}" ;;
+          esac
+          # shellcheck disable=SC2086
+          bash x-energy/Utilities/pack-store-zip.sh $EXPECT
+          # shellcheck disable=SC2086
+          bash x-energy/Utilities/pack-store-zip.sh --glance $EXPECT
+
+      - name: Upload the X Energy store package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: energy-store-zip
+          path: |
+            x-energy/Output/XEnergy-*.zip
+          if-no-files-found: error
+
+      - name: Upload the X Energy Glance store package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: energy-glance-store-zip
+          path: |
+            x-energy/Output/Glance/XEnergyGlance-*.zip
+          if-no-files-found: error
+
       - name: X Training Dev build
         # A side-by-side test copy, for trying a change on a watch before a store release
         # (hybridx-training/docs/NOTES.md, "Target pace in the FIT file"): the development
@@ -654,11 +688,13 @@ jobs:
 
       - name: X Energy settings declaration
         # The manifest's configFields and the app's AppConfig table must agree
-        # (una-sdk Docs/app-config-fields.md 5.1).
+        # (una-sdk Docs/app-config-fields.md 5.1). The glance's manifest declares none.
         run: |
           python3 una-sdk/Utilities/Scripts/app_packer/validate_app_config.py \
             --check x-energy/Resources/app-manifest.json \
             --check-bounds x-energy/Software/Libs/App/Sources/AppConfigFields.cpp
+          python3 una-sdk/Utilities/Scripts/app_packer/validate_app_config.py \
+            --check x-energy/Resources/Glance/app-manifest.json
 
       - name: X Energy host tests
         # The Energy Probe's core, and the app's: the minute, sleep, day and Energy rules over

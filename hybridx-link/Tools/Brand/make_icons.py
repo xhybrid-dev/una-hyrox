@@ -11,7 +11,8 @@ grid and rendered:
   - for the store page and socials, 1024 px in full brand colour:
     hybridx-link/docs/brand/icons/<app>-1024.png.
 The glances carry no icon on the watch (APP_TYPE Glance); each has its own store icon, its
-app's glyph reversed onto the light colour: Resources/Glance/icon_60x60.png.
+app's glyph reversed (onto the light colour; X Energy's, whose disc is lime, onto its night black):
+Resources/Glance/icon_60x60.png.
 
     python3 hybridx-link/Tools/Brand/make_icons.py
 
@@ -157,8 +158,20 @@ def g_clock(pen, c, c2):
     pen.img.alpha_composite(x, (round(pen.p(30) - x.width / 2), round(pen.p(30) - h / 2)))
 
 
+def g_energy(pen, c, c2, disc):
+    # Sleep recharges you: a crescent moon with a lightning bolt in its hollow (X Energy). No gauge (X Run's)
+    # and no battery. The crescent is a disc with a second disc in the ground colour cut from its upper right.
+    # The bolt stays inside the cut, clear of the crescent, so the two read apart at 30 px.
+    pen.circle(29.0, 32.5, 17.5, fill=c)
+    pen.circle(40.0, 22.0, 15.0, fill=disc)
+    pen.poly([(43.0, 10.5), (33.5, 25.5), (40.0, 25.5), (36.5, 34.5), (48.0, 19.0), (41.5, 19.0), (48.5, 10.5)], c2)
+
+
 GLYPHS = {"race": g_race, "run": g_run, "trail": g_trail, "ride": g_ride,
-          "workout": g_workout, "streak": g_streak, "training": g_training, "clock": g_clock}
+          "workout": g_workout, "streak": g_streak, "training": g_training, "clock": g_clock,
+          "energy": g_energy}
+# Glyphs that cut into the disc are given its colour too.
+CUTS = {"energy"}
 
 
 def icon(kind, size, disc, glyph, glyph2, ss=4):
@@ -166,7 +179,10 @@ def icon(kind, size, disc, glyph, glyph2, ss=4):
     big = Image.new("RGBA", (size * ss, size * ss), (0, 0, 0, 0))
     pen = Pen(big)
     pen.disc(disc + (255,))
-    GLYPHS[kind](pen, glyph + (255,), glyph2 + (255,))
+    if kind in CUTS:
+        GLYPHS[kind](pen, glyph + (255,), glyph2 + (255,), disc + (255,))
+    else:
+        GLYPHS[kind](pen, glyph + (255,), glyph2 + (255,))
     return big.resize((size, size), Image.BOX)
 
 
@@ -182,6 +198,7 @@ def master_colours(kind, glance=False):
         "streak":  (cw["dark"], cw["accent"], cw["light"]),
         "training": (cw["accent"], (255, 255, 255), cw["accent2"]),
         "clock":   (cw["dark"], cw["accent"], (255, 255, 255)),
+        "energy":  (cw["accent"], cw["dark"], cw["dark"]),
     }
     disc, g1, g2 = table[kind]
     if glance:
@@ -191,6 +208,8 @@ def master_colours(kind, glance=False):
             return cw["light"], cw["dark"], cw["accent"]
         if kind == "training":
             return cw["light"], cw["dark"], cw["accent2"]
+        if kind == "energy":
+            return cw["dark"], cw["accent"], cw["accent2"]
     return disc, g1, g2
 
 
@@ -203,12 +222,15 @@ def grid_colours(kind, glance=False):
             return (255, 255, 255), (85, 0, 0), (255, 0, 0)
         if kind == "training":
             return (255, 255, 255), (85, 0, 170), (255, 170, 0)
+        if kind == "energy":
+            return (0, 0, 0), (170, 255, 0), (170, 170, 255)
     return ic["disc"], ic["glyph"], ic["glyph2"]
 
 
 def main():
     os.makedirs(OUT_MASTERS, exist_ok=True)
-    listings = [(k, False) for k in brand.FAMILY] + [("clock", False), ("streak", True), ("run", True), ("training", True)]
+    listings = [(k, False) for k in brand.FAMILY] + [("clock", False), ("energy", False), ("streak", True), ("run", True),
+                                                     ("training", True), ("energy", True)]
     previews = []
     for kind, glance in listings:
         cw = brand.COLOURWAYS[kind]

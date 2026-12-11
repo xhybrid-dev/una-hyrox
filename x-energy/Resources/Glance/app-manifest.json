@@ -1,0 +1,23 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "glance"
+  ],
+  "name": "X Energy Glance",
+  "icon": "icon.png",
+  "binary": "XEnergyGlance.uapp",
+  "appVersion": "1.0.0",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [],
+  "description": "X Energy's figures on the glances screen: Energy from 0 to 100 with a bar in its colour, and a line that says where it stands (Drained, Low, Balanced, Energised or Fully charged) and the Energy you woke on. Before noon it shows how long you slept and this morning's readiness. Needs the X Energy app, which works it all out; the glance only reads it.",
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": false,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "stravaExport": false,
+  "id": "136B65C77CA54C9A"
+}
