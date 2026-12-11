@@ -1268,6 +1268,13 @@ the odometer restarted or carried on. **Unverified on a watch.**
 6. A paused run left open on the paused menu is unchanged; force-stopping the app (`COMMAND_APP_STOP`)
    while replaying keeps the run parked.
 
+**The paused menu's new row and the scripts (11 December 2026).** Resume later is the second row of a plain
+run's paused menu (Resume, Resume later, Summary, Save & End, Discard), so Save & End is three L2 presses
+from the top, not two. `sim_run.sh` (Save, and `DISCARD=1`) and `hybridx-link/docs/experiments/family_check.sh`
+still pressed twice and held R1 on Summary: the run was never saved, and the family check's count was one short
+from X Run on. Both now press past Resume later; `sim_resume.sh` already did. Re-checked: `sim_run.sh 30` (saved,
+the link entry), `DISCARD=1` (no `.fit`) and the family check.
+
 ### X Energy's figures in a resumed run (11 December 2026; X Energy SL3)
 
 A run reads X Energy's `energy_now.json` at its first start (`energy_start`, `readiness`) and at the
