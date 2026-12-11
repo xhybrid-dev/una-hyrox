@@ -86,7 +86,7 @@ key 1; key 1; key 1                       # L1 back round to the totals face
 key 3 1                                   # R1: action menu (pauses)
 snap 04-menu
 if [ "${DISCARD:-0}" = 1 ]; then
-    key 2; key 2; key 2                   # L2 three times: Discard
+    key 2; key 2; key 2; key 2            # L2 four times: Discard (Resume, Resume later, Summary, Save & End, Discard)
     hold 3 3                              # hold R1: discard
     sleep 3
     snap 05-discarded
@@ -95,7 +95,7 @@ if [ "${DISCARD:-0}" = 1 ]; then
     grep -E "Treadmill|discard" "$LOG" | sed 's/^ *//'
     exit 0
 fi
-key 2; key 2                              # L2 twice: Save
+key 2; key 2; key 2                       # L2 three times: Save & End (past Resume later and Summary)
 hold 3 3                                  # hold R1: save
 sleep 1
 snap 05-saved-screen                      # "Saved", or the Streak line if Streak has left its summary

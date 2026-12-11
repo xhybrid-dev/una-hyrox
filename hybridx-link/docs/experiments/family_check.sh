@@ -141,13 +141,13 @@ run_again() {   # X Run opens once more, after X Training's save: it reads X Tra
     start Run 91 "$(bin hybridx-run HybridXRunSimulator)" Run-2; sleep 8
     cleanup; PIDS=()
 }
-run_app() {   # Run: R1 start; R1 menu; L2 L2 Save; hold R1
+run_app() {   # Run: R1 start; R1 menu; L2 L2 L2 Save & End (past Resume later and Summary); hold R1
     start Run 91 "$(bin hybridx-run HybridXRunSimulator)"; gpsfix Run
     if [ "${TREADMILL:-0}" = 1 ]; then
         key 91 2; key 91 3; key 91 1        # L2 to the Treadmill switch, R1 on, L1 back to Start
     fi
     key 91 3 2; sleep "$SECS"
-    key 91 3 1; key 91 2; key 91 2; hold 91 3 3; sleep 4
+    key 91 3 1; key 91 2; key 91 2; key 91 2; hold 91 3 3; sleep 4
     if [ "${TREADMILL:-0}" = 1 ]; then
         key 91 4 3                          # the distance screen: R2 keeps the estimate
     fi
