@@ -69,7 +69,8 @@ private:
     void refreshSettings();
 
     // --- the family's files and the face ---
-    void readFamilyNow(const char* why, uint32_t minGapMs);
+    /// Read the family's files now, unless the last read was under @p minGapMs ago; true if it read.
+    bool readFamilyNow(const char* why, uint32_t minGapMs);
     void feedHistory(const HybridClock::ClockData& c);
     void saveHistoryNow();
     void loadSettingsFiles();

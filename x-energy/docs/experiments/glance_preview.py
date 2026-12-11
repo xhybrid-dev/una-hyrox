@@ -61,8 +61,8 @@ binary, out = argv[0], argv[1]
 args = argv[2:5] if len(argv) > 4 else ["240", "60", "32"]
 # Store previews: (file name, panel name from tools/glance_preview.cpp).
 STORE = [("1-morning.png", "Morning"),
-         ("2-afternoon.png", "Afternoon, resting"),
-         ("3-evening.png", "Evening, after a run"),
+         ("2-afternoon.png", "Afternoon, energised"),
+         ("3-evening.png", "Evening, balanced"),
          ("4-learning.png", "Learning")]
 lines = subprocess.run([binary] + args, capture_output=True, text=True, check=True).stdout.splitlines()
 

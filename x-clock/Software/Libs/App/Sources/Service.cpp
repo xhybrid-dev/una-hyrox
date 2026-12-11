@@ -17,6 +17,7 @@
 
 #include "CivilDate.hpp"
 #include "FaceStore.hpp"
+#include "LocalClock.hpp"
 
 #include "SDK/Messages/CommandMessages.hpp"
 #include "SDK/Messages/MessageGuard.hpp"
@@ -48,7 +49,6 @@ constexpr const char* kVersion = BUILD_VERSION;   // the build's own (clock-v* t
 constexpr const char* kVersion = "dev";
 #endif
 constexpr uint32_t kBattPeriodMs   = 60000;
-constexpr uint32_t kSaneUtc        = 1577836800u;    ///< 2020-01-01: before this the clock is unset
 constexpr uint32_t kStartupGraceMs = 20000;          ///< a GUI that has not come up by then is not coming (counted from the end of start()):
                                                      ///< the first load of a 220 KB app is slow, and a service that left at 5 s took the face's
                                                      ///< data with it, leaving the GUI drawing "--:--" until it was loaded again (Jon, 2 Dec)
@@ -124,14 +124,22 @@ void Service::run()
                 leaveWhy = "GUI stopped";   // a face's service is its GUI's: when the GUI goes, so does it
                 break;
 
-            case SDK::MessageType::COMMAND_APP_NOTIF_GUI_RUN:
+            case SDK::MessageType::COMMAND_APP_NOTIF_GUI_RUN: {
                 mGuiStarted = true;
                 event("gui", "run");
+                // The time first, with the 12-hour setting start() read: the face draws it before the slower
+                // work below (NOTES "Loading faster"). Then the settings again, the family's files (the only
+                // read of a cold start), and the view.
+                sendClock();
+                LOG_INFO("gui run: the clock sent first\n");   // before the read below (docs/experiments/load_check.sh)
+                const bool is12h = mIs12h, monthFirst = mMonthFirst;
                 refreshSettings();
                 readFamilyNow("gui run", 0);
-                sendClock();
+                if (mIs12h != is12h || mMonthFirst != monthFirst) {
+                    sendClock();
+                }
                 sendView(true);
-                break;
+            } break;
 
             case SDK::MessageType::EVENT_SENSOR_LAYER_DATA: {
                 auto* e = static_cast<SDK::Message::Sensor::EventData*>(msg);
@@ -139,12 +147,21 @@ void Service::run()
                 onSensor(static_cast<uint16_t>(e->handle), batch);
             } break;
 
-            case CustomMessage::GUI_REFRESH:
-                refreshSettings();
-                readFamilyNow("resume", kResumeReadGapMs);
+            case CustomMessage::GUI_REFRESH: {
+                // What the face already knows first (the time, the last view), then the slower checks: the
+                // settings (Settings is where the wearer may have been) and, at most every 20 s, the files.
                 sendClock();
                 sendView(true);
-                break;
+                const bool is12h = mIs12h, monthFirst = mMonthFirst;
+                refreshSettings();
+                const bool read = readFamilyNow("resume", kResumeReadGapMs);
+                if (mIs12h != is12h || mMonthFirst != monthFirst) {
+                    sendClock();
+                }
+                if (read || mIs12h != is12h || mMonthFirst != monthFirst) {
+                    sendView(false);   // only if what the screen shows has changed
+                }
+            } break;
 
             case CustomMessage::GUI_REPORT: {
                 const auto* m = static_cast<CustomMessage::GuiReport*>(msg);
@@ -171,32 +188,7 @@ void Service::run()
 
 ClockData Service::clockNow(uint32_t* utcOut) const
 {
-    ClockData c;
-    const uint32_t utc = static_cast<uint32_t>(std::time(nullptr));
-    if (utcOut != nullptr) {
-        *utcOut = utc;
-    }
-    c.valid      = utc >= kSaneUtc ? 1 : 0;
-    c.is12h      = mIs12h ? 1 : 0;
-    c.monthFirst = mMonthFirst ? 1 : 0;
-    const time_t t = static_cast<time_t>(utc);
-    struct tm tm {};
-    if (localtime_r(&t, &tm) != nullptr) {
-        c.day    = daysFromCivil(tm.tm_year + 1900, static_cast<uint32_t>(tm.tm_mon + 1), static_cast<uint32_t>(tm.tm_mday));
-        c.hour   = static_cast<uint8_t>(tm.tm_hour % 24);
-        c.minute = static_cast<uint8_t>(tm.tm_min % 60);
-        c.second = static_cast<uint8_t>(tm.tm_sec % 60);
-    } else {
-        c.day    = static_cast<int32_t>(utc / 86400u);
-        c.hour   = static_cast<uint8_t>((utc / 3600u) % 24u);
-        c.minute = static_cast<uint8_t>((utc / 60u) % 60u);
-        c.second = static_cast<uint8_t>(utc % 60u);
-    }
-    const CivilDate d = civilFromDays(c.day);
-    c.wday  = weekdayOfDay(c.day);
-    c.mday  = d.day;
-    c.month = d.month;
-    return c;
+    return readLocalClock(mIs12h, mMonthFirst, utcOut);   // the GUI reads the same clock the same way (LocalClock.hpp)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -264,8 +256,13 @@ void Service::onMinute(const ClockData& c)
         feedHistory(c);
         const int32_t hourKey = c.day * 24 + c.hour;
         if (hourKey != mHourKey) {
+            // Not on the first minute: the history was loaded a moment ago and nothing has come in since, and
+            // a cold start's first minute is on the way to the face's first frame (NOTES "Loading faster").
+            const bool firstMinute = mHourKey < 0;
             mHourKey = hourKey;
-            saveHistoryNow();
+            if (!firstMinute) {
+                saveHistoryNow();
+            }
         }
         if (c.minute % kReadEveryMin == 0 && mFamilyRead) {
             readFamilyNow("tick", 0);
@@ -293,7 +290,11 @@ void Service::onNewDay(const ClockData& c)
     std::snprintf(d, sizeof(d), "day=%ld light=%s wrist=%s", static_cast<long>(c.day),
                   lightOn(mCfg.light.setting, c.day) ? "on" : "off", mWristOn ? "on" : "off");
     event("day", d);
-    readFamilyNow("new day", 0);
+    if (!first || mGuiStarted) {
+        readFamilyNow("new day", 0);
+    }
+    // else a cold start: the GUI's start (COMMAND_APP_NOTIF_GUI_RUN) reads the files once, after sending the
+    // time; reading them here as well made the face wait for two reads (NOTES "Loading faster").
 }
 
 void Service::feedHistory(const ClockData& c)
@@ -303,11 +304,11 @@ void Service::feedHistory(const ClockData& c)
     }
 }
 
-void Service::readFamilyNow(const char* why, uint32_t minGapMs)
+bool Service::readFamilyNow(const char* why, uint32_t minGapMs)
 {
     const uint32_t nowMs = mKernel.sys.getTimeMs();
     if (mFamilyRead && minGapMs > 0 && static_cast<uint32_t>(nowMs - mFamilyMs) < minGapMs) {
-        return;   // a resume that follows another closely: nothing new to learn
+        return false;   // a resume that follows another closely: nothing new to learn
     }
     mFamilyMs = nowMs;
     uint32_t utc = 0;
@@ -331,6 +332,7 @@ void Service::readFamilyNow(const char* why, uint32_t minGapMs)
                   mFamily.hasPlan ? "ok" : (mFamily.planFound ? "bad" : "none"),
                   mFamily.vo2Ok ? "ok" : (mFamily.vo2Found ? "bad" : "none"), formText);
     event("read", d);
+    return true;
 }
 
 // ---------------------------------------------------------------------------------------------

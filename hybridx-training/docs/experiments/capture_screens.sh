@@ -113,7 +113,8 @@ for sc in $SCENARIOS; do
         start_sim
         snap session-main; key 3; snap session-today
         key 2; snap session-step1; key 2; snap session-step2; key 2; snap session-step3
-        key 1; key 1; key 1; key 3 2; snap session-countdown ;;
+        key 1; key 1; key 1; key 3 1; snap session-mode           # R1: Treadmill or GPS run?
+        key 3 2; snap session-countdown ;;                         # R1: yes, the countdown
     done)
         config 1 22:00 "$DAYS_TODAY" "$LONG_TODAY"
         planfile "$DAYS_TODAY" "$LONG_TODAY" "$(monday_weeks -4)" "[$TODAY,7,1,0]"
@@ -202,7 +203,7 @@ for sc in $SCENARIOS; do
         config 1 22:00 "$DAYS_TODAY" "$LONG_TODAY"
         planfile "$DAYS_TODAY" "$LONG_TODAY" "$(monday_weeks -2)"
         start_sim
-        key 3 2; snap reps-today; key 3 8          # Today; R1: the countdown, then the warm-up's card
+        key 3 2; snap reps-today; key 3 1; key 3 8   # Today; R1: GPS run?; R1: the countdown, then the warm-up's card
         snap reps-warmup; sleep 3; key 4 4         # the card gone, R2: the first rep (its card, 3 s)
         sleep 14; snap reps-rep1; key 4 1          # 400 m, ended by hand after about 15 s
         snap reps-card                             # the jog's card: "Last rep", "aim"
@@ -213,7 +214,7 @@ for sc in $SCENARIOS; do
         config 1 22:00 "$DAYS_LONG" "$LONG_LONG"
         planfile "$DAYS_LONG" "$LONG_LONG" "$(monday_weeks -3)"
         start_sim
-        key 3 2; snap trial-today; key 3 8         # Today; R1: the countdown, then the warm-up's card
+        key 3 2; snap trial-today; key 3 1; key 3 8  # Today; R1: GPS run?; R1: the countdown, then the warm-up's card
         snap trial-warmup; sleep 3
         key 4 2; snap trial-tap                    # a tap: still the warm-up
         grep -cE "Planned session started" "$LOG" | sed 's/^/  sessions started: /'

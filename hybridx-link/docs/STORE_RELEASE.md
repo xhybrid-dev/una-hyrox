@@ -232,6 +232,8 @@ Counts in X Streak.
 >   5 km, and how evenly you paced it.
 > - **Treadmill mode:** speed and distance from your cadence; enter the console's distance
 >   after the run.
+> - **Resume later:** pause for a coffee, leave the app, and carry on where you left off next
+>   time.
 > - Counts in **X Streak**, with its training load. The Saved screen shows your week.
 > - Add the **VO2max Glance** to see your figure on the glances screen.
 >
@@ -618,3 +620,89 @@ X Workout 1.1.0, X Ride 1.1.0 and X Training 1.3.0; each CHANGELOG's "Unreleased
 - Streak's 214 host tests, `hybridx-link`'s 58, and the family check (46 of 46).
 
 **Tag:** `streak-v1.2.0`, on the branch's head after the merge of PR #75 (S10) into `main`.
+
+## The December 2026 release (11 December 2026)
+
+Jon asked for the store builds on 11 December, once Energy's five words and the face's faster start were in. Eight
+listings change. Each CHANGELOG has its section dated 11 December (Race has none: its notes are below). Each tag builds
+that app's `*-store-zip` in CI, and the packager refuses a binary whose version is not the tag's.
+
+| Listing | New version | Tag | What changes |
+|---|---|---|---|
+| X Run | 1.2.0 | `run-v1.2.0` | Resume later; form on Saved; ready for X Energy |
+| X Training | 1.3.0 | `training-v1.3.0` | target pace in the file; Treadmill or GPS confirm; form on Saved; ready for X Energy |
+| HybridX Race | 1.2.0 | `apps-v1.2.0` (and `race-v1.2.0`, a label) | counts X Training in the Streak line; form on Saved; ready for X Energy |
+| X Trail | 1.3.0 | `trail-v1.3.0` | ready for X Energy (form on Saved came in 1.1.0) |
+| X Workout | 1.1.0 | `workout-v1.1.0` | form on Saved; ready for X Energy |
+| X Ride | 1.1.0 | `ride-v1.1.0` | form on Saved; ready for X Energy |
+| X Streak | 1.3.0 | `streak-v1.3.0` | Energy and readiness in Your numbers |
+| Hybrid Clock | 1.0.1 | `clock-v1.0.1` | the time on the first frame |
+
+- **Race's version comes from `apps-v*`** (the SDK's `una_app_setup_version`), and CI's Race packager checks that tag;
+  `race-v1.2.0` only names the same commit, as `race-v1.1.0` did.
+- **X Streak Glance does not change:** its code is the same as at `streak-v1.2.0`. The tag builds a glance zip at 1.3.0 too;
+  leave it, and the glance stays 1.2.0 on the store.
+- **Not in this release:** X Energy and its glance (their portal IDs are in, `A2D0E516924D45FE` and `136B65C77CA54C9A`;
+  the rest is SL5: X Energy NOTES and `x-energy/docs/store/LISTING.md`), X Training Glance (still the development ID),
+  X Weigh-in, Knitting and Trail Quest (no app change since their last tags), VO2max Glance (unchanged).
+- **"Ready for X Energy":** each activity app saves Energy at the start and the end and this morning's readiness in its
+  file (developer fields 20 to 22), read from X Energy's `energy_now.json`. Until X Energy is installed the fields are
+  declared but hold FIT's invalid value. **Not yet seen:** what the UNA app shows for them then. X Run's outdoor runs have
+  carried an invalid developer field since 1.0.0 (`distance_estimate`, set only on a treadmill), so one of Jon's outdoor
+  X Run activities in the UNA app answers it: no "Distance estimate" card there means no empty Energy cards either. If it
+  does show an empty card, do not upload: the fix (declare the fields only when X Energy's file is there, as X Training's
+  `target_pace` is) would come as patch versions.
+- **The order:** any. Each app reads and writes the shared files as before (the link's format is unchanged since
+  16 November; `energy_now.json` is new and optional). Streak 1.3.0's Energy rows say "Needs X Energy" until it is installed.
+- **Untried on a watch** (Jon chose to ship them as merged, 11 December): X Run's Resume later, and X Training's
+  `target_pace` card in the UNA app. Both are simulator-checked (X Run NOTES "Resume later"; X Training NOTES "Target pace in
+  the FIT file").
+
+### What's new (paste into the portal's release notes)
+
+**X Run 1.2.0:**
+> - **Resume later:** stopping for a coffee? Pause, choose Resume later and leave the app. Next time X Run opens it asks
+>   whether to carry on, and the run comes back paused where you left it. It is saved as one run when you finish.
+> - **Your form after a save:** with X Streak installed, the Saved screen says where your form now stands ("Form now -18,
+>   building").
+> - Ready for X Energy (coming to the store): your Energy at the start and end of each run, and this morning's
+>   readiness, saved with the run.
+
+**X Training 1.3.0:**
+> - **Your target pace in the activity:** a session with pace targets saves each step's target with your run, beside the
+>   pace you ran.
+> - **Treadmill run or GPS run?** After Start, one screen says which it will be, so the Treadmill switch is never missed.
+>   R1 goes on, R2 goes back.
+> - **Your form after a save:** with X Streak installed, the Saved screen says where your form now stands.
+> - Ready for X Energy (coming to the store): your Energy at the start and end of each session, and this morning's
+>   readiness, saved with the run.
+
+**HybridX Race 1.2.0:**
+> - **Your form after a save:** with X Streak installed, the Saved screen says where your form now stands, under the
+>   race's training load.
+> - The Streak line also counts your X Training runs.
+> - Ready for X Energy (coming to the store): your Energy at the start and end of the race, and this morning's readiness,
+>   saved with it.
+
+**X Trail 1.3.0:**
+> Ready for X Energy (coming to the store): your Energy at the start and end of each run, and this morning's readiness,
+> saved with the run.
+
+**X Workout 1.1.0**, **X Ride 1.1.0:**
+> - **Your form after a save:** with X Streak installed, the Saved screen says where your form now stands, under the
+>   session's training load.
+> - Ready for X Energy (coming to the store): your Energy at the start and end of each session, and this morning's
+>   readiness, saved with it.
+
+**X Streak 1.3.0:**
+> Your numbers has two new rows for X Energy (coming to the store): your Energy now, with its level (drained, low,
+> balanced, energised or fully charged), and this morning's readiness.
+
+**Hybrid Clock 1.0.1:**
+> The face starts faster: the time is there the moment the face appears.
+
+### The long descriptions
+
+- **X Run** gains one line (after Treadmill mode): "**Resume later:** pause for a coffee, leave the app, and carry on
+  where you left off next time." Added to its text above.
+- The others stand as they are. X Energy's rows and fields are not claimed until X Energy is on the store.

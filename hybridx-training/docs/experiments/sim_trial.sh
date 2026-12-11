@@ -56,7 +56,7 @@ today_check() {
 }
 today_check Session                                 # as the app opened: today's trial is to do
 grep -E "Today:" "$LOG" | tail -1 | sed 's/^ *//'
-key 3 2; key 3 8                                    # Today; R1: the countdown, then the warm-up
+key 3 2; key 3 1; key 3 8                           # Today; R1: GPS run?; R1: the countdown, then the warm-up
 sleep 3
 DISPLAY=$DISP xdotool keydown 4; sleep 1.5; DISPLAY=$DISP xdotool keyup 4; sleep 2   # the held R2 starts the effort
 snap trial-effort

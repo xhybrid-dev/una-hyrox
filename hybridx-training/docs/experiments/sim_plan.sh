@@ -127,7 +127,9 @@ today_check Session
 snap 01-start                             # Today, with today's session under it (TP3)
 key 3 1                                   # R1: Today -> today's page
 snap 01b-today
-key 3 1                                   # R1: start it -> the countdown
+key 3 1                                   # R1: start it -> Treadmill or GPS run? (0f3c220)
+snap 01b-mode
+key 3 1                                   # R1: yes -> the countdown
 snap 02-countdown
 sleep 6                                   # the countdown runs out; the session starts
 snap 03-first-step

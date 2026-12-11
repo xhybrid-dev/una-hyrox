@@ -136,6 +136,31 @@ inline uint8_t energyPoints(uint16_t x10)
     return static_cast<uint8_t>(x10 >= 1000 ? 100 : (x10 + 5u) / 10u);
 }
 
+/// Energy's five levels, by fifths (Jon, 11 December 2026): 0 Drained (under 20), 1 Low,
+/// 2 Balanced, 3 Energised, 4 Fully charged (80 and over). X Energy's screens and glance and
+/// Streak's Your numbers say Energy with these words, and colour it by the same levels.
+/// Header-only: the GUIs link no library source.
+inline constexpr uint8_t kEnergyLevelCount = 5;
+inline constexpr uint8_t energyLevel(uint8_t points)
+{
+    return points >= 80 ? 4 : (points >= 60 ? 3 : (points >= 40 ? 2 : (points >= 20 ? 1 : 0)));
+}
+/// The level in a word ("Balanced").
+inline const char* energyLevelWord(uint8_t points)
+{
+    static constexpr const char* kWords[kEnergyLevelCount] = {
+        "Drained", "Low", "Balanced", "Energised", "Fully charged",
+    };
+    return kWords[energyLevel(points)];
+}
+/// Whether the level speaks for now: not while charging, off the wrist or with no data, when
+/// Energy is not being measured (the state word says why instead).
+inline constexpr bool energyLevelShown(uint8_t state, bool charging)
+{
+    return !charging && state != static_cast<uint8_t>(EnergyState::Unknown)
+           && state != static_cast<uint8_t>(EnergyState::OffWrist) && state < kEnergyStateCount;
+}
+
 /// The state in a word, for a short line ("Resting"); never "stress".
 const char* energyStateWord(uint8_t state, bool charging);
 /// The driver in a few words ("Short night"); "" for none.

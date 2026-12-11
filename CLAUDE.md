@@ -717,10 +717,12 @@ check-in and Settings (Battery saver, sleep need); Jon's two weeks: `docs/WATCH_
 his `Data/` folder is the fixture `Tests/Host/fixtures/app-week-1` (golden `app_week_1.md`). **SL3, Energy
 across the family, is built and at its gate** (NOTES "SL3"): the drain knee (`drainKnee`, 25 points:
 Energy never sits at 0); `energy_now.json` (the link's `EnergyNow.hpp`; X Energy its only writer, by
-`NowFile.hpp`'s policy); the glance (`Software/Libs/Glance`, `Apps/XEnergyGlance-CMake`, development
-App ID `AC1DBD80CF090AA9`); `energy_start`, `energy_end` and `readiness` (session developer fields 20 to
+`NowFile.hpp`'s policy); the glance (`Software/Libs/Glance`, `Apps/XEnergyGlance-CMake`, the portal's
+App ID `136B65C77CA54C9A`, 11 December 2026); `energy_start`, `energy_end` and `readiness` (session developer fields 20 to
 22) in Run, X Training, Race, Trail, Workout and Ride; Energy and Readiness rows in Streak's Your
-numbers. Next: SL5 (store). SL4 (HRV) is dropped.
+numbers. Energy's level is one word by fifths (Jon, 11 December 2026): **Drained, Low, Balanced, Energised, Fully
+charged** (`HybridXLink::energyLevelWord`, header-only in the link's `EnergyNow.hpp`), on the glance, X Energy's Home and
+Streak's row. Next: SL5 (store; the draft listing `docs/store/LISTING.md`). SL4 (HRV) is dropped.
 - **Docs:** the desk study, the metric catalogue, Gate SL0, SL1, SL2 and the phases: `x-energy/docs/NOTES.md`;
   the probe's step-by-step: `PROBE.md`; the app's two weeks on the wrist: `WATCH_TEST.md`. Read `NOTES.md` at the start of each phase, and work only on it.
 - **Rules:** the same standing rules as Race apply. Also:
@@ -745,7 +747,7 @@ numbers. Next: SL5 (store). SL4 (HRV) is dropped.
     `HeartPlan` (Battery saver), `Text` (the screens' words, header-only);
   - the service `Software/Libs/App` (`Service`, `Commands.hpp`, `AppConfigFields`, SafeFile); the GUI
     `Software/Apps/LVGL-GUI` (as Streak's; anything it uses from the core is header-only); the watch
-    build `Software/Apps/XEnergy-CMake` (app folder `XEnergy`, development APP_ID `6B7557C2775E08B8`,
+    build `Software/Apps/XEnergy-CMake` (app folder `XEnergy`, the portal's APP_ID `A2D0E516924D45FE` since 11 December 2026, the development one was `6B7557C2775E08B8`,
     Utility, autostart; tags `energy-vX.Y.Z` through `Software/cmake/energy-version.cmake`;
     `XEnergy_<version>.uapp` from CI); placeholder icons `Resources/make_icons.py`;
   - `Software/Libs/Link`: a **copy** of `hybridx-link` (edit the original, then
@@ -806,7 +808,7 @@ committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install p
 host tests `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && ctest --test-dir
 x-clock/build-tests` (two binaries: `x-clock-host-tests` for the probe, `hybrid-clock-host-tests` for the face); the simulator
 `x-clock/Software/Apps/LVGL-GUI/simulator` (Ninja, `build/bin/HybridClockSimulator`; `HYBRIDCLOCK_DEMO=n` draws a demo state);
-every demo state captured (and every pixel checked against the panel's grid): `x-clock/docs/experiments/capture_face.sh [out-dir]`; the live face on pretend watches with the real service and files, its voice, light and flourish checked: `x-clock/docs/experiments/sim_face.sh [scenario] [out-dir]` (`make_face_family`; `SIM_TZ` moves the hour); the text-fit audit, pixel by pixel with the real fonts, after any change to text, font or layout: `x-clock/docs/experiments/audit.sh`; a local watch compile check as the others,
+every demo state captured (and every pixel checked against the panel's grid): `x-clock/docs/experiments/capture_face.sh [out-dir]`; the live face on pretend watches with the real service and files, its voice, light and flourish checked: `x-clock/docs/experiments/sim_face.sh [scenario] [out-dir]` (`make_face_family`; `SIM_TZ` moves the hour); the text-fit audit, pixel by pixel with the real fonts, after any change to text, font or layout: `x-clock/docs/experiments/audit.sh`; the cold start's order (the GUI's own clock before the service's, one family read; 1.0.1, NOTES "Loading faster"): `x-clock/docs/experiments/load_check.sh [scenario]`; a local watch compile check as the others,
 with `x-clock/Software/Apps/HybridClock-CMake` into `x-clock/build/arm-face`. **The GUI keeps its own clock** (the service is
 sometimes dead for an hour after another app runs). Below: the Clock Probe's history, which settled what a face can do.
 

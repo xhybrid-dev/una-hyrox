@@ -10,9 +10,13 @@ strips the prefix for the SDK's version script.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
+X Streak only: X Streak Glance is unchanged (still 1.2.0 on the store; no new upload).
+
 ### Added
 
-- Your numbers shows X Energy's Energy now ("68 · resting") and this morning's readiness ("63 · short night"), from its `energy_now.json` (X Energy NOTES "SL3"); "Needs X Energy" without it, "Open X Energy" when it has stopped.
+- Your numbers shows X Energy's Energy now and its level ("68 · energised": drained, low, balanced, energised or fully charged) and this morning's readiness ("63 · short night"), from its `energy_now.json` (X Energy NOTES "SL3"); "Needs X Energy" without it, "Open X Energy" when it has stopped.
 
 ## [1.2.0] - 2026-11-23
 

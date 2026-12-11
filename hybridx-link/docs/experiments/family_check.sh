@@ -130,10 +130,10 @@ gpsfix() { for _ in $(seq 60); do grep -qs "Mock.Buzzer::play" "$OUT/$1.log" && 
 
 # The key flows are the apps' own scripts' (Run and Trail sim_run.sh, Race and
 # Workout and Ride capture_screens.sh, X Training sim_plan.sh). Keys 1-4 are L1, L2, R1, R2.
-training_app() {   # X Training: R1 Today, R1 start (the countdown); R1 menu; L2 x3 Save & End; hold R1
+training_app() {   # X Training: R1 Today, R1 start, R1 "GPS run" (the countdown); R1 menu; L2 x3 Save & End; hold R1
     # Mid-session the menu is Resume, End workout, Summary, Save & End, Discard: Save is third down.
     start Training 98 "$(bin hybridx-training HybridXTrainingSimulator)"; gpsfix Training
-    key 98 3 1; key 98 3 6; sleep "$TSECS"
+    key 98 3 1; key 98 3 1; key 98 3 6; sleep "$TSECS"
     key 98 3 1; key 98 2; key 98 2; key 98 2; hold 98 3 3; sleep 4
     cleanup
 }

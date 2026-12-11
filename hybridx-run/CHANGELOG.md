@@ -11,8 +11,14 @@ prefix for the SDK's version script. The store release of the Streak family:
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
 ### Added
 
+- **Resume later** (a café stop): on a plain run's paused menu, choose Resume later and leave the app. The next time X Run
+  opens it asks whether to carry on (Resume) or throw the run away (Discard, by the usual hold); the run comes back paused,
+  where you left it, and can be parked again. The `.fit` is made once, at Save & End. Not in Intervals or a structured
+  workout (NOTES "Resume later").
 - X Energy's figures in the saved file (X Energy NOTES "SL3"): Energy at the start and the end and this morning's readiness, as the session's developer fields `energy_start`, `energy_end` and `readiness` (whole points; left empty when X Energy is not running). The UNA app should show each as a card. A run parked with Resume later keeps the figures from its first start.
 - **Form after a save**: with X Streak installed (a version that leaves its training load,
   Streak NOTES "S10"), the Saved screen says where your form now stands, under the session's load

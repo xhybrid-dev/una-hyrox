@@ -22,6 +22,7 @@
 #include <cstdio>
 
 #include "CheckIn.hpp"
+#include "EnergyNow.hpp"
 #include "Day.hpp"
 #include "Minute.hpp"
 #include "Morning.hpp"
@@ -139,19 +140,11 @@ inline const char* stateWord(Label l, bool charging)
     return "";
 }
 
-/// Energy in a word, beside the number.
+/// Energy in a word, beside the number: the family's five levels (Drained, Low, Balanced,
+/// Energised, Fully charged; hybridx-link's EnergyNow.hpp), so the app, its glance and Streak agree.
 inline const char* energyWord(uint8_t energy)
 {
-    if (energy >= 75) {
-        return "High";
-    }
-    if (energy >= 50) {
-        return "Good";
-    }
-    if (energy >= 25) {
-        return "Low";
-    }
-    return "Very low";
+    return HybridXLink::energyLevelWord(energy);
 }
 
 /// What pulled readiness down most.

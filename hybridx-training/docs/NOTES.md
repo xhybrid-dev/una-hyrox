@@ -1218,3 +1218,15 @@ chart, not overlaid on it. An overlay would be a request to UNA.
      upload are Jon's).
    - **If the jogs draw badly:** the fix is in what an open step writes, for example the last target
      held.
+
+## Treadmill or GPS: the confirm screen (from main, 0f3c220; documented 11 December 2026; ships in 1.3.0)
+
+After Start (a free run or today's planned session) a screen says **Treadmill run** ("Indoors, no GPS") or **GPS run**
+("Outdoors"), so the main menu's Treadmill switch cannot be missed. R1 goes on as before (the countdown, the no-fix question,
+or straight in); R2 goes back. `TrackModeConfirmScreen`; the two lines are SemiBold 25 and Medium 18 in a 200 px band at the
+disc's widest rows (y 92 and 128), far inside it ("Treadmill run" is the longer). Not in `audit.sh`'s list yet.
+
+It adds one R1 to every start, so the scripts that start a session by key presses were updated on 11 December: `sim_plan.sh`
+(`01b-mode`), `capture_screens.sh` (`session-mode`; the reps and trial starts), `sim_trial.sh`, `sim_treadmill_free.sh`
+(`f2b-mode`) and `hybridx-link/docs/experiments/family_check.sh`. Re-checked: `sim_plan.sh` (13 laps, every record's target pace
+its step's, the link entry), the treadmill session and the treadmill free run (below, "Checked for 1.3.0").

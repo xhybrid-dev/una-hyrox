@@ -30,7 +30,7 @@ void HomeScreen::build()
 {
     using Theme::Font;
     mTrack = Theme::arc(mRoot, 120, 120, kRingR, kRingW, kRingStart, kRingStart + kRingSweep, Palette::kDim);
-    mArc = Theme::arc(mRoot, 120, 120, kRingR, kRingW, kRingStart, kRingStart + 1, Palette::kGood);
+    mArc = Theme::arc(mRoot, 120, 120, kRingR, kRingW, kRingStart, kRingStart + 1, Palette::kEnergised);
     mState = Widgets::text(mRoot, Font::Regular14, "", 40, 56, 160, LV_TEXT_ALIGN_CENTER, Palette::kTextSoft);
     mNumber = Widgets::text(mRoot, Font::SemiBold60, "", 50, 62, 140);
     mWord = Widgets::text(mRoot, Font::Medium18, "", 30, 124, 180);

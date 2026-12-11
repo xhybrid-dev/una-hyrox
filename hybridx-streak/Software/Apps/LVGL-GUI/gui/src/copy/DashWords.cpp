@@ -12,6 +12,7 @@
 
 #include "PlanText.hpp"
 #include "PlanTypes.hpp"
+#include "EnergyNow.hpp"
 #include "LoadFormText.hpp"
 #include "TodayFile.hpp"
 #include "WeekMath.hpp"
@@ -404,24 +405,24 @@ bool weightChangeRow(const Streak::FamilyView& v, Row& out)
 
 namespace
 {
-/// X Energy's state in a word, lower case after the figure ("68 · resting"); never "stress"
-/// (X Energy's rule). The codes are hybridx-link's EnergyState; "" for none or an unknown one.
-const char* energyStateLower(uint8_t state, bool charging)
+/// X Energy's figure in a word, lower case after it ("68 · balanced"): Energy's level (hybridx-link's
+/// energyLevel; Jon, 11 December 2026), or, while Energy is not being measured, why ("charging",
+/// "off the wrist"; nothing for no data). Never "stress" (X Energy's rule).
+const char* energyWordLower(uint8_t energy, uint8_t state, bool charging)
 {
     if (charging) {
         return "charging";
     }
-    static constexpr const char* kWords[] = {
-        "",                // Unknown: no word
-        "off the wrist",   // OffWrist
-        "asleep",          // Asleep
-        "awake",           // AwakeInNight
-        "napping",         // Nap
-        "resting",         // Rest
-        "heart rate up",   // RaisedRest
-        "awake",           // Awake
+    if (state == static_cast<uint8_t>(HybridXLink::EnergyState::OffWrist)) {
+        return "off the wrist";
+    }
+    if (!HybridXLink::energyLevelShown(state, false)) {
+        return "";
+    }
+    static constexpr const char* kLevels[HybridXLink::kEnergyLevelCount] = {
+        "drained", "low", "balanced", "energised", "fully charged",
     };
-    return state < sizeof(kWords) / sizeof(kWords[0]) ? kWords[state] : "";
+    return kLevels[HybridXLink::energyLevel(energy)];
 }
 
 /// What pulled readiness down most, lower case (hybridx-link's EnergyDriver); "" for none.
@@ -449,7 +450,7 @@ bool energyRow(const Streak::FamilyView& v, Row& out)
         setRow(out, "Energy", v.clockOk != 0 ? "Open X Energy" : "Date not set", 2);
         return true;
     }
-    const char* word = energyStateLower(e.state, e.charging != 0);
+    const char* word = energyWordLower(e.energy, e.state, e.charging != 0);
     char        a[32], b[8];
     snprintf(b, sizeof(b), "%u", u(e.energy));
     snprintf(a, sizeof(a), "%s %s %s", b, kDot, word);

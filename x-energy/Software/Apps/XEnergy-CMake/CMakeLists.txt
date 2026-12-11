@@ -15,7 +15,7 @@ set(APP_TYPE "Utility")
 # as the SDK's Alarm example: the logger must run all night with nobody looking.
 set(APP_AUTOSTART On)
 set(DEV_ID "HybridX")
-set(APP_ID "6B7557C2775E08B8")          # development ID: first 16 hex of md5("XEnergy"); the portal issues the real one at SL5
+set(APP_ID "A2D0E516924D45FE")          # the portal's (11 December 2026); the development one was 6B7557C2775E08B8
 set(RESOURCES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Resources")
 set(OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Output")
 set(LIBS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../Libs")

@@ -61,7 +61,7 @@ target_include_directories(XEnergySimulator PRIVATE
 target_compile_definitions(XEnergySimulator PRIVATE
     ${UNA_SDK_DEFINES_SIMULATOR}
     ${UNA_SDK_DEFINES_GUI_LVGL}
-    APP_ID="6B7557C2775E08B8"
+    APP_ID="A2D0E516924D45FE"
     APP_NAME="XEnergy"
     DEV_ID="HybridX Simulator"
     BUILD_VERSION="0.1.0-sim"

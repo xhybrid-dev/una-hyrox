@@ -89,6 +89,9 @@ TEST(Text, WordsNeverClaimWhatTheWatchCannotKnow)
         check(Text::energyWord(e));
     }
     EXPECT_STREQ(Text::stateWord(Label::RaisedRest, false), "Still, heart rate up");
-    EXPECT_STREQ(Text::energyWord(75), "High");
-    EXPECT_STREQ(Text::energyWord(24), "Very low");
+    EXPECT_STREQ(Text::energyWord(80), "Fully charged");
+    EXPECT_STREQ(Text::energyWord(79), "Energised");
+    EXPECT_STREQ(Text::energyWord(46), "Balanced");
+    EXPECT_STREQ(Text::energyWord(20), "Low");
+    EXPECT_STREQ(Text::energyWord(19), "Drained");
 }

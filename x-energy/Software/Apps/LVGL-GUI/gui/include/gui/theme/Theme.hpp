@@ -17,6 +17,8 @@
 
 #include "lvgl.h"
 
+#include "EnergyNow.hpp"   // Energy's levels (the Link copy)
+
 #include "SDK/GUI/Color.hpp"
 #include "SDK/GUI/LVGL/Draw.hpp"
 
@@ -28,10 +30,12 @@ using namespace SDK::GUI::Color;
 constexpr uint32_t kText       = WHITE;
 constexpr uint32_t kTextSoft   = GRAY;
 constexpr uint32_t kDim        = GRAY_DARK;     ///< tracks, rules, the need line's dashes
-constexpr uint32_t kHigh       = LIME_SOFT;     ///< Energy 75 and over
-constexpr uint32_t kGood       = CYAN;          ///< 50 to 74
-constexpr uint32_t kLow        = YELLOW_DARK;   ///< 25 to 49 (amber)
-constexpr uint32_t kVeryLow    = ORANGE_DARK;   ///< under 25
+// Energy's five levels (hybridx-link's energyLevel; Jon, 11 December 2026).
+constexpr uint32_t kFull       = LIME_SOFT;     ///< Fully charged: Energy 80 and over
+constexpr uint32_t kEnergised  = CYAN;          ///< 60 to 79
+constexpr uint32_t kBalanced   = CYAN_LIGHT;    ///< 40 to 59
+constexpr uint32_t kLow        = YELLOW_DARK;   ///< Low: 20 to 39 (amber)
+constexpr uint32_t kDrained    = ORANGE_DARK;   ///< under 20
 constexpr uint32_t kSleep      = PERIWINKLE;    ///< asleep, time asleep
 constexpr uint32_t kNap        = CORNFLOWER;
 constexpr uint32_t kRest       = TEAL;
@@ -39,10 +43,11 @@ constexpr uint32_t kRaised     = SALMON;        ///< raised heart rate at rest (
 constexpr uint32_t kHeart      = ROSE_DARK;     ///< the sleeping heart rate trend
 constexpr uint32_t kAccent     = YELLOW_DARK;   ///< selection, as the UNA apps' amber
 
-/// Energy's colour, by the same bands as its word (Text::energyWord).
+/// Energy's colour, by the same levels as its word (Text::energyWord).
 constexpr uint32_t energy(uint8_t e)
 {
-    return e >= 75 ? kHigh : (e >= 50 ? kGood : (e >= 25 ? kLow : kVeryLow));
+    constexpr uint32_t kByLevel[HybridXLink::kEnergyLevelCount] = {kDrained, kLow, kBalanced, kEnergised, kFull};
+    return kByLevel[HybridXLink::energyLevel(e)];
 }
 /// Readiness's colour: the same bands.
 constexpr uint32_t readiness(uint8_t r)

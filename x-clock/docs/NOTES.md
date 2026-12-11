@@ -171,6 +171,43 @@ names (`ease_off`, `week_closed`) and `Mood::EaseOff`/`WeekClosed` stay, as the 
   (unknown which; no session was added to the count). The 25 lights sent (3 s each) were all accepted.
 - **The log ends at 18:08:00**: CHARGING at 100% then `COMMAND_APP_STOP` (the charger or USB).
 
+### Loading faster (1.0.1, 11 December 2026)
+
+**Jon:** "the watch face sometimes takes half a second to load on the watch."
+
+**Why.** The GUI had no clock of its own until the service's first `FACE_CLOCK`, so it drew "--:--" until then. On a cold
+start the service did, before sending it:
+- `start()`: the log folder, the log's rotation, `face.txt` and `history.txt`, the settings request (up to 100 ms), the
+  sensors;
+- the first minute: `onNewDay(first)` read the family's nine files;
+- `saveHistoryNow()` wrote `history.txt` (the hour key had changed from none), straight after loading it;
+- then, on `COMMAND_APP_NOTIF_GUI_RUN`, the settings again and **a second full read** of the nine files, and only then the
+  clock.
+
+On the watch each file costs an exists, an info, an open and a read, so two reads of nine files plus a write is the
+likeliest part of the half second. "Sometimes" fits: a cold start only, when the kernel has stopped the face (another
+app, USB); a resume keeps the GUI and its clock.
+
+**The fixes:**
+1. **The GUI reads the watch's clock itself**, as the SDK's own faces do (`ClockfacePeak`'s `Model::now()`: `time()` and
+   `localtime_r()` in the GUI, at start and on resume). `LocalClock.hpp` (`clockFrom`, `readLocalClock`), header-only and
+   host-tested, is shared by the service's `clockNow()` and the GUI's `Model::readOwnClock()`, called in the Model's
+   constructor (before the screen is built, so the first frame has the time) and on every resume. The 12-hour setting and
+   the date order are the kernel's, which only the service can ask: the GUI keeps the last the service sent, so on a cold
+   start a 12-hour wearer sees 24-hour time until the service's first message (about 100 ms in the simulator).
+2. **The service sends the time first.** On `GUI_RUN` the clock goes before the settings and the read (and again after only
+   if the settings changed); on `GUI_REFRESH` the clock and the held view go first, the settings and (at most every 20 s)
+   the read after, and the view again only if it changed.
+3. **One read on a cold start.** The first `onNewDay` before the GUI runs no longer reads the files (the GUI's start does),
+   and the first minute no longer saves the history it has just loaded.
+
+**Checked (simulator):** `docs/experiments/load_check.sh [scenario]`. The GUI's log line `own clock: set` comes before the
+service's first clock reaches it; the service's `the clock sent first` comes before its `read`; a cold start has exactly
+one `read` (`gui run`), none at `new day`. `LocalClockTest` (the year's end, no local breakdown, an unset clock, and
+`readLocalClock` against `clockFrom` of the same second); `sim_face.sh` (scenarios, at night too), `capture_face.sh`,
+`audit.sh`. **Not verified:** the half second on the watch, which the simulator's fast files cannot show. Jon's test: the
+face from the 1.0.1 store build, after an X app has run, and after a USB connection.
+
 ## Phases
 
 | Phase | Work | Status |
