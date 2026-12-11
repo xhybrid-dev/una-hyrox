@@ -228,21 +228,10 @@ void MainScreen::confirm()
             ScreenManager::instance().goTo(ScreenId::PlanToday);
             break;
         case Menu::ID_START:
-            if (treadmill()) {
-                // HybridX Run: indoors there is no GPS to wait for.
-                mModel.trackStart(false);
-                ScreenManager::instance().goTo(ScreenId::Track);
-            } else if (mGpsFix && mArmed) {
-                // A workout starts with the countdown, as Intervals do.
-                mModel.setPendingIntervalsMode(false);
-                ScreenManager::instance().goTo(ScreenId::TrackIntervalsCountdown);
-            } else if (mGpsFix) {
-                mModel.trackStart(false);
-                ScreenManager::instance().goTo(ScreenId::Track);
-            } else {
-                mModel.setPendingIntervalsMode(false);
-                ScreenManager::instance().goTo(ScreenId::TrackStartConfirm);
-            }
+            // Treadmill or GPS run? asked first (the switch is easy to miss); R1 there
+            // does the routing: treadmill, countdown for an armed workout, the no-fix question.
+            mModel.setPendingIntervalsMode(false);
+            ScreenManager::instance().goTo(ScreenId::TrackModeConfirm);
             break;
         case Menu::ID_TREADMILL:
             toggleTreadmill();

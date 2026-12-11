@@ -50,6 +50,7 @@ enum class ScreenId : uint8_t {
     MenuAlertDistanceSaved,
     MenuAlertTimeSaved,
     // Activity
+    TrackModeConfirm,   // Treadmill or GPS run? before every start
     TrackStartConfirm,
     TrackIntervalsCountdown,
     Track,

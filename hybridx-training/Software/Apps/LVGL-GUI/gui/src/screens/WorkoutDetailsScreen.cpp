@@ -434,12 +434,10 @@ bool WorkoutDetailsScreen::todayStartable() const
 void WorkoutDetailsScreen::startToday()
 {
     // As Start with a workout armed: the countdown, or first the question when there is no
-    // fix. On a treadmill (the main menu's switch) there is no GPS to wait for.
+    // fix. First the Treadmill or GPS run confirmation.
     mModel.armWorkout(Model::kPlanSession);
     mModel.setPendingIntervalsMode(false);
-    const bool treadmill = mModel.getSettings().treadmill;
-    ScreenManager::instance().goTo(treadmill || mGpsFix ? ScreenId::TrackIntervalsCountdown
-                                                        : ScreenId::TrackStartConfirm);
+    ScreenManager::instance().goTo(ScreenId::TrackModeConfirm);   // then the countdown, or the no-fix question
 }
 
 void WorkoutDetailsScreen::setPlanPage()
