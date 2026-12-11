@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 
+#include "EnergyNow.hpp"
 #include "LoadFormText.hpp"
 #include "TodayFile.hpp"
 #include "WeekMath.hpp"
@@ -338,14 +339,16 @@ TEST(DashText, NumbersRowsInOrder)
     Row        rows[DashWords::kMaxRows];
     FamilyView v;
     // Nothing from the family: a row for each app, saying which.
-    ASSERT_EQ(DashWords::numbersRows(v, rows), 3);
+    ASSERT_EQ(DashWords::numbersRows(v, rows), 4);
     EXPECT_STREQ(rows[0].label, "Today's plan");
     EXPECT_STREQ(rows[0].tip, "Needs X Training");
-    EXPECT_STREQ(rows[1].label, "VO2max");
-    EXPECT_STREQ(rows[1].tip, "Needs X Run");
-    EXPECT_STREQ(rows[2].label, "Weight");
-    EXPECT_STREQ(rows[2].tip, "Needs X Weigh-in");
-    for (uint8_t i = 0; i < 3; ++i) {
+    EXPECT_STREQ(rows[1].label, "Energy");
+    EXPECT_STREQ(rows[1].tip, "Needs X Energy");
+    EXPECT_STREQ(rows[2].label, "VO2max");
+    EXPECT_STREQ(rows[2].tip, "Needs X Run");
+    EXPECT_STREQ(rows[3].label, "Weight");
+    EXPECT_STREQ(rows[3].tip, "Needs X Weigh-in");
+    for (uint8_t i = 0; i < 4; ++i) {
         expectFits(rows[i]);
     }
 
@@ -359,20 +362,40 @@ TEST(DashText, NumbersRowsInOrder)
     v.weight.lastDay       = 19999;
     v.weight.hasWeekChange = 1;
     v.weight.weekChange    = -37;
-    const uint8_t n = DashWords::numbersRows(v, rows);
-    ASSERT_EQ(n, 5);
+    uint8_t n = DashWords::numbersRows(v, rows);
+    ASSERT_EQ(n, 6);
     EXPECT_STREQ(rows[0].label, "Today's plan");
     EXPECT_STREQ(rows[1].label, "Pace");
-    EXPECT_STREQ(rows[2].label, "VO2max");
-    EXPECT_STREQ(rows[3].label, "Weight");
-    EXPECT_STREQ(rows[4].label, "Trend");
+    EXPECT_STREQ(rows[2].label, "Energy");
+    EXPECT_STREQ(rows[3].label, "VO2max");
+    EXPECT_STREQ(rows[4].label, "Weight");
+    EXPECT_STREQ(rows[5].label, "Trend");
     for (uint8_t i = 0; i < n; ++i) {
         expectFits(rows[i]);
     }
-    // A day done shows the next session where a session today shows its pace: five rows at most.
+    // X Energy running, with this morning's readiness: seven rows, the most there can be.
+    v.flags |= FamilyView::kEnergy;
+    v.energy.fresh        = 1;
+    v.energy.energy       = 68;
+    v.energy.state        = static_cast<uint8_t>(HybridXLink::EnergyState::Rest);
+    v.energy.hasReadiness = 1;
+    v.energy.readiness    = 63;
+    v.energy.driver       = static_cast<uint8_t>(HybridXLink::EnergyDriver::ShortNight);
+    n = DashWords::numbersRows(v, rows);
+    ASSERT_EQ(n, DashWords::kMaxRows);
+    EXPECT_STREQ(rows[2].label, "Energy");
+    EXPECT_STREQ(rows[2].tip, "68 \xC2\xB7 resting");
+    EXPECT_STREQ(rows[3].label, "Readiness");
+    EXPECT_STREQ(rows[3].tip, "63 \xC2\xB7 short night");
+    EXPECT_STREQ(rows[4].label, "VO2max");
+    for (uint8_t i = 0; i < n; ++i) {
+        expectFits(rows[i]);
+    }
+    v.flags &= static_cast<uint8_t>(~FamilyView::kEnergy);
+    // A day done shows the next session where a session today shows its pace.
     v.plan = planToday(State::Done, PlanKind::Tempo, "30 min");
     v.plan.hasNext = 1;
-    EXPECT_EQ(DashWords::numbersRows(v, rows), 5);
+    EXPECT_EQ(DashWords::numbersRows(v, rows), 6);
     EXPECT_STREQ(rows[1].label, "Next");
 
     char tip[64];
@@ -389,12 +412,70 @@ TEST(DashText, NumbersRowsInOrder)
     // No plan: its row says so, and the menu names the next figure rather than "No plan yet".
     v.flags      = FamilyView::kPlan | FamilyView::kWeight;
     v.plan.state = static_cast<uint8_t>(State::NoPlan);
-    ASSERT_EQ(DashWords::numbersRows(v, rows), 4);
+    ASSERT_EQ(DashWords::numbersRows(v, rows), 5);
     EXPECT_STREQ(rows[0].tip, "No plan yet");
-    EXPECT_STREQ(rows[1].tip, "Needs X Run");
-    EXPECT_STREQ(rows[2].label, "Weight");
+    EXPECT_STREQ(rows[1].tip, "Needs X Energy");
+    EXPECT_STREQ(rows[2].tip, "Needs X Run");
+    EXPECT_STREQ(rows[3].label, "Weight");
     DashWords::numbersMenuTip(v, tip, sizeof(tip));
     EXPECT_STREQ(tip, "78.4 kg");
+}
+
+TEST(DashText, EnergyRowsEveryStateFits)
+{
+    FamilyView v;
+    Row        r;
+    EXPECT_FALSE(DashWords::energyRow(v, r));      // no X Energy: numbersRows says "Needs X Energy"
+    EXPECT_FALSE(DashWords::readinessRow(v, r));
+    v.flags   = FamilyView::kEnergy;
+    v.clockOk = 1;
+    // On the watch but stopped: its file is old.
+    ASSERT_TRUE(DashWords::energyRow(v, r));
+    EXPECT_STREQ(r.tip, "Open X Energy");
+    EXPECT_EQ(r.tone, 2);
+    EXPECT_FALSE(DashWords::readinessRow(v, r));
+    v.clockOk = 0;
+    ASSERT_TRUE(DashWords::energyRow(v, r));
+    EXPECT_STREQ(r.tip, "Date not set");
+
+    // Every state and driver at the widest figure, each within the wheel's tip; never "stress".
+    v.clockOk             = 1;
+    v.energy.fresh        = 1;
+    v.energy.energy       = 100;
+    v.energy.hasReadiness = 1;
+    v.energy.readiness    = 100;
+    for (uint8_t s = 0; s < HybridXLink::kEnergyStateCount; ++s) {
+        for (uint8_t c = 0; c < 2; ++c) {
+            v.energy.state    = s;
+            v.energy.charging = c;
+            ASSERT_TRUE(DashWords::energyRow(v, r));
+            expectFits(r);
+            EXPECT_EQ(std::string(r.tip).find("tress"), std::string::npos) << r.tip;
+            EXPECT_EQ(std::strncmp(r.tip, "100", 3), 0) << r.tip;
+        }
+    }
+    v.energy.state    = static_cast<uint8_t>(HybridXLink::EnergyState::Unknown);
+    v.energy.charging = 0;
+    ASSERT_TRUE(DashWords::energyRow(v, r));
+    EXPECT_STREQ(r.tip, "100");   // no state word for no data
+    v.energy.charging = 1;
+    ASSERT_TRUE(DashWords::energyRow(v, r));
+    EXPECT_STREQ(r.tip, "100 \xC2\xB7 charging");
+    for (uint8_t d = 0; d < HybridXLink::kEnergyDriverCount; ++d) {
+        v.energy.driver = d;
+        ASSERT_TRUE(DashWords::readinessRow(v, r));
+        expectFits(r);
+        EXPECT_STREQ(r.label, "Readiness");
+    }
+    v.energy.driver = 0;
+    ASSERT_TRUE(DashWords::readinessRow(v, r));
+    EXPECT_STREQ(r.tip, "100");
+    // Out of range codes say nothing rather than something wrong.
+    v.energy.state  = 200;
+    v.energy.driver = 200;
+    ASSERT_TRUE(DashWords::energyRow(v, r));
+    ASSERT_TRUE(DashWords::readinessRow(v, r));
+    EXPECT_STREQ(r.tip, "100");
 }
 
 TEST(DashText, HomeNamesTodaysSessionOnABankedWeek)

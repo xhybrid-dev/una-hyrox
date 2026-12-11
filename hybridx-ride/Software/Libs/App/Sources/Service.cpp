@@ -301,6 +301,8 @@ void Service::startSession()
     mAutoPauses  = 0;
 
     mStartUtc = mTimeTracker.getExpectedUTC();
+    // X Energy's Energy and this morning's readiness at the start (none without a fresh file).
+    HybridXLink::energyAtStart(readEnergy(), mEnergy);
     mSecond.reset();
     mLogOk    = true;
     mBattery  = Ride::kBatteryUnknown;
@@ -595,6 +597,11 @@ void Service::finish(bool save, bool bank)
     track.maxSpeedMmS   = fs.maxSpeedMmS;
     track.ascentM       = fs.ascentM;
     track.descentM      = fs.descentM;
+    // X Energy's figures: Energy now, beside the start's.
+    HybridXLink::energyAtEnd(readEnergy(), mEnergy);
+    track.energyStart   = mEnergy.energyStart;
+    track.energyEnd     = mEnergy.energyEnd;
+    track.readiness     = mEnergy.readiness;
 
     const bool ok = mWriter.stop(track);
     mFitOpen = false;
@@ -1034,6 +1041,26 @@ void Service::writeActivityLink(const Ride::FitSession &fs)
     if (len == 0 || !mKernel.fs.mkdir(kSharedDir) || !Ride::SafeFile::write(mKernel.fs, path, newText, len)) {
         LOG_WARNING("Could not save the activity summary for Streak\n");
     }
+}
+
+HybridXLink::EnergyFigures Service::readEnergy()
+{
+    // X Energy's energy_now.json (hybridx-link EnergyNow), its main copy then its backup: nothing
+    // if X Energy is not on the watch, has stopped (the file is over 45 minutes old) or the clock
+    // is unset. 192 bytes on the stack; at the start and the finish only.
+    using namespace HybridXLink;
+    const std::time_t now = std::time(nullptr);
+    const std::tm t = mTimeTracker.getLocalTime(now);
+    const int32_t today = static_cast<int32_t>(
+        calendarSeconds(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, 0, 0, 0) / 86400);
+    char buf[kEnergyNowMaxBytes];
+    EnergyFigures f;
+    for (int backup = 0; backup < 2 && !f.hasEnergy; ++backup) {
+        const size_t len = Ride::SafeFile::read(mKernel.fs, kEnergyNowPath, backup != 0, buf, sizeof(buf));
+        f = energyFiguresFromText(buf, len, now > 0 ? static_cast<uint32_t>(now) : 0u, today);
+    }
+    LOG_INFO("Energy: %u (readiness %u)\n", f.hasEnergy ? f.energy : 255u, f.hasReadiness ? f.readiness : 255u);
+    return f;
 }
 
 void Service::sendStreakLine()

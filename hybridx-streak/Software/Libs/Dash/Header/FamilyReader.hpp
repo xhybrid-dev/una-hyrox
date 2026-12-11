@@ -13,6 +13,10 @@
  *   X Weigh-in   ../SharedData/HybridX/weighins.csv through X Weigh-in's own
  *                Trend, so the trend and the week's change are the ones X
  *                Weigh-in's Home shows; its unit from weighin_units.txt.
+ *   X Energy     ../SharedData/HybridX/energy_now.json by the activity link's
+ *                codec (EnergyNow): Energy now and this morning's readiness,
+ *                while the file is fresh (X Energy NOTES "SL3"). The primary,
+ *                else its .bak.
  *
  * Those files' code is copied into Libs/Family byte for byte (check-family-
  * copies.sh). Each file is optional: one that is missing or does not read
@@ -34,6 +38,7 @@
 
 #include "DashView.hpp"
 #include "Date.hpp"
+#include "EnergyNow.hpp"
 #include "LogStore.hpp"
 #include "TodayFile.hpp"
 #include "Trend.hpp"
@@ -44,8 +49,9 @@ namespace Streak
 class FamilyReader
 {
 public:
-    /// Fill @p out for local day @p today (days since 1970-01-01, as the model's).
-    void read(SDK::Interface::IFileSystem& fs, int32_t today, bool clockOk, FamilyView& out);
+    /// Fill @p out for local day @p today (days since 1970-01-01, as the model's), at UTC
+    /// second @p nowUtc (X Energy's file is fresh for 45 minutes).
+    void read(SDK::Interface::IFileSystem& fs, int32_t today, bool clockOk, uint32_t nowUtc, FamilyView& out);
 
     // -- The pure steps, for the tests ---------------------------------------------
     /// X Training's yyyymmdd for a local day number; 0 for one out of its range.
@@ -54,10 +60,14 @@ public:
     static void planFrom(const XTraining::TodayData* data, int32_t today, bool clockOk, PlanToday& out);
     /// The weight from X Weigh-in's trend summary; false (and @p out cleared) with no weigh-in.
     static bool weightFrom(const XWeighIn::Summary& s, XWeighIn::WeightUnit unit, WeightFigure& out);
+    /// X Energy's figures from its decoded file, as at @p nowUtc on local day @p today.
+    static void energyFrom(const HybridXLink::EnergyNow& e, uint32_t nowUtc, int32_t today, bool clockOk,
+                           EnergyFigure& out);
 
 private:
     bool readPlan(SDK::Interface::IFileSystem& fs);
     bool readVo2(SDK::Interface::IFileSystem& fs, Vo2Figure& out);
+    bool readEnergy(SDK::Interface::IFileSystem& fs, HybridXLink::EnergyNow& out);
 
     char                 mText[XTraining::TodayFile::kMaxJsonBytes + 1] {};   // + its terminator
     XTraining::TodayData mPlan {};

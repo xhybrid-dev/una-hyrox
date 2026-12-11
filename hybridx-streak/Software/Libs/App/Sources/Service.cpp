@@ -77,6 +77,7 @@ Service::Now Service::now() const
     n.day         = Streak::WeekMath::daysFromCivil(local.tm_year + 1900, static_cast<uint32_t>(local.tm_mon + 1),
                                                     static_cast<uint32_t>(local.tm_mday));
     n.secondOfDay = static_cast<uint32_t>(local.tm_hour * 3600 + local.tm_min * 60 + local.tm_sec);
+    n.utc         = utc > 0 ? static_cast<uint32_t>(utc) : 0u;
     return n;
 }
 
@@ -160,10 +161,13 @@ void Service::open()
 
     // The family's other figures: X Training's plan, X Run's VO2max, X Weigh-in's weight.
     const uint32_t familyMs = mKernel.sys.getTimeMs();
-    sFamily->read(mKernel.fs, n.day, n.clockOk, sFamilyView);
-    LOG_INFO("Family: plan %s (state %u), VO2max %u (x10), weight %ld (x100), %lu ms; totals %u read, %u dropped\n",
+    sFamily->read(mKernel.fs, n.day, n.clockOk, n.utc, sFamilyView);
+    LOG_INFO("Family: plan %s (state %u), VO2max %u (x10), weight %ld (x100), Energy %s %u, readiness %u, %lu ms; "
+             "totals %u read, %u dropped\n",
              (sFamilyView.flags & Streak::FamilyView::kPlan) ? "yes" : "no", sFamilyView.plan.state,
              sFamilyView.vo2.x10, static_cast<long>(sFamilyView.weight.trend),
+             (sFamilyView.flags & Streak::FamilyView::kEnergy) == 0 ? "none" : (sFamilyView.energy.fresh ? "fresh" : "old"),
+             sFamilyView.energy.energy, sFamilyView.energy.hasReadiness ? sFamilyView.energy.readiness : 255u,
              static_cast<unsigned long>(mKernel.sys.getTimeMs() - familyMs), sTotals->count(), sTotals->dropped());
 
     // A goal changed on the phone applies like one changed on the watch.

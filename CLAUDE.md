@@ -119,6 +119,9 @@ The other way: Streak leaves `streak_now.json` (`StreakNow`), and each app's
 `Service::sendStreakLine()` shows "3 of 4 this week / 8-week streak" on its Saved screen
 (ACTIVITY_LINK.md, "The Streak line"), and since S10 where form now stands ("Form now -18, building";
 "Form after a save"). The library also holds Streak's load model (`LoadHistory.hpp`, `LoadFormText.hpp`).
+And X Energy's `energy_now.json` (`EnergyNow.hpp`, X Energy SL3): each activity app's `Service::readEnergy()`
+puts `energy_start`, `energy_end` and `readiness` in its session (developer fields 20 to 22; ACTIVITY_LINK.md
+"Energy in the FIT files"), and Streak's Your numbers shows Energy and readiness.
 - **Docs:** the format, the rules and how to add an app: `hybridx-link/docs/ACTIVITY_LINK.md`.
   Read it at the start of each link phase (phases 1-4 in its table).
 - **Rules:** the same standing rules as Race apply. One writer per file; the reader opens
@@ -133,7 +136,8 @@ The other way: Streak leaves `streak_now.json` (`StreakNow`), and each app's
     Workout three times, as Free, Strength and Circuit, then Streak opens twice and must count each
     of the eight once, as its own kind, and each summary's training load must match its `.fit`'s
     records and Streak's fitness, fatigue and form a reference; each app's form after its save must
-    match a reference of Streak's model; X Run must read X Training's
+    match a reference of Streak's model; each `.fit` must carry a pretend X Energy's Energy and
+    readiness; X Run must read X Training's
     minutes for its VO2max once): `hybridx-link/docs/experiments/family_check.sh [out-dir]`
     (about 20 minutes; `LONG=1` for 11-minute sessions and Streak's default minimum;
     `TREADMILL=1` for a treadmill Run; needs the seven simulators built);
@@ -694,32 +698,89 @@ link. The pre-release review's fixes (a plan was settled retroactively; the cloc
     compile check of the glance: Trail Quest's recipe with `hybridx-training/Software/Apps/HXTrainingGlance-CMake`
     into `hybridx-training/build/arm-glance`; its store images: `hybridx-link/Tools/Brand/store_images.py training-glance`.
 
-## X Energy (`x-energy/`) — Gate SL0
+## X Energy (`x-energy/`) — SL3 built; at Gate SL3
 A fourteenth app (24 November 2026; first scoped as "X Sleep", named **X Energy** by Jon):
-automatic sleep and nap tracking, rest, and an all-day energy score of the kind Garmin calls
-Body Battery, tied to the family's training load. Automatic tracking needs a resident service
-(`APP_AUTOSTART`, as the SDK's Alarm example). **Gate SL0, the Energy Probe**, is built and on
-Jon's wrist: a resident logger that records every sensor a row a minute and each night's battery
-drain, with nights in rotation (Full, Off, Full, Off, Motion, Heart, Heart 1 in 5, Off) so the cost
-of each part can be measured against the Off nights.
-- **Docs:** the desk study, the metric catalogue (what is measured, worked out, our model or
-  logged; Ready, Likely, Unknown or No), Gate SL0 and the phases (SL0-SL5): `x-energy/docs/NOTES.md`;
-  Jon's step-by-step for the probe: `PROBE.md`. Read `NOTES.md` at the start of each phase, and
-  work only on that phase.
+automatic sleep and nap tracking, rest, and an all-day **Energy** score (0 to 100; Garmin's Body
+Battery idea, never that name), tied to the family's training load. **Gate SL0 passed**
+(5 December 2026): the Energy Probe (`Tools/Probe`), a resident logger, ran 11 nights on Jon's watch;
+full logging costs about 0.1-0.2 mA (about 7 days a charge instead of 9); no beat-to-beat HRV on the
+watch; heart rate floors at 40 bpm; the touch sensor cannot tell off-wrist, the arm's micro-movement
+can (NOTES "Gate SL0: the week", "Off the wrist"). Jon said go (5 December 2026): daytime heart rate
+every second with a Battery saver setting, the score called **Energy**, an 8-hour default sleep need,
+an optional check-in, and his logs as test data. **SL1, the pure core, passed its gate** (5 December
+2026, NOTES "SL1" and "The SL1 gate"): Jon agreed his week's nights, naps, Energy and readiness
+(`docs/review/day-*.png`, `Tests/Host/golden/probe_week.md`) with no constant changed. **SL2, the
+resident app, is built and at its gate** (5 December 2026, NOTES "SL2"): a Utility that starts at boot,
+runs the SL1 core live a minute at a time (`Tracker`), and shows Energy, Last night, Today, Trends, the
+check-in and Settings (Battery saver, sleep need); Jon's two weeks: `docs/WATCH_TEST.md`. **Gate SL2**
+(11 December 2026, NOTES "Gate SL2: Jon's first week"): five nights on Jon's wrist, live equal to batch;
+his `Data/` folder is the fixture `Tests/Host/fixtures/app-week-1` (golden `app_week_1.md`). **SL3, Energy
+across the family, is built and at its gate** (NOTES "SL3"): the drain knee (`drainKnee`, 25 points:
+Energy never sits at 0); `energy_now.json` (the link's `EnergyNow.hpp`; X Energy its only writer, by
+`NowFile.hpp`'s policy); the glance (`Software/Libs/Glance`, `Apps/XEnergyGlance-CMake`, development
+App ID `AC1DBD80CF090AA9`); `energy_start`, `energy_end` and `readiness` (session developer fields 20 to
+22) in Run, X Training, Race, Trail, Workout and Ride; Energy and Readiness rows in Streak's Your
+numbers. Next: SL5 (store). SL4 (HRV) is dropped.
+- **Docs:** the desk study, the metric catalogue, Gate SL0, SL1, SL2 and the phases: `x-energy/docs/NOTES.md`;
+  the probe's step-by-step: `PROBE.md`; the app's two weeks on the wrist: `WATCH_TEST.md`. Read `NOTES.md` at the start of each phase, and work only on it.
 - **Rules:** the same standing rules as Race apply. Also:
   - a wellness app: never claim to detect anxiety, sleep apnoea, heart rhythm or illness;
-  - never call the energy score "Body Battery" (Garmin's trademark);
-  - no sleep stages unless beat-to-beat HRV is proven (`HEART_BEAT` has no parser; NOTES);
-  - every recorded probe night becomes a host test, as for X Velocity;
-  - the watch's printf may not do 64-bit integers: format 32-bit halves (`Fixed.hpp`, `StateFile.cpp`);
-  - the GUI's queue holds ten messages: batch anything sent in a burst (the check's lines).
-- **Layout:** the probe is `Tools/Probe` (from the Bike Probe): the pure core `Software/Libs/Core`
-  (`ProbeMode.hpp`, `CivilDate.hpp` and `Fixed.hpp` header-only for the GUI; `Schedule`,
-  `MinuteEpoch`, `NightSummary`, `StateFile`), the service `Software/Libs/App`, the GUI
-  `Software/Apps/LVGL-GUI` (six pages), the watch build `Software/Apps/EnergyProbe-CMake`
-  (app folder `EnergyProbe`, development APP_ID `939CAA3975888E07`, version 0.1.0).
-- **Watch builds come from CI** (`EnergyProbe_0.1.0.uapp` in `watch-apps`).
+  - never call the score "Body Battery" (Garmin's trademark); raised heart rate at rest is never "stress";
+  - no sleep stages (no beat-to-beat HRV on the watch);
+  - sleep, rest and naps use heart rate at trust 2 or more only; worn is the arm's micro-movement, never
+    the touch sensor;
+  - which rules are published (van Hees 2015, Phillips 2017, Edwards) and which are ours is in NOTES
+    "SL1"; keep that table true when a rule changes;
+  - every recorded night is a test: Jon's probe week is `Tests/Host/fixtures/probe-week` (his consent,
+    5 December 2026), with behaviour tests and a golden summary;
+  - the watch's printf may not do 64-bit integers; the GUI's queue holds ten messages;
+  - the live Tracker must give the batch replay's answers exactly (`TrackerTest`: Jon's week fed a minute
+    at a time equals the golden); never change one without the other.
+- **Layout:**
+  - the core `Software/Libs/Core` (namespace `XEnergy`; pure, no heap): `Minute`, `MinuteBuilder`,
+    `Sleep` (wear, inactive, the window, the night), `Day` (naps, rest, raised HR, resting rate),
+    `Baselines`, `Energy` (`EnergyConstants`), `Morning` (readiness, debt, SRI), `CheckIn`, `CivilDate`;
+    and, live (SL2): `Tracker` (the open span from the frontier F to now, the settles), `Record` (the
+    16-byte minute and the ten-day ring), `Recorder` (the files in `Data/`), `StateCodec`, `History`,
+    `HeartPlan` (Battery saver), `Text` (the screens' words, header-only);
+  - the service `Software/Libs/App` (`Service`, `Commands.hpp`, `AppConfigFields`, SafeFile); the GUI
+    `Software/Apps/LVGL-GUI` (as Streak's; anything it uses from the core is header-only); the watch
+    build `Software/Apps/XEnergy-CMake` (app folder `XEnergy`, development APP_ID `6B7557C2775E08B8`,
+    Utility, autostart; tags `energy-vX.Y.Z` through `Software/cmake/energy-version.cmake`;
+    `XEnergy_<version>.uapp` from CI); placeholder icons `Resources/make_icons.py`;
+  - `Software/Libs/Link`: a **copy** of `hybridx-link` (edit the original, then
+    `hybridx-link/Utilities/check-link-copies.sh --sync`);
+  - the probe `Tools/Probe` (app folder `EnergyProbe`, development APP_ID `939CAA3975888E07`, 0.1.0,
+    `EnergyProbe_0.1.0.uapp` from CI), with its own core (namespace `EnergyProbe`).
 - **Commands:**
+  - host tests (the probe's and the app core's, the golden included): `cmake -S x-energy/Tests/Host -B x-energy/build-tests && cmake --build x-energy/build-tests && x-energy/build-tests/x-energy-host-tests`;
+    after a rule or constant changes, `XENERGY_UPDATE_GOLDEN=1 x-energy/build-tests/x-energy-host-tests --gtest_filter='Golden.*'` and read the diff;
+  - the week through the core: `x-energy/build-tests/energy_replay <Logs dir> [--md out.md] [--csv minutes.csv]`;
+    the charts: `python3 x-energy/docs/experiments/review_charts.py minutes.csv x-energy/docs/review` (matplotlib);
+    an app's `Data/` folder (Jon's watch): `energy_replay --data <app folder> [...]`;
+  - a pretend watch from the probe week: `x-energy/build-tests/make_watch x-energy/Tests/Host/fixtures/probe-week
+    <app folder> [--end UTC] [--checkin] [--days N]` (an `--end` inside the week cuts it there);
+  - the app's simulator: `x-energy/Software/Apps/LVGL-GUI/simulator` (a Ninja build in its `build/`; run
+    `build/bin/XEnergySimulator`; keys 1-4 are L1, L2, R1, R2; the files in `Software/Output`; the arm from
+    `Software/Output/sim_motion`: `still`, `moving` or `off`, else still 23:00-07:00). Its clock is moved with
+    libfaketime through `LD_PRELOAD` (the `faketime` command forks; see `capture_screens.sh`);
+  - the text-fit audit: `x-energy/docs/experiments/audit.sh` (about 30 seconds; after any change to a screen's
+    text or layout); every screen on four pretend watches: `capture_screens.sh [out-dir]` (into
+    `docs/screens/sl2-*.png`, about 4 minutes; Xvfb, xdotool, ImageMagick, libfaketime); a live recording with a
+    restart: `sim_run.sh [work-dir]` (about 6 minutes);
+  - the app on the watch's compiler: Trail Quest's recipe with `x-energy/Software/Apps/XEnergy-CMake` into
+    `x-energy/build/arm-app` (not `build/arm`, the probe's);
+  - the core on the watch's compiler: `arm-none-eabi-g++ -mcpu=cortex-m33 -mfpu=fpv5-sp-d16 -mfloat-abi=hard
+    -mthumb -std=c++17 -fno-exceptions -fno-rtti -c` on `x-energy/Software/Libs/Core/Sources/*.cpp`
+    (with `-I` the Core and Link headers);
+  - the glance (SL3; the simulator cannot run glances): every state from the real layout code,
+    `UNA_SDK=... python3 x-energy/docs/experiments/glance_preview.py x-energy/build-tests/glance_preview <out.png>`;
+    a local watch compile check: Trail Quest's recipe with `x-energy/Software/Apps/XEnergyGlance-CMake` into
+    `x-energy/build/arm-glance`; `sim_run.sh` also checks the `energy_now.json` the app writes;
+  - the probe: its simulator `x-energy/Tools/Probe/Software/Apps/LVGL-GUI/simulator` (`TZ` moves its local
+    time; `docs/experiments/probe_screens.sh`, `night_check.sh`); its logs: `python3
+    x-energy/docs/experiments/probe_report.py <Logs dir> [--md out.md]`; a local watch compile check:
+    Trail Quest's recipe with `x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake`.
   - host tests: `cmake -S x-energy/Tests/Host -B x-energy/build-tests && cmake --build x-energy/build-tests && x-energy/build-tests/x-energy-host-tests`;
   - simulator: `x-energy/Tools/Probe/Software/Apps/LVGL-GUI/simulator` (a Ninja build in its `build/`;
     run `build/bin/EnergyProbeSimulator`; keys 1-4 are L1, L2, R1, R2; files in

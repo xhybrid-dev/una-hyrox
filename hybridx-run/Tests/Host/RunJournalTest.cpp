@@ -148,6 +148,49 @@ TEST(RunJournal, TheHeaderRoundTripsAndRefusesAnotherVersion)
     EXPECT_FALSE(decodeHeader(other, sizeof(other), r));    // not a journal
 }
 
+TEST(RunJournal, TheHeaderKeepsTheStartsEnergy)
+{
+    // A resumed run keeps X Energy's figures from its first start (hybridx-link EnergyNow).
+    Header h;
+    h.startUtc = 1793000123u;
+    uint8_t buf[kHeaderBytes];
+    Header r;
+    EXPECT_EQ(r.energyStart, kNoEnergy);   // none by default
+    EXPECT_EQ(r.readiness, kNoEnergy);
+
+    encodeHeader(h, buf);                  // none travels as none
+    ASSERT_TRUE(decodeHeader(buf, sizeof(buf), r));
+    EXPECT_EQ(r.energyStart, kNoEnergy);
+    EXPECT_EQ(r.readiness, kNoEnergy);
+
+    for (const uint8_t v : {0, 1, 63, 100}) {
+        h.energyStart = v;
+        h.readiness = static_cast<uint8_t>(100 - v);
+        encodeHeader(h, buf);
+        ASSERT_TRUE(decodeHeader(buf, sizeof(buf), r));
+        EXPECT_EQ(r.energyStart, v);
+        EXPECT_EQ(r.readiness, 100 - v);
+        EXPECT_EQ(r.startUtc, h.startUtc);
+    }
+
+    h.energyStart = 101;                   // out of range: none
+    h.readiness = 200;
+    encodeHeader(h, buf);
+    ASSERT_TRUE(decodeHeader(buf, sizeof(buf), r));
+    EXPECT_EQ(r.energyStart, kNoEnergy);
+    EXPECT_EQ(r.readiness, kNoEnergy);
+
+    // A journal written before these bytes were used has zeros there: none, not Energy 0.
+    h.energyStart = 70;
+    h.readiness = 60;
+    encodeHeader(h, buf);
+    buf[20] = 0;
+    buf[21] = 0;
+    ASSERT_TRUE(decodeHeader(buf, sizeof(buf), r));
+    EXPECT_EQ(r.energyStart, kNoEnergy);
+    EXPECT_EQ(r.readiness, kNoEnergy);
+}
+
 TEST(RunJournal, AParkedRunIsOfferedForADayOnly)
 {
     const uint32_t parked = 1793000000u;

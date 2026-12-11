@@ -105,6 +105,9 @@ copy has drifted. Change the original, then run it with `--sync`.
   words, here since Streak's S10 (23 November 2026) so every app works out form as Streak does
   ("Form after a save", below). They keep Streak's namespace. `LoadFormText.hpp` was Streak's
   `FormText.hpp`, renamed because X Run and X Training have a `FormText.hpp` of their own.
+- `EnergyNow.hpp` (X Energy's SL3, 11 December 2026): the codec for X Energy's
+  `energy_now.json`, and `EnergySession` with `energyAtStart`/`energyAtEnd`, the rule for the
+  three Energy fields in each app's FIT file ("Energy in the FIT files", below).
 - `kSlotPaths`: Run, Race, Trail, Ride, Workout, Training. Ride and Workout were reserved before
   their apps existed, so they work with a Streak that was already released. Training (X
   Training, 15 November 2026) came with a Streak release: an older Streak does not read it.
@@ -207,6 +210,21 @@ because that label sits low on the disc; the Streak line and the load move up 6 
   Ride's text-fit audits measure their widest line ("Form +1000, steady"), and fail on the 21-character
   wording.
 
+## Energy in the FIT files (11 December 2026; X Energy NOTES "SL3")
+
+X Energy (a resident app) leaves `../SharedData/HybridX/energy_now.json`: Energy now, its state,
+last night and this morning's readiness. It is the file's only writer, and rewrites it at least every
+30 minutes while it runs, so a reader takes it only while it is fresh (45 minutes).
+
+- **Each activity app** (Run, X Training, Race, Trail, Workout, Ride) reads it at the first timer
+  start and at the stop (`Service::readEnergy()`, its own `SafeFile`, 192 bytes on the stack) and
+  writes three **session** developer fields: `energy_start`, `energy_end`, `readiness` (UInt8, whole
+  points; numbers 20, 21 and 22 in every app; 0xFF, FIT's invalid, without a fresh file). The UNA
+  app should show each as a card ("Energy start", "Energy end", "Readiness"). X Run's parked run
+  keeps its first start's figures in its journal (Run NOTES "Resume later").
+- **Streak** reads it for Your numbers (an Energy row and, in the morning, a Readiness row).
+- The format, the write policy and the glance: X Energy NOTES "SL3".
+
 ## Family check (the simulator)
 
 `hybridx-link/docs/experiments/family_check.sh [out-dir]` puts the whole family on one
@@ -242,6 +260,11 @@ And form (section "Form after a save", 23 November 2026): after Streak's first o
 puts a mature load window in its `streak_now.json`; each app's logged `Streak form:` must then be
 what a separate copy of Streak's model makes of it plus the sessions saved so far (in quick mode,
 each app in turn; with `LONG=1` only its shape).
+
+And Energy (section "Energy in the FIT files", 11 December 2026): a pretend X Energy rewrites
+`energy_now.json` every 20 s, its Energy falling a point a minute from 90, readiness 63. Each
+`.fit`'s `energy_start` and `energy_end` must be within a point of the file's Energy at the
+session's start and end, its `readiness` 63, and Streak's log must say it read them (fresh).
 
 It also reports whether Trail left minutes for Run's VO2max (for information: the
 simulator's heart rate is not steady running, so there are usually none), and checks X

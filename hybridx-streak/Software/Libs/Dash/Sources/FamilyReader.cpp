@@ -72,6 +72,38 @@ bool FamilyReader::weightFrom(const XWeighIn::Summary& s, XWeighIn::WeightUnit u
     return true;
 }
 
+void FamilyReader::energyFrom(const HybridXLink::EnergyNow& e, uint32_t nowUtc, int32_t today, bool clockOk,
+                              EnergyFigure& out)
+{
+    out = EnergyFigure {};
+    // With no clock, the file's age is unknown: it says nothing about now.
+    const HybridXLink::EnergyFigures f = HybridXLink::energyFigures(e, clockOk ? nowUtc : 0u, today);
+    if (!f.hasEnergy) {
+        return;
+    }
+    out.fresh    = 1;
+    out.energy   = f.energy;
+    out.state    = f.state;
+    out.charging = f.charging ? 1 : 0;
+    if (f.hasReadiness) {
+        out.hasReadiness = 1;
+        out.readiness    = f.readiness;
+        out.driver       = f.driver;
+    }
+}
+
+bool FamilyReader::readEnergy(SDK::Interface::IFileSystem& fs, HybridXLink::EnergyNow& out)
+{
+    for (int backup = 0; backup < 2; ++backup) {
+        const size_t len = SafeFile::read(fs, HybridXLink::kEnergyNowPath, backup != 0, mText,
+                                          HybridXLink::kEnergyNowMaxBytes + 1);
+        if (len > 0 && HybridXLink::decodeEnergyNow(mText, len, out)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool FamilyReader::readPlan(SDK::Interface::IFileSystem& fs)
 {
     // The app saves by a rename, keeping the old copy as .bak: a look during a save reads that
@@ -101,7 +133,8 @@ bool FamilyReader::readVo2(SDK::Interface::IFileSystem& fs, Vo2Figure& out)
     return false;
 }
 
-void FamilyReader::read(SDK::Interface::IFileSystem& fs, int32_t today, bool clockOk, FamilyView& out)
+void FamilyReader::read(SDK::Interface::IFileSystem& fs, int32_t today, bool clockOk, uint32_t nowUtc,
+                        FamilyView& out)
 {
     out         = FamilyView {};
     out.today   = today;
@@ -123,6 +156,13 @@ void FamilyReader::read(SDK::Interface::IFileSystem& fs, int32_t today, bool clo
     const XWeighIn::LogStore::ScanResult scan = XWeighIn::LogStore::scan(fs, XWeighIn::LogStore::kSharedFile, mTrend);
     if (scan.opened && weightFrom(mTrend.summary(), XWeighIn::LogStore::readUnit(fs), out.weight)) {
         out.flags |= FamilyView::kWeight;
+    }
+
+    // X Energy: a file that reads but is old still says X Energy is on the watch ("Open X Energy").
+    HybridXLink::EnergyNow e;
+    if (readEnergy(fs, e)) {
+        energyFrom(e, nowUtc, today, clockOk, out.energy);
+        out.flags |= FamilyView::kEnergy;
     }
 }
 

@@ -18,6 +18,7 @@ APPS=(
     hybridx-workout
     hybridx-ride
     hybridx-training
+    x-energy
     x-clock/Tools/Probe
     x-clock
 )
@@ -30,6 +31,8 @@ FILES=(
     Header/TrainingLoad.hpp
     Header/LoadHistory.hpp
     Header/LoadFormText.hpp
+    Header/EnergyNow.hpp
+    Sources/EnergyNow.cpp
 )
 
 bad=0

@@ -3,10 +3,12 @@
 says what the app means it to say.
 
     fit_check.py <file.fit> <scenario>      scenario: full | outdoor | autolap | nohr | crash | autopause |
-                                            distlap | intervals | tabata | sim-indoor | sim-outdoor
+                                            distlap | intervals | tabata | energy | sim-indoor | sim-outdoor
 
-Checks: valid header and CRC; file_id; the one developer field
-(resting_calories, as the SDK's Workout example); timer events in pairs; one
+Checks: valid header and CRC; file_id; the developer fields (resting_calories,
+as the SDK's Workout example, and X Energy's energy_start, energy_end and
+readiness on the session: set in `energy`, an `outdoor` ride with X Energy's
+figures, invalid in every other scenario); timer events in pairs; one
 record a second (a gap only where paused); laps that chain and sum to the
 session, with the right lap_trigger (manual 0, time 1); calories per lap and
 for the session, and for `full` the session's calories worked out again here
@@ -28,6 +30,11 @@ import sys
 import fitdecode
 
 path, scenario = sys.argv[1], sys.argv[2]
+# energy: the outdoor ride, with X Energy's session fields (X Energy NOTES "SL3").
+ENERGY = {"energy_start": 72, "energy_end": 64, "readiness": 58}
+energy = scenario == "energy"
+if energy:
+    scenario = "outdoor"
 sim = scenario.startswith("sim")
 outdoor = scenario in ("outdoor", "sim-outdoor", "autopause", "distlap")
 PLAN_LAPS = {"intervals": [40, 20, 40, 20, 40], "tabata": [20, 10] * 7 + [20]}
@@ -64,8 +71,11 @@ check(fid.get("product_name") == "UNA Watch", "file_id.product_name is UNA Watch
 
 # --- developer data: only the example's lap resting calories
 dev = {f.get("field_name"): f for f in by.get("field_description", [])}
-check(set(dev) == {"resting_calories"}, f"one developer field, resting_calories ({sorted(dev)})")
+check(set(dev) == {"resting_calories"} | set(ENERGY),
+      f"four developer fields, resting_calories and X Energy's ({sorted(dev)})")
 check(dev.get("resting_calories", {}).get("units") == "kcal", "resting_calories is in kcal")
+check(all(dev.get(k, {}).get("fit_base_type_id") in (2, "uint8") for k in ENERGY),
+      "X Energy's fields are uint8")
 
 # --- timer events
 kinds = [e.get("event_type") for e in by.get("event", [])]
@@ -247,6 +257,14 @@ else:
     check(sess.get("total_distance") is None, "no distance on an indoor ride's session")
 check(sess.get("num_laps") == len(laps), "session num_laps")
 check(sess.get("sport_profile_name") == "Ride", f"sport_profile_name is Ride ({sess.get('sport_profile_name')})")
+for k, v in ENERGY.items():
+    got = sess.get(k)
+    if energy:
+        check(got == v, f"session {k} {got} == {v}")
+    elif sim:
+        check(got is None or 0 <= got <= 100, f"session {k} absent or 0 to 100 ({got})")
+    else:
+        check(got is None, f"session {k} invalid with no X Energy ({got})")
 act = by["activity"][0]
 check(act.get("num_sessions") == 1, "activity num_sessions")
 

@@ -189,12 +189,26 @@ constexpr size_t   kHeaderBytes = 32;
 /// A parked run is only offered for this long; after it, Save or Discard.
 constexpr uint32_t kResumeWindowSec = 24u * 3600u;
 
+/// No Energy or readiness (the link's kEnergyFieldNone; FIT's invalid uint8).
+constexpr uint8_t kNoEnergy = 0xFF;
+
 struct Header {
     uint32_t startUtc     = 0;   ///< the start startTrack was given (names the .fit)
     uint32_t parkedUtc    = 0;   ///< when it was parked; 0 = still being recorded
     uint32_t settingsHash = 0;   ///< what changes the pipeline; a change refuses a resume
     bool     treadmill    = false;
+    /// X Energy's Energy and this morning's readiness at the start (0 to 100, or kNoEnergy), so a
+    /// resumed run keeps its start's figures (hybridx-link "Energy in the FIT files").
+    uint8_t  energyStart  = kNoEnergy;
+    uint8_t  readiness    = kNoEnergy;
 };
+
+namespace detail
+{
+/// 0 to 100 travel as 1 to 101, so 0 (a journal written before these bytes were used) is none.
+constexpr uint8_t putPoints(uint8_t v) { return v <= 100u ? static_cast<uint8_t>(v + 1u) : 0u; }
+constexpr uint8_t getPoints(uint8_t b) { return b >= 1u && b <= 101u ? static_cast<uint8_t>(b - 1u) : kNoEnergy; }
+}  // namespace detail
 
 inline void encodeHeader(const Header& h, uint8_t out[kHeaderBytes])
 {
@@ -205,6 +219,8 @@ inline void encodeHeader(const Header& h, uint8_t out[kHeaderBytes])
     detail::put32(out + 8, h.startUtc);
     detail::put32(out + 12, h.parkedUtc);
     detail::put32(out + 16, h.settingsHash);
+    out[20] = detail::putPoints(h.energyStart);
+    out[21] = detail::putPoints(h.readiness);
 }
 
 inline bool decodeHeader(const uint8_t* p, size_t n, Header& h)
@@ -216,6 +232,8 @@ inline bool decodeHeader(const uint8_t* p, size_t n, Header& h)
     h.startUtc     = detail::get32(p + 8);
     h.parkedUtc    = detail::get32(p + 12);
     h.settingsHash = detail::get32(p + 16);
+    h.energyStart  = detail::getPoints(p[20]);
+    h.readiness    = detail::getPoints(p[21]);
     return true;
 }
 

@@ -12,6 +12,7 @@
 
 #include <cassert>
 #include <cstring>
+#include <initializer_list>
 
 #define LOG_MODULE_PRX      "ActivityWriter"
 #define LOG_MODULE_LEVEL    LOG_LEVEL_DEBUG
@@ -95,6 +96,10 @@ void ActivityWriter::start(const AppInfo& info)
     // Developer field description (label and units survive any profile): the
     // lap's resting calories, as the SDK's Workout example names it.
     writeFieldDescription(DF_LAP_RESTING_CAL, "resting_calories", "kcal", fit::BaseType::UInt16);
+    // X Energy (its NOTES "SL3"): the UNA app makes a card of each, titled from the name.
+    writeFieldDescription(DF_ENERGY_START, "energy_start", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_ENERGY_END, "energy_end", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_READINESS, "readiness", nullptr, fit::BaseType::UInt8);
 
     // event
     mFit->defineMessage(L_EVENT, fit::mesgNum(fit::MesgNum::Event),
@@ -103,6 +108,9 @@ void ActivityWriter::start(const AppInfo& info)
 
     const fit::FitWriter::Field profileName{kSportProfileNameNum, fit::BaseType::String,
                                             static_cast<uint8_t>(mProfileName.size() + 1u)};
+    // X Energy's three, at the tail of every session layout.
+    const std::initializer_list<fit::FitWriter::DevField> energyDev{
+        {DF_ENERGY_START, 1, 0}, {DF_ENERGY_END, 1, 0}, {DF_READINESS, 1, 0}};
     if (!mOutdoor) {
         // record: heart rate.
         mFit->defineMessage(L_RECORD, fit::mesgNum(fit::MesgNum::Record),
@@ -122,7 +130,8 @@ void ActivityWriter::start(const AppInfo& info)
                  fit::field::Session::MessageIndex, fit::field::Session::NumLaps,
                  fit::field::Session::Sport, fit::field::Session::SubSport,
                  fit::field::Session::AvgHeartRate, fit::field::Session::MaxHeartRate,
-                 fit::field::Session::TotalCalories, fit::field::Session::MetabolicCalories});
+                 fit::field::Session::TotalCalories, fit::field::Session::MetabolicCalories},
+                energyDev);
         } else {
             mFit->defineMessage(L_SESSION, fit::mesgNum(fit::MesgNum::Session),
                 {fit::field::Session::Timestamp, fit::field::Session::StartTime,
@@ -131,7 +140,8 @@ void ActivityWriter::start(const AppInfo& info)
                  fit::field::Session::Sport, fit::field::Session::SubSport,
                  fit::field::Session::AvgHeartRate, fit::field::Session::MaxHeartRate,
                  fit::field::Session::TotalCalories, fit::field::Session::MetabolicCalories,
-                 profileName});
+                 profileName},
+                energyDev);
         }
     } else {
         // Outdoor records: with and without a position (the fix can come and go).
@@ -166,7 +176,8 @@ void ActivityWriter::start(const AppInfo& info)
                  fit::field::Session::TotalCalories, fit::field::Session::MetabolicCalories,
                  fit::field::Session::TotalDistance, fit::field::Session::AvgSpeed,
                  fit::field::Session::MaxSpeed, fit::field::Session::TotalAscent,
-                 fit::field::Session::TotalDescent});
+                 fit::field::Session::TotalDescent},
+                energyDev);
         } else {
             mFit->defineMessage(L_SESSION, fit::mesgNum(fit::MesgNum::Session),
                 {fit::field::Session::Timestamp, fit::field::Session::StartTime,
@@ -177,7 +188,8 @@ void ActivityWriter::start(const AppInfo& info)
                  fit::field::Session::TotalCalories, fit::field::Session::MetabolicCalories,
                  fit::field::Session::TotalDistance, fit::field::Session::AvgSpeed,
                  fit::field::Session::MaxSpeed, fit::field::Session::TotalAscent,
-                 fit::field::Session::TotalDescent, profileName});
+                 fit::field::Session::TotalDescent, profileName},
+                energyDev);
         }
     }
     mFit->defineMessage(L_ACTIVITY, fit::mesgNum(fit::MesgNum::Activity),
@@ -345,6 +357,8 @@ bool ActivityWriter::stop(const TrackData& track)
     if (!mProfileName.empty()) {
         session.str(mProfileName.c_str(), static_cast<uint8_t>(mProfileName.size() + 1u));
     }
+    // X Energy's developer fields, after every standard one; 0xFF is UInt8's invalid value.
+    session.u8(track.energyStart).u8(track.energyEnd).u8(track.readiness);
     ok = session.write() && ok;
 
     ok = mFit->data(L_ACTIVITY)

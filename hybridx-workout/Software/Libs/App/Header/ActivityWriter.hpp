@@ -98,6 +98,11 @@ public:
         // workout; per kind of workout from WorkoutFit.hpp's fitSportOf.
         uint8_t     sport = 0;          // FIT sport
         uint8_t     subSport = 0;       // FIT sub_sport
+        // X Energy (its NOTES "SL3"): Energy at the start and the end, and this morning's
+        // readiness, whole points, as session developer fields; 0xFF (FIT's invalid) = none.
+        uint8_t     energyStart = 0xFF;
+        uint8_t     energyEnd   = 0xFF;
+        uint8_t     readiness   = 0xFF;
     };
 
     ActivityWriter(const SDK::Kernel& kernel, const char* pathToDir);
@@ -139,6 +144,9 @@ private:
     /// Developer field definition numbers (this app's own).
     enum DevField : uint8_t {
         DF_LAP_RESTING_CAL = 0,   // lap, uint16 kcal (the SDK's Workout example's)
+        DF_ENERGY_START    = 20,  // X Energy: session, uint8 points (the family's numbers, 20 to 22)
+        DF_ENERGY_END      = 21,
+        DF_READINESS       = 22,
     };
 
     /// Flush + marker-refresh cadence during recording (seconds of record time).

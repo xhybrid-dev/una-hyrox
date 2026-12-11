@@ -119,6 +119,11 @@ public:
         uint8_t     subSport           = 0;    // FIT sub_sport: generic
         uint32_t    distanceM          = 0;    // total metres; drives Distance and Avg Pace
         uint16_t    runDistanceM       = 1000;  // metres per run; 1000 is the race
+        // X Energy (its NOTES "SL3"): Energy at the start and the finish, and this morning's
+        // readiness, whole points, as session developer fields; 0xFF (FIT's invalid) = none.
+        uint8_t     energyStart        = 0xFF;
+        uint8_t     energyEnd          = 0xFF;
+        uint8_t     readiness          = 0xFF;
     };
 
     /**
@@ -205,6 +210,10 @@ private:
         // shortened sim says so rather than leaving an importer to infer it
         // from the lap distances (NOTES.md 5.13).
         DF_RUN_DISTANCE_M   = 13,
+        // X Energy: session, uint8 points (the family's numbers, 20 to 22; X Energy NOTES "SL3").
+        DF_ENERGY_START     = 20,
+        DF_ENERGY_END       = 21,
+        DF_READINESS        = 22,
     };
 
     /// Flush + marker-refresh cadence during recording (seconds of record time).

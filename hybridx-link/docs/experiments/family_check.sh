@@ -37,6 +37,11 @@
 # Streak cannot list other apps' folders on a watch, and here it finds none
 # either (no app folder is its sibling), so it sees only the summaries.
 #
+# X Energy (its NOTES "SL3"): a pretend X Energy rewrites energy_now.json every 20 s, as the app
+# would, its Energy falling a point a minute from 90 and this morning's readiness 63. Each app's
+# .fit must carry energy_start and energy_end within a point of the file's Energy at the session's
+# start and end, and readiness 63; Streak's log must say it read them (Your numbers).
+#
 # Quick (default): about 80 s of recording each (X Training 400 s), one after another, with
 # Streak's minimum set to 0 minutes so each short session counts (about 20 minutes).
 # LONG=1: 11 minutes each, with Streak's default 10-minute minimum.
@@ -88,7 +93,27 @@ printf '{"v":1,"s":[1,2,%d,%d,0,0,0,1320,%s,1,0,0],"c":[0,%s,0,10],"log":[],"st"
 
 PIDS=()
 cleanup() { for p in "${PIDS[@]}"; do kill -9 "$p" 2>/dev/null; done; }
-trap cleanup EXIT
+EPID=""
+trap 'cleanup; [ -n "$EPID" ] && kill "$EPID" 2>/dev/null' EXIT
+
+# The pretend X Energy (hybridx-link EnergyNow.hpp): Energy 90 at T0, a point less each minute;
+# resting; last night settled; readiness 63 (short night) for today. Written whole, then moved,
+# as X Energy's SafeFile does; the times are local (the container's zone).
+date +%s > "$OUT/energy_t0"
+energy_writer() {
+    local t0 z tz now m loc
+    t0=$(cat "$OUT/energy_t0")
+    z=$(date +%z); tz=$(( (10#${z:1:2} * 60 + 10#${z:3:2}) * 60 )); [ "${z:0:1}" = "-" ] && tz=$(( -tz ))
+    while true; do
+        now=$(date +%s); m=$(( now - now % 60 )); loc=$(( m + tz ))
+        printf '{"v":1,"utc":%s,"day":%s,"min":%s,"e":%s,"lab":5,"chg":0,"ln":3,"n":[%s,1369,401,332,792,1],"r":[%s,63,2,0]}' \
+            "$m" $(( loc / 86400 )) $(( (loc % 86400) / 60 )) $(( 900 - (now - t0) / 60 * 10 )) \
+            $(( loc / 86400 - 1 )) $(( loc / 86400 )) > "$OUT/SharedData/HybridX/energy_now.json.tmp"
+        mv -f "$OUT/SharedData/HybridX/energy_now.json.tmp" "$OUT/SharedData/HybridX/energy_now.json"
+        sleep 20
+    done
+}
+energy_writer & EPID=$!
 
 # start <App> <display> <binary> [log]: an Xvfb and the simulator, from the app's own folder.
 start() {
@@ -261,6 +286,12 @@ def fit_load(frames):
     return (weighted + 30) // 60, secs
 loads = []   # every entry's load, for Streak's day
 
+# The pretend X Energy's Energy at a UTC second, whole points (as the apps round its tenths).
+T0 = int(open(f"{out}/energy_t0").read())
+def energy_at(t):
+    x10 = 900 - (t - T0) // 60 * 10
+    return min(100, (x10 + 5) // 10)
+
 for app, slot, sports in (("Training", "training", [1]), ("Run", "run", [1]), ("Race", "race", [6]), ("Trail", "trail", [1]),
                           ("Workout", "workout", [5, 4, 6]), ("Ride", "ride", [2])):
     fits = sorted(glob.glob(f"{out}/{app}/Output/Activity/*/*.fit") + glob.glob(f"{out}/{app}/Output/Activity/*.fit"))
@@ -290,6 +321,16 @@ for app, slot, sports in (("Training", "training", [1]), ("Run", "run", [1]), ("
         lab = f"{app} load" if len(entries) == 1 else f"{app} {n} load"
         check(lab, got_load is not None and abs(got_load - want_load) <= max(1, want_load * 0.05),
               f"{got_load} vs {want_load} from the records (s in zones 1-5: {secs[1:]})")
+        # X Energy's three session fields: the pretend file's Energy then (within a point: it is
+        # rewritten every 20 s), and this morning's readiness.
+        def dev(name):
+            return sess.get_value(name) if sess.has_field(name) else None
+        end = int(sess.get_value("timestamp").timestamp())
+        es, ee, rd = dev("energy_start"), dev("energy_end"), dev("readiness")
+        ws, we = energy_at(start), energy_at(end)
+        lab = f"{app} Energy" if len(entries) == 1 else f"{app} {n} Energy"
+        check(lab, es is not None and ee is not None and abs(es - ws) <= 1 and abs(ee - we) <= 1 and rd == 63,
+              f"start {es} (file {ws}), end {ee} (file {we}), readiness {rd}")
 
 def summaries(log):
     try:
@@ -470,6 +511,17 @@ else:
     seen = re.findall(rf"X Training run {tstart}: (\d+) windows", run2)
     check("X Run reads them once", len(seen) == 1 and rh.get("v") == 5 and rh.get("training") == tstart,
           f"logged {len(seen)} time(s); vo2.json v{rh.get('v')}, training mark {rh.get('training')}")
+
+# Streak's Your numbers reads X Energy's file (X Energy NOTES "SL3"): fresh, and today's readiness.
+for log in ("Streak-1", "Streak-2"):
+    try:
+        text = open(f"{out}/{log}.log", errors="replace").read()
+    except OSError:
+        text = ""
+    m = re.findall(r"Energy (fresh|old|none) (\d+), readiness (\d+)", text)
+    got = m[-1] if m else None
+    check(f"{log} reads X Energy", got is not None and got[0] == "fresh" and got[2] == "63"
+          and abs(int(got[1]) - energy_at(int(os.path.getmtime(f"{out}/{log}.log")))) <= 2, f"{got}")
 
 w = max(len(r[1]) for r in rows)
 for status, name, detail in rows:

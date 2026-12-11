@@ -402,6 +402,78 @@ bool weightChangeRow(const Streak::FamilyView& v, Row& out)
     return true;
 }
 
+namespace
+{
+/// X Energy's state in a word, lower case after the figure ("68 · resting"); never "stress"
+/// (X Energy's rule). The codes are hybridx-link's EnergyState; "" for none or an unknown one.
+const char* energyStateLower(uint8_t state, bool charging)
+{
+    if (charging) {
+        return "charging";
+    }
+    static constexpr const char* kWords[] = {
+        "",                // Unknown: no word
+        "off the wrist",   // OffWrist
+        "asleep",          // Asleep
+        "awake",           // AwakeInNight
+        "napping",         // Nap
+        "resting",         // Rest
+        "heart rate up",   // RaisedRest
+        "awake",           // Awake
+    };
+    return state < sizeof(kWords) / sizeof(kWords[0]) ? kWords[state] : "";
+}
+
+/// What pulled readiness down most, lower case (hybridx-link's EnergyDriver); "" for none.
+const char* energyDriverLower(uint8_t driver)
+{
+    static constexpr const char* kWords[] = {
+        "",                      // None
+        "no night found",        // NoNight
+        "short night",           // ShortNight
+        "sleep heart rate up",   // HeartUp
+        "sleep debt",            // SleepDebt
+    };
+    return driver < sizeof(kWords) / sizeof(kWords[0]) ? kWords[driver] : "";
+}
+} // namespace
+
+bool energyRow(const Streak::FamilyView& v, Row& out)
+{
+    if ((v.flags & Streak::FamilyView::kEnergy) == 0) {
+        return false;
+    }
+    const Streak::EnergyFigure& e = v.energy;
+    if (e.fresh == 0) {
+        // On the watch but saying nothing about now: X Energy has stopped, or the date is not set.
+        setRow(out, "Energy", v.clockOk != 0 ? "Open X Energy" : "Date not set", 2);
+        return true;
+    }
+    const char* word = energyStateLower(e.state, e.charging != 0);
+    char        a[32], b[8];
+    snprintf(b, sizeof(b), "%u", u(e.energy));
+    snprintf(a, sizeof(a), "%s %s %s", b, kDot, word);
+    const char* const choices[] = {word[0] != '\0' ? a : b, b};
+    setRow(out, "Energy", "");
+    pickFirst(out.tip, sizeof(out.tip), choices, 2);
+    return true;
+}
+
+bool readinessRow(const Streak::FamilyView& v, Row& out)
+{
+    if ((v.flags & Streak::FamilyView::kEnergy) == 0 || v.energy.fresh == 0 || v.energy.hasReadiness == 0) {
+        return false;
+    }
+    const char* word = energyDriverLower(v.energy.driver);
+    char        a[40], b[8];
+    snprintf(b, sizeof(b), "%u", u(v.energy.readiness));
+    snprintf(a, sizeof(a), "%s %s %s", b, kDot, word);
+    const char* const choices[] = {word[0] != '\0' ? a : b, b};
+    setRow(out, "Readiness", "");
+    pickFirst(out.tip, sizeof(out.tip), choices, 2);
+    return true;
+}
+
 void numbersMenuTip(const Streak::FamilyView& v, char* out, size_t size)
 {
     Row        r;
@@ -452,6 +524,14 @@ uint8_t numbersRows(const Streak::FamilyView& v, Row* rows)
         take(nextRow(v.plan, row));
     } else {
         setRow(row, "Today's plan", "Needs X Training");
+        take(true);
+    }
+    // X Energy, beside today's plan: how much is in the tank for it (X Energy NOTES "SL3").
+    if (energyRow(v, row)) {
+        take(true);
+        take(readinessRow(v, row));
+    } else {
+        setRow(row, "Energy", "Needs X Energy");
         take(true);
     }
     if (!vo2Row(v, row)) {

@@ -27,6 +27,7 @@
 #include "Commands.hpp"
 #include "WristTiltDetector.hpp"
 #include "Navigator.hpp"
+#include "EnergyNow.hpp"   // X Energy's figures for the FIT file (X Energy NOTES "SL3")
 
 class Service : public WristTiltDetector::IListener
 {
@@ -173,12 +174,14 @@ private:
     // Each saved run, in ../SharedData/HybridX/act_trail.json, for HybridX Streak.
     void writeActivityLink(const ActivityWriter::TrackData& track);
     void sendStreakLine();   ///< the Streak line, after a save (hybridx-link StreakNow)
+    HybridXLink::EnergyFigures readEnergy();   ///< X Energy's file, as it stands now
     std::time_t            mStartUtc       = 0;   ///< the run's start, UTC: the one the .fit is named from
     SDK::Metric::GpsSpeedFilter<skVo2SpeedSmoothTicks,
                                 skVo2SpeedScaleTau,
                                 skVo2SpeedChordTicks>   mVo2Speed;     ///< ticked beside mSpeedSmoother; only the VO2 feed reads it
     RunVo2::WindowBuilder  mVo2Builder;
     HybridXLink::LoadMeter mLoadMeter;   ///< the run's training load (hybridx-link TrainingLoad.hpp)
+    HybridXLink::EnergySession mEnergy;  ///< X Energy: Energy at the start and end, readiness
     uint8_t                mHrThresholds[CustomMessage::kHrThresholdsCount] = {95, 114, 133, 152, 171, 190};
     RunVo2::WindowRecord   mVo2Windows[RunVo2::kWindowFileMaxWindows] = {};   ///< this run's candidate windows, the first ones
     uint16_t               mVo2WindowCount = 0;

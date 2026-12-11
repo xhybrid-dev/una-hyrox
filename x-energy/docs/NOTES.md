@@ -580,7 +580,7 @@ nothing, as a baseline. He starts testing tonight. Jon's steps: `PROBE.md`.
     - the night opened at 22:00;
     - a restart at 07:58 the next morning carried it on (flagged restarted);
     - 08:00 closed it into `nights.csv`, the state's history and the Nights page.
-  - Screens: `docs/screens/sl0-*.png` (`capture_screens.sh`).
+  - Screens: `docs/screens/sl0-*.png` (`capture_screens.sh`, since SL2 `probe_screens.sh`).
 - **`probe_report.py`:** run on the simulator's logs, and on a synthetic folder (four
   nights, one charged, a 10-hour night of angles). It found the made-up sleep window,
   23:00 to 06:55, and left out the charged night.
@@ -679,3 +679,791 @@ copy the files.
 - show absent sensors as "not on this watch" rather than "failed";
 - log the gauge's design capacity once;
 - stop asking for `HEART_BEAT` (and leave it to the check).
+
+### Nights 1 and 2 (Jon's logs, 26 November 2026)
+
+Jon sent the Logs folder after two nights:
+- Tue 24, **Full**;
+- Wed 25, **Off**;
+- the days of the 25th and 26th, Full.
+
+Read with `probe_report.py`; its sleep look now takes each night whole, across midnight.
+
+**The logger:**
+- every row of both nights is there;
+- the Off night wrote a row every 10 minutes with the battery only, as designed;
+- the night summaries, the rotation (Full, then Off) and the Nights page all worked.
+- **One unexplained reset at 22:32 on the 24th**:
+  - "start 11" came 10 s after a boot, with no `stop` before it, so the watch reset rather
+    than closing the app (or Jon restarted it; to be asked).
+  - The six rows in the RAM buffer (22:26 to 22:31) were lost, as designed.
+  - The night carried on, flagged restarted.
+- The afternoon of the 24th has three more boots with no stop (starts 5, 6 and 8): Jon
+  installing and restarting.
+
+**Night 1 (Full), from the rows** (`probe_report.py`; to be set against the Garmin and
+Jon's notes):
+
+| Hour | Heart rate (mean) | Arm still | ENMO, mg | Watch temp, °C |
+|---|---|---|---|---|
+| 22:00 | 50.0 | 33 % | 20 | 29.1 |
+| 23:00 | 45.4 | 85 % | 8.7 | 32.8 |
+| 00:00 | 44.4 | 90 % | 3.9 | 31.0 |
+| 01:00-04:00 | 45 to 52 | 87 to 92 % | 3.5 to 4.4 | 28.9 to 30.3 |
+| 05:00-07:00 | 44.7 to 46.0 | 78 to 90 % | 5.6 to 6.2 | 30.5 to 31.7 |
+| 08:00 | 74.6 | 15 % | 59 | 26.1 |
+
+- **Asleep about 22:59 to 07:59** (the crude window), 87 % still inside.
+  - 07:59 is the end of the night window, so the true wake may be later; the 08:00 hour is
+    plainly up and about.
+  - The lowest 30 minutes of heart rate averaged **42.3 bpm**. The watch's own RHR is 41.0.
+- **Heart rate touched exactly 40 bpm in 185 of 594 minutes.** 40 is the most common
+  minute minimum by far, which looks like **a floor in the watch's heart rate**. Jon's
+  Garmin's overnight low will tell.
+- **The night and the day separate cleanly on every channel:**
+  - heart rate: 44 to 52 at night, 57 to 85 by day;
+  - arm still: 78 to 92 % at night, 2 to 22 % by day;
+  - ENMO: 3.5 to 6 mg at night, 20 to 65 mg by day;
+  - significant-motion events: 0 to 4 an hour at night, 50 to 450 by day;
+  - activity-recognition events: about 0 at night, 10 to 250 by day;
+  - the watch's temperature: 29 to 33 °C at night, 23 to 28 °C by day.
+- `WRIST_MOTION` fired 2 to 22 times an hour at night: turning over, perhaps a
+  restlessness signal.
+- Touch stayed "on" all night. It flickered once during the evening's activity on the 25th.
+
+**The battery, so far:**
+- **Full costs about 0.85 to 0.95 mA, whole watch, day or night at rest.**
+  - Night 1: 8.5 mAh in 10 h (0.70 %/h).
+  - The morning of the 26th: 5 mAh in about 5.3 h.
+- **The Off night is not a clean baseline yet.** It came after a hard evening (18:00 to
+  20:00 on the 25th):
+  - heart rate 101 to 124 and 14.7 °C, so outdoors, almost certainly with GPS;
+  - 14 % gone in two hours, at 6 to 14 mA.
+  - The gauge's remaining capacity then *rose* from 81.0 to 83.0 mAh in the first hours of
+    the Off night (recovery after the load), before falling to 79.0 by 08:00.
+  - So "2.0 mAh in 10 h (0.20 mA)" understates the baseline. The second half alone gives
+    about 0.6 mA.
+  - **Full's extra cost is somewhere between 0.2 and 0.65 mA** until a clean Off night pins
+    it down. Jon is asked to keep the evening before an Off night free of long GPS
+    sessions, or to note them.
+- **The gauge is coarse:**
+  - % moves in whole steps;
+  - mAh moves in 0.5 steps and drifts after a heavy load.
+  - So: whole nights only, never an hour.
+- **The capacity, from % and mAh together:** 122 to 125 mAh on the 24th to 26th, 132 on
+  the first run. "About 125 mAh" is the working figure; the design-capacity field, logged
+  in the next build, will settle it.
+- **What it means, provisionally:** with Full on all the time, the watch at rest draws about
+  0.9 mA, which is about 5.8 days on a charge with no other use. GPS sessions come on top.
+  The Motion and Heart nights will show which part costs what.
+
+**Jon's answers (26 November 2026):**
+1. **The 22:32 reset was an app update** Jon installed before bed, not a crash. So the
+   probe has had no unexplained reset.
+2. **The 25th's 18:00 to 20:00 session was an interval run in X Training** (GPS).
+   - **X Training opened, recorded and saved with the probe resident.** That answers
+     Gate SL0's memory question (5) for X Training; Race is still to try.
+   - The probe logged straight through it, with the same optical heart rate, 101 to 124
+     bpm.
+3. **No Garmin on these nights.** For now the sleep windows are checked against Jon's own
+   bed and wake times, not a second device. A night or two with the Garmin is still worth
+   having before SL1 tunes anything.
+4. **Friday's long run moves earlier in the day**, so Friday's Off night should give a
+   cleaner baseline.
+
+**For the next build** (after the week; nothing changes on Jon's watch mid-test):
+- **A row filed under 1970:** `stop()` writes the part-row without setting the buffer's
+  date. It happened once: `min_19700101.csv`, one row.
+- **Worn minutes on an Off night:** they count the touch state carried over from the day,
+  though touch is not connected. Clear it when the events group disconnects.
+- **Absent sensors** as "not on this watch", not "failed"; and stop asking for
+  `HEART_BEAT`.
+- **The gauge's design capacity**, logged once.
+- **Flushing more often** at night (5 rows), since a reset loses what is buffered.
+
+---
+
+## Gate SL0: the week (Jon's logs to 5 December 2026)
+
+Eleven nights, 24 November to 4 December, every mode at least once:
+- Full: 24, 26 November, 2 and 4 December;
+- Off: 25, 27 November, 1 and 3 December;
+- Motion: 28 November; Heart: 29; Heart 1 in 5: 30;
+- every day Full.
+
+About 13,800 minute rows. Read with `probe_report.py` and by hand (the scripts' figures
+below).
+
+### The logger: it works
+
+- **Coverage:**
+  - every night has all its rows: 600 for a recording mode, 60 when Off;
+  - every recording minute has its sensors (accelerometer, heart rate, temperature,
+    touch, gauge).
+- **Uptime:** eleven days resident, through app updates, USB, charging and X Training
+  sessions.
+- **Resets:** none it caused. The one on the 24th was an app update.
+- **Wakes a minute:** about 182 in Full, 61 in Motion or Heart, 13 in Heart 1 in 5, and
+  under 1 when Off.
+- **Two known bugs, both harmless to the data:**
+  - the part-row at each stop goes to `min_19700101.csv` (8 rows in the week);
+  - Off nights count touch-carried "worn" minutes.
+
+### The battery
+
+- **The gauge reads straight only in the middle of the charge.**
+  - **Straight off the charger**, % sits at 100 and the remaining mAh is inflated: 212, 164
+    and 135 mAh for a battery of about 125. It then falls by 1.5 to 2.8 mAh an hour as it
+    settles.
+  - **Near empty** it moves in big steps.
+  - **A heavy load** (GPS) skews the next hours either way: up after the 25th's run; down
+    at the end of 3 December's Off night and the start of 4 December's Full night.
+  - So the nights that started at 100 % (Motion, Heart, Heart 1 in 5, and Off on
+    1 December) **cannot be compared**. `probe_report.py` now leaves out nights that start
+    at 98 % or more or end at 15 % or less.
+- **Mid-charge nights, by the mAh slope** (the scripts' fits; heavy-load stretches left
+  out):
+
+  | Mode | Nights | Whole watch, mA |
+  |---|---|---|
+  | Full | 24 Nov, 26 Nov, 2 Dec | 0.67 to 0.90 (about 0.75 to 0.83) |
+  | Off | 25 Nov (second half), 27 Nov (low), 3 Dec (first 8 h) | 0.45 to 0.77 (about 0.55 to 0.72) |
+
+- **So Full costs about +0.1 to +0.2 mA** over the idle watch.
+  - The idle watch's 0.55 to 0.7 mA agrees with the retailer's 10 days on about 125 mAh
+    (0.52 mA).
+  - At rest, Full means about 7 days on a charge instead of about 9. GPS sessions come on
+    top of both.
+  - This is far less than the desk study feared. The watch probably samples heart rate
+    for its own daily figures anyway, so our subscription adds little to the optical
+    sensor's cost. That is a guess, to put to UNA.
+- **The split between movement and heart rate is not settled.**
+  - Heart (0.75 mA in its second half) and Heart 1 in 5 (0.36 to 0.46) both started at
+    100 %, and Motion's night is unusable.
+  - **To settle it: charge in the morning, not the evening**, so the nights start in the
+    middle of the charge.
+
+### Sleep (the crude window; no Garmin or diary to check it against yet)
+
+| Night | Mode | Asleep about | Hours | Still inside | Lowest 30 min HR |
+|---|---|---|---|---|---|
+| Tue 24 Nov | Full | 22:59 to 07:59* | 9.0 | 87 % | 42.3 |
+| Thu 26 Nov | Full | 23:25 to 07:41 | 8.3 | 88 % | 41.0 |
+| Sat 28 Nov | Motion | 00:31 to 07:51 | 7.3 | 88 % | - |
+| Wed 2 Dec | Full | 23:22 to 07:22 | 8.0 | 87 % | 43.4 |
+| Fri 4 Dec | Full | 22:23 to 07:08 | 8.8 | 75 % | 44.1 |
+
+\* 07:59 is the window's end.
+
+- Bedtimes run 22:23 to 00:31 (the Saturday latest) and wakes 07:08 to 07:59: a regular
+  sleeper, which the Sleep Regularity Index will show.
+- **Heart rate sits at exactly 40 bpm in 75 to 418 minutes a night.** With Jon's resting
+  rate at 41, this is almost certainly **a floor in the watch's heart rate**: the lowest
+  sleeping values are clipped. It is a question for UNA, and the energy model must not
+  rely on values under about 42.
+- **Night and day separate on every channel** (24 November above, the same all week):
+  heart rate, arm stillness, ENMO, significant-motion and activity events, and the watch's
+  temperature (29 to 33 °C at night).
+
+### Naps, rest, and the still arm that is not rest
+
+- Daytime spells of 20 minutes or more with the arm still:
+  - **three look like naps**: heart rate near sleeping level, about 46 bpm (1 December
+    13:25-13:53, 5 December 14:52-15:22, 24 November 20:04-20:51). Jon to confirm;
+  - the rest are **rest** (54 to 61 bpm).
+- ~~28 November 15:39-20:45: 170 still minutes at 102 bpm~~ **Withdrawn (5 December).**
+  My scan joined two separate stretches across a gap:
+  - the last two minutes before the battery ran flat at 15:40, which carried the 102 bpm;
+  - 17:58-20:44, when the watch sat on the charger.
+  - The real finding there is the next section's. Gap-aware scans only from here on.
+
+### Off the wrist (revised 5 December, with `events.csv`)
+
+**Two long stretches on a wall charger did the bedside-table test by accident:**
+- 28 November 17:58-20:44, after the battery ran flat;
+- 5 December 10:04-11:08.
+- On a wall charger the probe keeps running. From a computer, USB stops it.
+
+**`TOUCH_DETECT` is no use for this.** It said "on the wrist" for every one of the 256
+charger minutes. It said "off" only 17 times all week.
+
+**The optical sensor is unreliable off the wrist.**
+- On 28 November it read zero every second: no heart rate.
+- On 5 December it reported a phantom pulse, 40 to 85 bpm at trust about 1. Race's gate
+  (trust 1 to 3) let it through.
+- **So heart rate for sleep, rest and naps needs trust 2 or more, and worn minutes.**
+  - Race's gate stays for exercise. By day, 55 % of worn minutes have a mean trust under 1.5.
+
+**What does tell them apart is the arm's micro-movement.**
+- Asleep, the 5-second angles still move: the minute's change has a median of 0.6° and is
+  under 0.2° in 10.6 % of minutes. On the charger it is 0.0°.
+- Asleep, trust is 2.7 and the watch reads 30 °C; on the charger, trust is 0 to 0.8 and
+  it reads 25.5 °C.
+- **Rule: 10 minutes or more in a row with the angle change under 0.2° means off the
+  wrist.**
+  - It caught every charger stretch (five runs).
+  - It never fired in eleven nights of sleep or 7,830 daytime minutes.
+- It needs the accelerometer, which costs little.
+- The two daytime nap candidates pass it: 1 December, change 0.7°, trust 2.8; 5 December,
+  0.4°, trust 2.8. The evening of 24 November passes too.
+
+### Restarts and resets (`events.csv`, 39 service starts in eleven days)
+
+- **USB mode:** almost every restart is charging from a computer (USB stop, then a
+  restart), or a reboot while installing apps. Each loses the minutes the probe was
+  stopped.
+- **A flat battery** (Saturday 28 November, 15:40, after Friday's Off night began at 11 %)
+  gave an orderly `COMMAND_APP_STOP`. The probe autostarted at 17:58 when the watch came
+  back on the charger.
+- **Four boots with no stop before them:**
+  - 24 November 22:32: an app update (Jon);
+  - **4 December 14:02**;
+  - **5 December 12:57** (during activity, heart rate 105 to 119);
+  - **5 December 13:57**, an hour later.
+  - The last three to be asked. If they were not app installs, the watch reset itself.
+    Each loses up to ten buffered minutes.
+- The next build flushes every 5 rows.
+
+### Gate SL0: the answer
+
+**Go.**
+- The watch can track sleep, rest and naps automatically, all day and night, at about 0.1
+  to 0.2 mA, roughly two days of battery life out of nine.
+- It works from movement, heart rate and the watch's temperature.
+- Not possible through the SDK: HRV, breathing rate, SpO2, HRV-based stress and sleep
+  stages.
+- Still to settle:
+  - the movement/heart-rate split (nights mid-charge);
+  - the bedside hour;
+  - a few nights against the Garmin or a diary, before SL1 tunes thresholds.
+
+## The full app: proposed scope (for Jon to agree; SL1 starts in plan mode)
+
+**What v1 shows** (from the catalogue, now with evidence):
+- **Last night:** bedtime and wake time, time asleep, wakings and restless spells,
+  sleeping heart rate and its lowest 30 minutes against your normal, and the watch's
+  temperature change.
+- **Naps and rest:**
+  - a nap is a still spell of 20 minutes or more at near-sleeping heart rate;
+  - rest is still, awake and near your resting rate;
+  - a still arm with a raised heart rate is not rest.
+- **Energy (0 to 100, all day):**
+  - charged by sleep and rest, faster the further heart rate sits below your daytime
+    normal;
+  - drained by effort (the family's Edwards zones, and X apps' sessions via `act_*.json`)
+    and by raised heart rate at rest;
+  - its constants are Jon's to tune on these nights.
+- **Readiness (morning):** sleep against need, sleeping heart rate against normal, and form
+  from X Streak.
+- **Regularity and sleep debt:** from 7 nights.
+- **Optional:** the how-you-feel check-in (Jon to decide).
+- **Not in v1:** sleep stages, HRV, SpO2, breathing rate.
+
+**Worn or not** (revised 5 December): **the arm's micro-movement**, not the touch sensor (see "Off the wrist").
+Sleep, rest and naps use heart rate only at trust 2 or more.
+
+**How it runs**, from the probe's figures:
+- **Movement all the time** (10 Hz, batched more than now: fewer wakes).
+- **Heart rate:** every second in the sleep window; by day either every second (+0.1 to
+  0.2 mA) or one minute in five. **Jon to choose**, once the split is measured.
+- **The watch's daily figures:** read hourly.
+- **Rows:** a compact minute row (the probe's, trimmed), flushed every 5 rows at night.
+
+**Phases** (as planned in "Proposed phases"):
+- **SL1, the pure core:** the window finder, minute scoring, naps, energy, readiness.
+  Host-tested on **these eleven nights and days as fixtures** (Jon to agree that his data
+  goes in the private repo).
+- **SL2:** the resident app and its screens.
+- **SL3:** the glance and the family.
+- **SL5:** the store.
+- SL4 (HRV) is dropped unless UNA adds beat timing.
+
+---
+
+## SL1: the core (5 December 2026)
+
+**Jon's go and his answers** (5 December 2026):
+- build the full app;
+- his logs may go in the repo as test data;
+- an optional check-in;
+- daytime heart rate every second, with a Battery saver setting (one minute in five by day);
+- the score is called **Energy**;
+- the default sleep need is **8 hours**.
+
+**Built:** `Software/Libs/Core` (namespace `XEnergy`; pure, no heap, no SDK).
+- **`Minute` and `MinuteBuilder`:** a minute's record. It is the probe's `MinuteEpoch`, trimmed:
+  - the largest 5-second arm step and the summed change;
+  - ENMO;
+  - heart rate at trust 2 or more (*good*) and at Race's gate (*any*);
+  - temperature, charging and significant motion.
+- **`Sleep`:**
+  - worn or not;
+  - still and inactive minutes;
+  - the main sleep window;
+  - the night's numbers;
+  - the labels.
+- **`Day`:** naps, rest, raised heart rate at rest, and the day's resting rate.
+- **`Baselines`:** 14-day medians, none until 3 exist.
+- **`Energy`.**
+- **`Morning`:** readiness, sleep debt, the Sleep Regularity Index, the spread of clock times.
+- **`CheckIn`.**
+- **`CivilDate`:** a copy of the probe's.
+- **`Software/Libs/Link`:** a copy of `hybridx-link`, for the Edwards zones and, later, `StreakNow`.
+  `x-energy` is added to `check-link-copies.sh`.
+
+**The rules, and where each comes from:**
+
+| Rule | Value | Source |
+|---|---|---|
+| Still minute | no 5-second step over 5° | van Hees et al. 2015 |
+| Inactive | in 5 or more still minutes in a row | van Hees 2015 ("5 minutes or more") |
+| Off the wrist | 10 or more minutes in a row with the angle change under 0.2°, or charging | ours, from the probe week ("Off the wrist") |
+| The night's window | 30-minute stretches at least 80 % still, joined across gaps of 60 minutes or less, touching 00:00-06:00, not 15 bpm or more above daytime resting; the longest. Searched 18:00 to 14:00 | **ours**, tuned on the probe nights. HDCZA (van Hees 2018) is the published method of this kind. Its exact parameters could not be fetched here (the paper's sites are outside this session's network); to check against it later |
+| Asleep, awake in the night, wakings | inactive minutes inside the window; the others; runs of 3 or more not inactive | van Hees 2015 for asleep; ours for wakings |
+| Nap | 20 or more inactive minutes, 80 % of the spell, good HR at most sleeping baseline + 8 | ours |
+| Rest; raised HR at rest | 10 or more still minutes at most resting + 10; or resting + 15 or more | ours |
+| Daytime resting HR | 25th percentile of good HR over still, worn, awake minutes (30 or more) | ours |
+| The heart-rate floor | minutes asleep whose lowest reading is 40 or below are counted | SL0 finding |
+| Effort zones | Edwards: 50/60/70/80/90 % of maximum, one to five points | Edwards 1993, as the family's `TrainingLoad.hpp`. The app uses the watch's own thresholds |
+| Sleep Regularity Index | -100 to 100: 100 means the same times every day, 0 means random | Phillips et al. 2017 |
+| Readiness | sleep against need 45 %, sleeping HR against normal 35 % (10 points a bpm over), the week's debt 20 % (a point per 6 minutes); the lowest part under 80 named | ours, provisional |
+
+**Energy's constants** (`EnergyConstants`; **ours, provisional, for Jon to tune**):
+
+| Per minute | Value |
+|---|---|
+| Asleep or napping | 0.4 % of the gap to 100, plus 0.02 % for each bpm below daytime resting (up to 15; 5 assumed without a reading) |
+| Rest | +0.015 points |
+| Awake | -0.045 points (2.7 an hour) |
+| Awake in the night | -0.010 |
+| Effort | -0.070 per Edwards point (zone 3 for an hour: -12.6) |
+| Raised HR at rest | -0.030 on top of awake |
+| Below 25 points (the knee) | every drain above scaled by Energy / 25, so Energy slows towards 0 and never sits there (Jon, Gate SL2: "never sits at 0"); charges unchanged |
+| Off the wrist, no data | held |
+
+- Sleep charges a share of the gap, not a fixed amount, so a good night lifts Energy near the top
+  whatever the evening left, and it never overshoots.
+- A first, fixed-rate model drifted to 0 at every bedtime.
+
+**On Jon's week** (`Tests/Host/golden/probe_week.md`, from `energy_replay`; charts in `docs/review/`):
+
+| Night | Asleep | Woke | Time asleep | Awake in night | Wakings | Lowest 30 min HR | Energy bed > wake | Readiness |
+|---|---|---|---|---|---|---|---|---|
+| Tue 24 Nov | 23:14 | 08:06 | 7h17 | 95 min | 10 | 41.9 | 10 > 89 | 92 |
+| Thu 26 Nov | 23:40 | 07:40 | 6h48 | 72 min | 8 | 40.8 (328 min on the floor) | 4 > 85 | 84 |
+| Sat 28 Nov (Motion) | 00:38 | 07:45 | 6h04 | 63 min | 7 | - | 10 > 85 | 71, sleep debt |
+| Wed 2 Dec | 23:37 | 07:18 | 6h03 | 98 min | 14 | 42.4 | 8 > 85 | 65, sleep debt |
+| Fri 4 Dec | 00:48 | 07:00 | 4h54 | 78 min | 10 | 44.2 | 0 > 74 | 57, sleep debt |
+
+- **The other six nights had no movement data** (Off, Heart, Heart 1 in 5), so they say so.
+  - In the replay only, Energy restarts at 50 at 08:00 after them, so the next day is readable.
+  - The app always records movement.
+- **Energy by day:**
+  - 74 to 89 on waking;
+  - down to 10 to 25 by midnight after run days (25 and 27 November, 3 December);
+  - 36 on an ordinary Sunday (29 November).
+- **Off the wrist:** both charger stretches (28 November evening, 5 December 10:05-11:08) are
+  marked, and no minute of any night is.
+- **Naps and rest:**
+  - the 5 December nap (14:52, 29 minutes at 46) is found;
+  - 1 December 13:25 is called rest at 44 bpm: too few inactive minutes for a nap;
+  - 27 November's evening shows raised heart rate at rest (68 to 69 against about 49), after
+    the long run.
+- **The regularity index has too few known whole days in the probe week** (the nights without
+  movement), so it is "-". The spread of onsets is 41 minutes, of wake times 25.
+
+**Verified:**
+- 80 host tests: the probe's 39 and 41 new (unit, behaviour on the real week, golden).
+- The core compiles for the watch (`arm-none-eabi-g++ -mcpu=cortex-m33 ... -fno-exceptions
+  -fno-rtti -Wall -Wextra`, no warnings): about 5 KB of code, no static data.
+- `check-link-copies.sh` passes for 8 apps.
+- The golden file matches `energy_replay`.
+- The 12 charts were looked at.
+
+**The SL1 gate: for Jon to check** (on `docs/review/day-*.png` and the golden table):
+1. **Bed and wake times:** are the five nights' times right, from memory? Above all 4 December:
+   asleep at 00:48, though the crude window said 22:23. The evening before was still, at 55 to
+   80 bpm.
+2. **Time asleep and wakings:**
+   - The rule counts asleep only in 5-minute still runs, so 63 to 98 minutes awake and 7 to 14
+     wakings a night. Too strict for how the nights felt?
+   - A looser rule would count every still minute.
+3. **Energy's shape:** 74 to 89 on waking, 10 to 36 by midnight, lower after runs. Right, too
+   harsh, or too soft? The levers:
+   - awake drain (2.7 an hour);
+   - effort (12.6 an hour in zone 3);
+   - the sleep rate.
+4. **Readiness:** "sleep debt" leads most mornings, because time asleep is under the 8-hour
+   need on most nights. Fair, or should debt weigh less?
+5. **1 December 13:25 (44 bpm):** a nap or not?
+
+### The SL1 gate: Jon's answers (5 December 2026)
+
+1. **4 December:** "a late one and about that time". The core's 00:48 onset stands.
+2. **Time asleep and wakings** (the 5-minute rule, 63 to 98 minutes awake, 7 to 14 wakings):
+   "looks good". The rule stays.
+3. **Energy's shape** (74 to 89 on waking, 10 to 36 by midnight, lower after runs): "probably
+   also fair". The constants stay as they are.
+4. **Readiness** (sleep debt leading most mornings): fair. "A few short nights and late nights,
+   so energy has not been full", and the app "can't assume full energy in the morning after short
+   or disturbed nights".
+   - That is how the model already works. Sleep charges only while asleep, by a share of the gap,
+     so a short night stops short: 74 after 4h54 on 4 December, against 85 to 89 after longer
+     nights.
+   - Awake in the night drains a little.
+   - No change.
+5. **1 December 13:25 at 44 bpm:** "possibly a nap, rest". It stays rest: the rule needs 20
+   inactive minutes, and borderline spells fall to the cautious side.
+
+**SL1 passed.** The core, its rules and its constants are as committed (`golden/probe_week.md`
+unchanged). Next: SL2, the resident app and its screens, planned in plan mode first.
+
+---
+
+## SL2: the resident app (5 December 2026)
+
+Planned in plan mode (approved 5 December). **X Energy** is a Utility that starts at boot
+(`APP_AUTOSTART On`) and records day and night. Its screen opens and closes over the service; the
+service never exits because the screen closed. Gate SL2 is two weeks on Jon's wrist
+(`docs/WATCH_TEST.md`).
+
+### What is built
+
+**The core, live** (`Software/Libs/Core`; committed first, 8b1cff1):
+- **`Tracker`:** keeps the minutes not yet settled in a fixed span, from a frontier F to now, and
+  re-runs the SL1 rules over it every minute.
+  - The screens always show the core's own answer for the data so far.
+  - F moves only to a cut nothing can straddle:
+    - at least 10 minutes behind now;
+    - after 3 minutes that are not still;
+    - never past 18:00 while that evening's night is open;
+    - at least 30 minutes at a time, to keep rewrites down.
+  - **A night settles** at 14:00, or from 06:40 once its last inactive block is 100 minutes gone.
+    - The plan said 90 minutes. It is 100: the 60-minute merge gap, the 30-minute stretch and the
+      10-minute frozen run.
+    - The day settles with the night, in the replay's order.
+  - **A full span** (1,440 minutes, a watch left on a table for a day) is settled as it stands, an
+    hour at a time, and `events.csv` says so.
+- **`Record` and the ring:** a 16-byte minute in a ten-day ring file.
+- **`Recorder`:** writes the files.
+- **`StateCodec`:** the state, versioned, with a CRC.
+- **`History`:** the last 28 nights and days.
+- **`HeartPlan`:** Battery saver's schedule.
+- **`Text`:** the screens' words, header-only.
+- **The replay's nap rule is now causal:** day d uses nights up to d-1. The golden did not change.
+
+**The service** (`Software/Libs/App`, started from the probe's):
+- **Sensors**, all in the probe's watch-proven shapes:
+  - the accelerometer at 10 Hz, in 1-second batches;
+  - `HEART_RATE_EX` every second, or by `HeartPlan` with Battery saver on;
+  - the temperature;
+  - charging, and the battery level each hour.
+- **Each minute:** a `Minute` from the SL1 `MinuteBuilder`, handed to the `Tracker`.
+- **Files:** written every 5 minutes and at each settle.
+- **Settings:** read again from `app_config.json` each time the app opens, so the phone's changes
+  reach a resident service (`Docs/app-config-fields.md` §7.2).
+- **Heart-rate zones:** the watch's own, for effort (`RequestSystemSettings`). X Run's, if the
+  watch has none.
+- **Messages to the screen:** six snapshots when it opens (Home, Night, Today, Trends, Regularity,
+  Settings), then three a minute, and Trends and Regularity at a settle. The GUI's queue holds ten.
+- **From the screen:** check-in, Battery saver, sleep need, refresh.
+
+**The screens** (`Software/Apps/LVGL-GUI`, as Streak's; `docs/screens/sl2-*.png`):
+
+| Screen | What it shows | Keys |
+|---|---|---|
+| **Energy (Home)** | The number on a ring; the state (Awake, Resting, Asleep, Off the wrist, Charging); the last 24 hours as a line; from 04:00 to noon, this morning's readiness | L1/L2: Last night, Today. R1: the menu. R2: exit |
+| **Last night** | Asleep and woke, time asleep against the need, readiness and what held it back. "so far" until the night settles | R1: the detail |
+| **Night: sleep / Night: heart** | Awake in the night, wakings, efficiency, Energy at bed and on waking, the 7-day debt; sleeping heart rate, the lowest 30 minutes against normal, minutes on the 40 bpm floor, temperature against normal | L1/L2 |
+| **Today** | Energy since waking, low to high; resting heart rate against normal; naps, rest and raised heart rate at rest; the check-in | R1: the list (5 a page) |
+| **Menu** (the SDK's WheelMenu) | Trends, Check-in, Settings | |
+| **Trends** (4 pages) | Time asleep (7 nights against the need); night heart (14 nights' lowest 30 minutes against normal now); Energy on waking; Regularity (SRI, bed and wake times, how much they vary, sleep debt) | L1/L2 |
+| **Check-in** | How you feel (Very stressed to Calm), then Caffeine, Alcohol, Late meal, Unwell, then Save | |
+| **Settings** | Battery saver; Sleep need (6 to 10 hours, in 15 minutes); About (version, days recorded, "A wellness app, not a medical device.") | |
+
+- **For the first three nights** the screens say "Learning: night 1 of 3", with no naps or rest yet.
+- **The text-fit audit** (`docs/experiments/audit.sh`, from Sauna's and Ride's) draws every screen with
+  its widest text, measured with LVGL. Text must stay clear of the bezel arcs (Home's of the ring), never
+  be cut, and never touch other text.
+
+**The simulator:** started from the probe's. It has no accelerometer, so `Software/Output/sim_motion`
+(`still`, `moving` or `off`) gives the minute matching arm angles. With no file, the arm is still from
+23:00 to 07:00 and moving otherwise. This is simulator-only code (`#ifdef SIMULATOR`).
+
+**The watch build:** `Software/Apps/XEnergy-CMake`:
+- `APP_NAME XEnergy`, `APP_USER_NAME "X Energy"`, a Utility.
+- The development APP_ID `6B7557C2775E08B8`: the first 16 characters of md5("XEnergy").
+- Tags `energy-vX.Y.Z`, through `Software/cmake/energy-version.cmake`. Untagged builds are 0.1.0.
+- The phone settings `sleepNeedMin` (480, 360 to 600) and `batterySaver` (off) are in
+  `Resources/app-manifest.json` and `AppConfigFields.cpp`. CI checks the two agree.
+- Placeholder icons (`Resources/make_icons.py`, a moon and a bolt). The brand comes at SL5.
+- CI builds `XEnergy_<version>.uapp` into `watch-apps`.
+
+### Files (`XEnergy/Data/`)
+
+| File | What |
+|---|---|
+| `minutes.bin` | Every minute: a ring of 16-byte records, ten days (230 KB). Each minute has a fixed slot by its UTC minute; settled minutes are rewritten with their final label and Energy |
+| `state.bin` (+ `.bak`) | The frontier, Energy there, the open day, the baselines, 28 nights and days, the zones, the last check-in. Versioned, CRC, written through SafeFile (X Run's) |
+| `nights.csv`, `days.csv` | One line a night and a day, as settled |
+| `checkins.csv` | Each check-in: time, feel 1 to 5, tags |
+| `events.csv` | Starts and stops with uptime, the first minute, settles, forced settles, write errors, Battery saver, the battery each hour |
+
+- **After a restart,** the open span is reloaded from the ring, so nothing but the minutes since the
+  last write (5 at most) is lost.
+- **Every night recorded is a test.** `energy_replay --data <app folder>` reads `minutes.bin` back
+  through the batch core and says how many settled minutes it labels the same.
+
+### Changes made while looking at the screens
+
+- **Today's Energy range runs from waking, not from midnight.**
+  - From midnight, the low was last night's bedtime every morning ("0 - 74").
+  - From waking, the minutes still in the span are exact; the part already settled uses the 24-hour
+    line's ten-minute points; and the core's own Energy on waking is included.
+  - Before waking, or with no night found, it falls back to the whole day, labelled "Energy, low to
+    high".
+- **Regularity's sleep debt** now covers the last seven nights *found*, as readiness's does.
+  - It had taken the found nights among the last seven, so it disagreed with Last night (6h 59m
+    against 8h 54m on the probe week, where six nights have no movement).
+- **Trends' heart line** reads "Normal now". Night: heart's "Your normal" is the normal that night was
+  judged against, so the two can differ by a few tenths.
+- **Trends counts and names only what it shows.**
+  - On waking counts the mornings that have a bar. It had said "11 mornings" over 5 bars: the probe
+    week's six nights without movement have none.
+  - "This morning" and "Last night" are used only when the newest value is last night's, by Today's
+    date. Until last night settles (about 100 minutes after waking), the newest is the night before,
+    and the line reads "Latest".
+- **Readiness on a night still in progress is hidden before 04:00.** At 03:30 it was 13, from half a
+  night.
+
+### Memory and size (the watch build, local recipe)
+
+| | text | data | bss | total |
+|---|---|---|---|---|
+| Service | 47,252 | 820 | 60,488 | 108,560 B, inside the default 500 KB |
+| GUI | 224,696 | 2,652 | 139,260 | |
+
+- The span (1,440 minutes) and the service live in static storage. No heap in the minute loop.
+- The service's stack is 10 KB. The deepest core frame is `decodeState`, at 1,224 B.
+- `XEnergy_0.1.0.uapp` is 281,732 bytes.
+
+### Verified (here)
+
+- **Host tests:** 110 pass.
+  - Jon's week, fed a minute at a time through the Tracker, equals the batch golden: every minute's
+    label and Energy, every night and day.
+  - Early settles equal 14:00's answers.
+  - Restarts through `state.bin` and the ring carry on exactly.
+  - Also covered: the ring's slots and garbage, the state's round trip and corruption, Battery saver's
+    schedule, and the words.
+- **The core on the watch's compiler** (`-fno-exceptions -fno-rtti -Wall -Wextra`): no warnings.
+- **The whole app:** built with Trail Quest's local recipe, into `build/arm-app`.
+- **`docs/experiments/audit.sh`:** 0 problems, across 38 worst-case screens.
+- **`docs/experiments/capture_screens.sh`:** ALL PASS. It walks every screen on four pretend watches
+  (`make_watch`), each from Jon's probe week moved to end at a chosen time, into `docs/screens/sl2-*.png`.
+  Each screen was looked at.
+  - **A, 09:30 the morning after 4 December:** every screen. The check-in is saved to `checkins.csv`
+    ("Good" with Caffeine). Battery saver and an 8h 15m need are written to `app_config.json`.
+  - **B, 03:30:** asleep, the night so far.
+  - **C, a new wearer** (two nights): learning.
+  - **D, an empty watch:** the first start.
+- **`docs/experiments/sim_run.sh`:** ALL PASS. A live recording with the motion mock, stopped as the
+  kernel stops it, then started again:
+  - `events.csv` has start 1, the first minute, stop and start 2;
+  - the second start reloads the span from the ring;
+  - one record a minute, none missing or repeated;
+  - every minute worn;
+  - Energy carries on across the restart, a tenth at a time.
+- **`validate_app_config.py`:** the two fields agree, with their bounds.
+
+### Seen in the simulator, for Jon to judge on the watch
+
+- **Home's state is the latest minute's own label.** In the small hours it can read "Awake" until the
+  night's window takes that minute in (B at 03:30: "Awake", while Last night says asleep from 00:48).
+- **Today's resting heart rate reads low early in the day.** At 09:30 it was 44, against a normal of 53:
+  the 25th percentile of the morning's still minutes, mostly just after waking. It rises as the day
+  fills.
+- **Energy can reach 0 at a late bedtime** (4 December, asleep at 00:48). Sleep charges by a share of
+  the gap, so it still recovers: 74 by 07:00.
+- **The probe week's gaps show in the trends:** six nights without movement, and no regularity index.
+  The app always records movement, so a real fortnight should fill them.
+
+### Not in SL2
+
+- The glance, `energy_now.json`, Streak and X Training: SL3.
+- Sessions from `act_*.json`: effort comes from heart-rate zones only until SL3.
+- The store, the brand and the portal's App ID: SL5.
+- A smart alarm, or buzzes.
+
+## Gate SL2: Jon's first week (11 December 2026)
+
+Jon wore X Energy from Sunday 6 December (08:29) to Friday 11 December (11:28) and sent its `Data/`
+folder: about five days, not the two weeks `WATCH_TEST.md` asks for. He asked to move on to SL3
+with it. The folder is now a test (`Tests/Host/fixtures/app-week-1/`, his consent as for the probe
+week): `Golden.AppWeek1` keeps its replay (`golden/app_week_1.md`), and
+`AppWeek.StoredLabelsEqualReplay` checks the labels the watch stored.
+
+**What it showed:**
+
+- **Live equals batch on the watch.** Every minute the watch stored with a settled label, 7,281 of
+  7,281, has the label the batch replay gives the same minutes.
+- **All five nights were found**, the evening of the 6th to the morning of the 11th:
+
+  | Night | Asleep | Woke | Time asleep | Readiness | Driver | Energy bed > wake (SL2) | (SL3, knee 25) |
+  |---|---|---|---|---|---|---|---|
+  | 6 Dec | 21:03 | 05:00 | 5h14 | 67 | short night | 1 > 79 | 10 > 81 |
+  | 7 Dec | 22:42 | 06:54 | 6h32 | 74 | sleep debt | 7 > 87 | 13 > 87 |
+  | 8 Dec | 23:07 | 05:00 | 4h55 | 51 | sleep debt | 30 > 84 | 31 > 85 |
+  | 9 Dec | 22:42 | 04:56 | 4h56 | 60 | sleep debt | 5 > 77 | 12 > 78 |
+  | 10 Dec | 22:49 | 07:21 | 5h59 | 63 | sleep debt | 2 > 81 | 11 > 83 |
+
+  Jon judged the time asleep **about right**: the 5-minute inactive rule stays.
+- **Energy sat at 0 at bedtime on long days** (the SL2 column). Jon's answer: it should **never sit at
+  0**; a long, hard day still ends low, about 5 to 15. Hence the knee (SL3, below).
+- **Restarts:** eight service starts. Three in ten minutes on the 7th (12:32 to 12:49, an install);
+  one stop of 40 minutes on the 8th (07:55 to 08:35, then a charge); the rest at the chargers. The
+  ring has 7,315 of the 7,380 minutes from first start to last; the 65 missing are the minutes it
+  was stopped (12, 39 and 14 minutes), and each start carried on from `state.bin`.
+- **The battery:** about 0.55 % an hour while X Energy ran, about 7.5 days a charge, as SL0 found
+  with the probe.
+
+**Carried to Gate SL3 (not yet tried):**
+
+- **Battery saver** was never switched on.
+- **The other X apps** were not opened while X Energy ran: they must still open and record.
+- **Charging over USB stops the app** (the kernel's doing). Those minutes are off the wrist anyway;
+  the next start picks up where it stopped.
+- **The battery gauge sits at 100** for 30 to 37 hours after a full charge, then falls faster (the
+  gauge, not the app; SL0 saw the same).
+
+## SL3: Energy across the family (11 December 2026)
+
+Planned in plan mode (approved 11 December). Jon chose: the glance, Energy in the X apps' FIT files,
+and Streak's Your numbers; not readiness in X Training.
+
+### The knee: Energy never sits at 0
+
+`EnergyConstants::drainKnee = 25000` (25 points; `Energy.cpp`). Below it, every drain (awake,
+awake in the night, effort, raised heart rate) is scaled by E / 25, rounded towards zero; charges are
+unchanged. Energy falls ever more slowly towards 0 and never reaches it. **Ours** (the rules table
+above).
+
+The plan proposed 40. A sweep of Jon's week (bedtime Energy, knee 0 / 20 / 25 / 30 / 40) showed 40
+ending his long days at 15 to 17, above his "about 5 to 15":
+
+| Bedtime | 0 (SL2) | 20 | 25 | 30 | 40 |
+|---|---|---|---|---|---|
+| 6 Dec | 1 | 8 | 10 | 11 | 15 |
+| 9 Dec | 5 | 10 | 12 | 13 | 17 |
+| 10 Dec | 2 | 9 | 11 | 13 | 17 |
+| Probe week, 4 Dec | 0 | 7 | 9 | 11 | 15 |
+
+25 puts them at 9 to 14. The day lows of Jon's week went from 1, 7, 30, 5, 2, 24 to 10, 13, 31, 12,
+11, 31; the probe week's bedtimes from 10, 4, 10, 8, 0 to 14, 11, 14, 13, 9. Readiness does not use
+Energy, so it is unchanged. Both goldens were regenerated; `TrackerTest` still holds the live
+tracker to them. `Energy.DrainsEaseBelowTheKnee` checks the scaling and that 16 hours at zone 5 from
+the knee stays above 0.
+
+### `energy_now.json`: X Energy's figures for the family
+
+The codec is the activity link's (`hybridx-link/Software/Libs/Link/EnergyNow.hpp`, copied into every
+app). X Energy is its only writer, through its SafeFile (temporary, backup, primary):
+
+```
+{"v":1,"utc":1796915100,"day":20797,"min":905,"e":683,"lab":5,"chg":0,"ln":3,
+ "n":[20796,1369,441,359,810,1],"r":[20797,63,4,0]}
+```
+
+- `utc`, `day`, `min`: the last minute; `e`: Energy then, in tenths; `lab`: its state (the core's
+  `Label` codes; `static_assert`s hold them equal); `chg`: charging; `ln`: learnt nights (0 to 3).
+- `n` (optional): last night: the evening's day, bed and wake (minutes of the day), minutes asleep,
+  Energy on waking (tenths), settled.
+- `r` (optional): readiness: the morning's day, readiness, its driver, "so far". Only from 04:00 on
+  the morning after the night it is for.
+- At most 192 bytes; integers only, none negative; every field range-checked on reading; a bad `n`
+  or `r` is dropped on its own.
+- **When X Energy writes it** (`NowFile.hpp`, host-tested): at once when anything but the clock and
+  Energy changes (the state, the night, readiness); when Energy changes, at most every 5 minutes;
+  every 30 minutes regardless; at once if the clock goes back.
+- **A reader takes it as now only while it is fresh**: written in the last 45 minutes (up to 2
+  minutes ahead allowed), with a clock. Readiness counts only on its own morning.
+
+### The glance
+
+`Software/Libs/Glance` and `Apps/XEnergyGlance-CMake` (its own listing; development App ID
+`AC1DBD80CF090AA9`, md5 of "XEnergyGlance"). It reads `energy_now.json` (then its `.bak`) when shown
+and never writes. Text and filled rectangles only; letters only in the 18 and 20 point faces, which
+hold ASCII alone (no middle dot); every wording within the 196 px band (`GlanceTest`).
+
+| State | Line 1 | Line 2 |
+|---|---|---|
+| Morning (readiness today, before noon) | Energy 68 and a bar | "Slept 5h59, ready 63" |
+| Now | Energy 68 and a bar | "Resting, woke on 81" (the wake figure once the night is settled) |
+| Learning (under three nights) | Energy 50 and a bar | "Learning: night 1 of 3" |
+| Stale (today, but over 45 minutes old) | "Energy 68", grey | "At 14:05" |
+| Not running / no file / no date | "X Energy" | "Open X Energy" / "Set the watch's date" |
+
+"Readiness" spelt out is 218 px with the night: past the band, so the morning line says "ready".
+The bar's colour is by band (75 green, 50 cyan, 25 amber, below brown). A preview of every state from
+the real layout code: `docs/experiments/glance_preview.py` (`Tests/Host/tools/glance_preview`).
+
+### Energy in the X apps' FIT files
+
+Run, X Training, Race, Trail, Workout and Ride each add three developer fields to the **session**:
+`energy_start`, `energy_end` and `readiness`, UInt8, whole points, field numbers 20, 21 and 22 in
+every app (free in all six), with FIT's invalid value (0xFF) when there is no fresh file. The UNA app
+makes a card of each developer field, titled from its name (X Sauna NOTES, Gate SA3), so Jon should
+see "Energy start", "Energy end" and "Readiness".
+
+- The rule is shared, in the link (`EnergySession`, `energyAtStart`, `energyAtEnd`): Energy and this
+  morning's readiness at the first timer start; Energy again at the stop (Race: at the finish, so an
+  undone finish reads it again; X Run's treadmill run: at the stop, not after the distance is
+  entered; X Run's parked run: its first start's, kept in the journal, X Run NOTES "Resume later").
+  If readiness settled during the session, the end takes it.
+- Each app reads the file with its own SafeFile, 192 bytes on the stack, at the start and the stop
+  only.
+- `energy_end` can be up to 5 minutes old (X Energy writes a changing Energy at most every 5).
+- Checked: Workout's and Ride's `fit_check.sh` (an `energy` scenario with the fields set; every other
+  scenario has them invalid); the family check (a pretend X Energy writing the file; "Verified", below).
+
+### Streak: Your numbers
+
+`FamilyReader` reads the file (primary, then backup) into `FamilyView::energy` (8 bytes; the
+`DASH_VIEW` message still fits the pool). `DashWords` adds, after today's plan:
+
+- **Energy**: "68 · resting" (the state in lower case; "charging" while it charges; the figure alone
+  for no data); "Open X Energy" when the file is old (amber, except on the highlighted row, which the
+  wheel draws white); "Date not set" with no clock; "Needs
+  X Energy" with no file.
+- **Readiness**: "63 · short night", this morning's only, while X Energy runs.
+
+Seven rows at most (`kMaxRows`). The screens: `hybridx-streak/docs/experiments/capture_dash.sh`
+(`sl3-*.png`, its pretend watches from `sim_fixtures_dash.sh`, `ENERGY=fresh|old|charging|none`).
+
+### Verified (here, 11 December 2026)
+
+- **Host tests:** X Energy 127 (the knee, both goldens, `TrackerTest`, app-week-1, `NowFile`, the
+  glance's wordings); hybridx-link 68 (`EnergyNow`: round trip, garbage, ranges, staleness, an
+  activity's three fields); Streak 217 (`FamilyReader`, the rows); Run 204, X Training 229, Race 145,
+  Trail 149, Workout 125, Ride 112.
+- **X Energy in the simulator:** `sim_run.sh` all pass, `energy_now.json` included (Energy 50 against
+  the screen's 49.8); `audit.sh` no problems; `capture_screens.sh` all pass, and the ten screens
+  whose Energy the knee changed are refreshed (Night: sleep "0 to 74" is now "9 to 76").
+- **The glance:** `glance_preview.py`, every state looked at.
+- **FIT files:** Workout's and Ride's `fit_check.sh`, every scenario (the `energy` one carries
+  72/64/58; the rest have the fields invalid).
+- **The family check** (`family_check.sh`, a pretend X Energy rewriting the file every 20 s, Energy
+  falling a point a minute): every app's `.fit` carries Energy at its start and end within a point of
+  the file's, and readiness 63 (X Training 90 > 83, Run 83 > 81, Race 81 > 80, Trail 80 > 78, the
+  three Workouts 78 > 76, 76 > 75, 74 > 73, Ride 73 > 71); both Streak opens read "fresh 71,
+  readiness 63"; every earlier check still passes.
+- **Watch builds** (Trail Quest's recipe, compile checks only): X Energy 284,332 bytes, its glance
+  29,900; Run 525,076, X Training 574,200, Race 387,868, Trail 463,216, Workout 335,228, Ride
+  340,012, Streak 312,244.
+- `check-link-copies.sh`, `check-family-copies.sh` and every app's `validate_app_config.py`: clean.
+
+### Not in SL3
+
+- Readiness in X Training (not chosen).
+- Sessions from `act_*.json` feeding Energy's effort: still heart-rate zones only.
+- The store, the brand and the portal IDs: SL5.

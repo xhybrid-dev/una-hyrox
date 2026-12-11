@@ -10,6 +10,10 @@ strips the prefix for the SDK's version script.
 
 ## [Unreleased]
 
+### Added
+
+- Your numbers shows X Energy's Energy now ("68 · resting") and this morning's readiness ("63 · short night"), from its `energy_now.json` (X Energy NOTES "SL3"); "Needs X Energy" without it, "Open X Energy" when it has stopped.
+
 ## [1.2.0] - 2026-11-23
 
 The family dashboard, the training load graphs and form up front (Streak NOTES "S7" to "S10").

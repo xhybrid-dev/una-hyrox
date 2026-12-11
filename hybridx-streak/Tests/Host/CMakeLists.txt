@@ -72,6 +72,7 @@ add_executable(hybridx-streak-host-tests
     support/FitFixture.cpp
     ${STREAK_CORE_TEST_SOURCES}
     "${STREAK_LINK}/Sources/ActivityLink.cpp" "${STREAK_LINK}/Sources/StreakNow.cpp"
+    "${STREAK_LINK}/Sources/EnergyNow.cpp"
     ${SDK_FIT_SOURCES}
     ${SDK_JSON_SOURCES}
     "${STREAK_GUI}/src/summit/SummitGeometry.cpp"

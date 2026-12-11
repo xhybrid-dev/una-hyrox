@@ -31,6 +31,8 @@ set(STREAK_DASH_INCLUDE_DIRS ${CMAKE_CURRENT_LIST_DIR}/Dash/Header ${CMAKE_CURRE
 file(GLOB STREAK_DASH_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_LIST_DIR}/Dash/Sources/*.cpp
     ${CMAKE_CURRENT_LIST_DIR}/Family/Sources/*.cpp)
+# X Energy's figures (energy_now.json) for Your numbers (X Energy NOTES "SL3"): the app's alone.
+list(APPEND STREAK_DASH_SOURCES ${CMAKE_CURRENT_LIST_DIR}/Link/Sources/EnergyNow.cpp)
 
 file(GLOB_RECURSE STREAK_APP_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_LIST_DIR}/App/Sources/*.cpp)

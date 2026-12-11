@@ -114,6 +114,11 @@ public:
         float       hrMax     = 0.0f;   // bpm
         float       ascent    = 0.0f;   // m
         float       descent   = 0.0f;   // m
+        // X Energy (its NOTES "SL3"): Energy at the start and the end, and this morning's
+        // readiness, whole points, as session developer fields; 0xFF (FIT's invalid) = none.
+        uint8_t     energyStart = 0xFF;
+        uint8_t     energyEnd   = 0xFF;
+        uint8_t     readiness   = 0xFF;
     };
 
     ActivityWriter(const SDK::Kernel& kernel, const char* pathToDir);
@@ -168,6 +173,9 @@ private:
         DF_HR_SOURCE       = 4,
         DF_HR_OPTICAL      = 5,
         DF_HR_EXTERNAL     = 6,
+        DF_ENERGY_START    = 20,  // X Energy: session, uint8 points (the family's numbers, 20 to 22)
+        DF_ENERGY_END      = 21,
+        DF_READINESS       = 22,
     };
 
     /// Flush + marker-refresh cadence during recording (seconds of record time).

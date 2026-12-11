@@ -9,7 +9,9 @@
 #   training_today.json   X Training's TodayFile.hpp: a plan, with a session today;
 #   vo2max.json           X Run's Vo2History toSharedJson (X Training RunVo2Max.hpp);
 #   weighins.csv          X Weigh-in's log (WeighLog.hpp), three weeks of weigh-ins,
-#   weighin_units.txt     and its unit (0 kg, 1 stones and pounds, 2 lb).
+#   weighin_units.txt     and its unit (0 kg, 1 stones and pounds, 2 lb);
+#   energy_now.json       X Energy's figures (hybridx-link EnergyNow.hpp; X Energy NOTES
+#                         "SL3"): Energy 68.3, resting, readiness 63 after a short night.
 #
 #   <root>/a/b/c/d/e/                 run the simulator from here
 #   <root>/Output/                    HybridX Streak's own folder
@@ -18,13 +20,16 @@
 # Times are this machine's local time. TODAY_STATE (session, done, rest) picks what
 # X Training says of today; UNITS (0, 1, 2) X Weigh-in's unit; NO_FAMILY=1 leaves
 # out everything but the activity link; BANKED=1 leaves this week exactly 3 sessions
-# (the default target, no bonus), for Home's banked line.
+# (the default target, no bonus), for Home's banked line. ENERGY (fresh, old, charging,
+# none) is X Energy's file: written a minute ago, two hours ago (X Energy stopped),
+# a minute ago while charging, or not at all.
 # Usage:  sim_fixtures_dash.sh <root>
 set -eu
 
 ROOT=${1:?usage: sim_fixtures_dash.sh <root>}
 TODAY_STATE=${TODAY_STATE:-session}
 UNITS=${UNITS:-0}
+ENERGY=${ENERGY:-fresh}
 rm -rf "$ROOT"
 mkdir -p "$ROOT/a/b/c/d/e" "$ROOT/Output" "$ROOT/Settings" "$ROOT/SharedData/HybridX"
 SHARED="$ROOT/SharedData/HybridX"
@@ -107,11 +112,29 @@ if [ "${NO_FAMILY:-0}" != 1 ]; then
         done
     } > "$SHARED/weighins.csv"
     printf '%s\n' "$UNITS" > "$SHARED/weighin_units.txt"
+
+    # X Energy (hybridx-link EnergyNow.hpp): the last minute's UTC second, its local day
+    # (days since 1970-01-01) and minute, Energy in tenths, the state (5 resting), charging,
+    # learnt nights; last night [evening, bed, wake, minutes asleep, Energy on waking, settled];
+    # readiness [morning, 0 to 100, driver (2 short night), so far].
+    if [ "$ENERGY" != none ]; then
+        AGO=60; CHG=0
+        [ "$ENERGY" = old ] && AGO=7200
+        [ "$ENERGY" = charging ] && CHG=1
+        EUTC=$(( $(date +%s) - AGO ))
+        EUTC=$(( EUTC - EUTC % 60 ))
+        ELOCAL=$(( EUTC + TZMIN * 60 ))
+        EDAY=$(( ELOCAL / 86400 ))
+        EMIN=$(( (ELOCAL % 86400) / 60 ))
+        printf '{"v":1,"utc":%s,"day":%s,"min":%s,"e":683,"lab":5,"chg":%s,"ln":3,"n":[%s,1369,401,332,792,1],"r":[%s,63,2,0]}' \
+            "$EUTC" "$EDAY" "$EMIN" "$CHG" "$((EDAY - 1))" "$EDAY" > "$SHARED/energy_now.json"
+    fi
 fi
 
 cat <<EOF
 This week (from $MON): runs, a ride, a strength session and a race-format session, with
 distances; last week: a run, a ride and a strength session. X Training: $TODAY_STATE today;
-X Run: VO2max 52.3 from 5 runs; X Weigh-in: three weeks of weigh-ins (unit $UNITS).
+X Run: VO2max 52.3 from 5 runs; X Weigh-in: three weeks of weigh-ins (unit $UNITS);
+X Energy: $ENERGY.
 Run the simulator from: $ROOT/a/b/c/d/e
 EOF

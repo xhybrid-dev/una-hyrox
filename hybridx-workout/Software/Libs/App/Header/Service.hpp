@@ -44,6 +44,7 @@
 #include "WorkoutModel.hpp"
 #include "WorkoutSettings.hpp"
 #include "WorkoutSnapshot.hpp"
+#include "EnergyNow.hpp"   // X Energy's figures for the FIT file (X Energy NOTES "SL3")
 
 #include "SDK/Kernel/KernelProviderService.hpp"
 #include "SDK/Metrics/MonotonicTime.hpp"
@@ -123,6 +124,8 @@ private:
     void writeActivityLink(const Workout::FitSession &fs);
     /// The Streak line on the Saved screen (hybridx-link StreakNow).
     void sendStreakLine();
+    /// X Energy's file, as it stands now (X Energy NOTES "SL3").
+    HybridXLink::EnergyFigures readEnergy();
 
     void sendUpdate();
     void sendSettings();
@@ -145,6 +148,7 @@ private:
     bool        mFitOpen = false;
     bool        mLogOk = true;
     std::time_t mStartUtc = 0;
+    HybridXLink::EnergySession mEnergy;   ///< X Energy: Energy at the start and end, readiness
     Workout::SecondGate mSecond;      ///< One record and one sample per UTC second
 
     Workout::WorkoutSettings mSettings;

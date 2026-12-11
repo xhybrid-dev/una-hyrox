@@ -1,0 +1,338 @@
+utc,uptime_s,event,detail
+1795523071,21,start,start 1, uptime 21 s, clock set
+1795523071,21,connect_failed,HEART_BEAT
+1795523071,21,mode,off -> full, failed 0x10
+1795523071,21,period,day 20261124 full
+1795523071,21,charging,off
+1795523083,33,gui,open
+1795523171,121,gui,closed
+1795523173,123,gui,open
+1795523175,126,gui,closed
+1795523176,127,gui,open
+1795523188,138,window,23:00-09:00
+1795523190,140,window,00:00-10:00
+1795523191,141,window,21:00-07:00
+1795523192,142,window,22:00-08:00
+1795523193,143,window,23:00-09:00
+1795523193,144,window,00:00-10:00
+1795523194,145,window,21:00-07:00
+1795523195,145,window,22:00-08:00
+1795523207,157,check,start
+1795523327,277,check,done
+1795523348,298,gui,closed
+1795523350,300,gui,open
+1795523391,341,check,start
+1795523401,351,charging,on
+1795523402,352,stop,COMMAND_APP_STOP
+1795523506,456,start,start 2, uptime 456 s, clock set
+1795523506,456,connect_failed,HEART_BEAT
+1795523506,456,mode,off -> full, failed 0x10
+1795523506,456,period,day 20261124 full
+1795523506,456,charging,off
+1795523513,463,gui,open
+1795523618,568,charging,on
+1795523619,569,stop,COMMAND_APP_STOP
+1795524083,1033,start,start 3, uptime 1033 s, clock set
+1795524083,1033,connect_failed,HEART_BEAT
+1795524083,1034,mode,off -> full, failed 0x10
+1795524083,1034,period,day 20261124 full
+1795524083,1034,charging,off
+1795524092,1042,charging,on
+1795524093,1043,stop,COMMAND_APP_STOP
+1795524169,1120,start,start 4, uptime 1120 s, clock set
+1795524170,1120,connect_failed,HEART_BEAT
+1795524170,1120,mode,off -> full, failed 0x10
+1795524170,1120,period,day 20261124 full
+1795524170,1120,charging,off
+1795524188,1139,charging,on
+1795524189,1140,stop,COMMAND_APP_STOP
+1795524298,21,start,start 5, uptime 21 s, clock set
+1795524298,21,connect_failed,HEART_BEAT
+1795524298,21,mode,off -> full, failed 0x10
+1795524298,21,period,day 20261124 full
+1795524405,21,start,start 6, uptime 21 s, clock set
+1795524405,21,connect_failed,HEART_BEAT
+1795524405,21,mode,off -> full, failed 0x10
+1795524405,21,period,day 20261124 full
+1795524405,21,charging,off
+1795524425,41,charging,on
+1795524426,42,stop,COMMAND_APP_STOP
+1795524504,120,start,start 7, uptime 120 s, clock set
+1795524504,120,connect_failed,HEART_BEAT
+1795524504,120,mode,off -> full, failed 0x10
+1795524504,120,period,day 20261124 full
+1795524579,10,start,start 8, uptime 10 s, clock set
+1795524579,10,connect_failed,HEART_BEAT
+1795524579,10,mode,off -> full, failed 0x10
+1795524579,10,period,day 20261124 full
+1795524579,10,charging,off
+1795524609,40,charging,on
+1795524610,40,stop,COMMAND_APP_STOP
+1795525073,503,start,start 9, uptime 503 s, clock set
+1795525073,503,connect_failed,HEART_BEAT
+1795525073,503,mode,off -> full, failed 0x10
+1795525073,503,period,day 20261124 full
+1795525073,503,charging,off
+1795525079,510,gui,open
+1795525088,519,check,start
+1795525209,640,check,done
+1795525219,650,gui,closed
+1795548935,24365,charging,on
+1795548935,24365,stop,COMMAND_APP_STOP
+1795548979,24409,start,start 10, uptime 24409 s, clock set
+1795548979,24409,connect_failed,HEART_BEAT
+1795548979,24409,mode,off -> full, failed 0x10
+1795548979,24409,period,day 20261124 full
+1795548979,24409,charging,off
+1795557600,33030,period,night 20261124 full
+1795559554,10,start,start 11, uptime 10 s, clock set
+1795559554,10,connect_failed,HEART_BEAT
+1795559554,10,mode,off -> full, failed 0x10
+1795559554,10,period,night 20261124 full
+1795559554,10,charging,off
+1795593600,34056,night,20261124 full drain 70
+1795593600,34056,period,day 20261125 full
+1795622257,62713,gui,open
+1795622284,62740,gui,closed
+1795644000,84454,mode,full -> off, failed 0x0
+1795644000,84454,period,night 20261125 off
+1795680000,120454,night,20261125 off drain 10
+1795680000,120454,connect_failed,HEART_BEAT
+1795680000,120454,mode,off -> full, failed 0x10
+1795680000,120454,period,day 20261126 full
+1795699005,139459,gui,open
+1795699024,139479,charging,on
+1795699025,139480,stop,COMMAND_APP_STOP
+1795699330,139785,start,start 12, uptime 139785 s, clock set
+1795699330,139785,connect_failed,HEART_BEAT
+1795699330,139785,mode,off -> full, failed 0x10
+1795699330,139785,period,day 20261126 full
+1795699330,139785,charging,off
+1795721150,161605,gui,open
+1795721177,161631,gui,closed
+1795730400,170855,period,night 20261126 full
+1795766400,206854,night,20261126 full drain 80
+1795766400,206854,period,day 20261127 full
+1795770829,211283,charging,on
+1795770830,211284,stop,COMMAND_APP_STOP
+1795770940,211394,start,start 13, uptime 211394 s, clock set
+1795770940,211394,connect_failed,HEART_BEAT
+1795770940,211394,mode,off -> full, failed 0x10
+1795770940,211394,period,day 20261127 full
+1795770940,211394,charging,off
+1795771033,211487,charging,on
+1795771034,211488,stop,COMMAND_APP_STOP
+1795771065,211519,start,start 14, uptime 211519 s, clock set
+1795771065,211519,connect_failed,HEART_BEAT
+1795771065,211519,mode,off -> full, failed 0x10
+1795771065,211519,period,day 20261127 full
+1795771065,211519,charging,off
+1795771084,211538,stop,COMMAND_APP_STOP
+1795771138,10,start,start 15, uptime 10 s, clock set
+1795771138,10,connect_failed,HEART_BEAT
+1795771138,10,mode,off -> full, failed 0x10
+1795771138,10,period,day 20261127 full
+1795771138,10,charging,off
+1795816800,45672,mode,full -> off, failed 0x0
+1795816800,45672,period,night 20261127 off
+1795852800,81672,night,20261127 off drain 60
+1795852800,81672,connect_failed,HEART_BEAT
+1795852800,81672,mode,off -> full, failed 0x10
+1795852800,81672,period,day 20261128 full
+1795880409,109280,stop,COMMAND_APP_STOP
+1795888704,21,start,start 16, uptime 21 s, clock set
+1795888705,21,connect_failed,HEART_BEAT
+1795888705,21,mode,off -> full, failed 0x10
+1795888705,21,period,day 20261128 full
+1795888705,21,charging,on
+1795898658,9975,charging,off
+1795903200,14516,mode,full -> motion, failed 0x0
+1795903200,14516,period,night 20261128 motion
+1795939200,50516,night,20261128 motion drain 0
+1795939200,50516,connect_failed,HEART_BEAT
+1795939200,50516,mode,motion -> full, failed 0x10
+1795939200,50516,period,day 20261129 full
+1795979483,90798,charging,on
+1795979483,90799,stop,COMMAND_APP_STOP
+1795979807,91123,start,start 17, uptime 91123 s, clock set
+1795979807,91123,connect_failed,HEART_BEAT
+1795979807,91123,mode,off -> full, failed 0x10
+1795979807,91123,period,day 20261129 full
+1795979807,91123,charging,off
+1795980917,92233,charging,on
+1795980918,92234,stop,COMMAND_APP_STOP
+1795980933,92249,start,start 18, uptime 92249 s, clock set
+1795980933,92249,connect_failed,HEART_BEAT
+1795980933,92249,mode,off -> full, failed 0x10
+1795980933,92249,period,day 20261129 full
+1795980933,92249,charging,off
+1795980935,92251,charging,on
+1795980936,92252,stop,COMMAND_APP_STOP
+1795981555,92871,start,start 19, uptime 92871 s, clock set
+1795981555,92871,connect_failed,HEART_BEAT
+1795981555,92871,mode,off -> full, failed 0x10
+1795981555,92871,period,day 20261129 full
+1795981555,92871,charging,off
+1795985548,96863,charging,on
+1795985548,96864,stop,COMMAND_APP_STOP
+1795985594,96910,start,start 20, uptime 96910 s, clock set
+1795985594,96910,connect_failed,HEART_BEAT
+1795985594,96910,mode,off -> full, failed 0x10
+1795985594,96910,period,day 20261129 full
+1795985594,96910,charging,off
+1795985597,96912,charging,on
+1795985598,96913,stop,COMMAND_APP_STOP
+1795985629,96945,start,start 21, uptime 96945 s, clock set
+1795985629,96945,connect_failed,HEART_BEAT
+1795985629,96945,mode,off -> full, failed 0x10
+1795985629,96945,period,day 20261129 full
+1795985629,96945,charging,off
+1795985636,96951,stop,COMMAND_APP_STOP
+1795989023,11,start,start 22, uptime 11 s, clock set
+1795989023,11,connect_failed,HEART_BEAT
+1795989023,11,mode,off -> full, failed 0x10
+1795989023,11,period,day 20261129 full
+1795989023,11,charging,off
+1795989600,588,mode,full -> heart, failed 0x0
+1795989600,588,period,night 20261129 heart
+1796025600,36588,night,20261129 heart drain 0
+1796025600,36588,connect_failed,HEART_BEAT
+1796025600,36588,mode,heart -> full, failed 0x10
+1796025600,36588,period,day 20261130 full
+1796076000,86989,mode,full -> heart5, failed 0x0
+1796076000,86989,period,night 20261130 heart5
+1796112000,122989,night,20261130 heart5 drain 20
+1796112000,122989,connect_failed,HEART_BEAT
+1796112000,122989,mode,heart5 -> full, failed 0x10
+1796112000,122989,period,day 20261201 full
+1796158507,169496,charging,on
+1796158508,169497,stop,COMMAND_APP_STOP
+1796158672,169660,start,start 23, uptime 169660 s, clock set
+1796158672,169661,connect_failed,HEART_BEAT
+1796158672,169661,mode,off -> full, failed 0x10
+1796158672,169661,period,day 20261201 full
+1796158672,169661,charging,off
+1796158733,169722,charging,on
+1796158734,169723,stop,COMMAND_APP_STOP
+1796159056,170045,start,start 24, uptime 170045 s, clock set
+1796159056,170045,connect_failed,HEART_BEAT
+1796159056,170045,mode,off -> full, failed 0x10
+1796159056,170045,period,day 20261201 full
+1796159056,170045,charging,off
+1796159200,170189,stop,COMMAND_APP_STOP
+1796159280,10,start,start 25, uptime 10 s, clock set
+1796159280,10,connect_failed,HEART_BEAT
+1796159280,10,mode,off -> full, failed 0x10
+1796159280,10,period,day 20261201 full
+1796159280,10,charging,off
+1796159459,189,charging,on
+1796159460,190,stop,COMMAND_APP_STOP
+1796159623,353,start,start 26, uptime 353 s, clock set
+1796159623,353,connect_failed,HEART_BEAT
+1796159623,353,mode,off -> full, failed 0x10
+1796159623,353,period,day 20261201 full
+1796159623,353,charging,off
+1796159626,357,stop,COMMAND_APP_STOP
+1796159742,10,start,start 27, uptime 10 s, clock set
+1796159742,10,connect_failed,HEART_BEAT
+1796159742,10,mode,off -> full, failed 0x10
+1796159742,10,period,day 20261201 full
+1796159742,10,charging,off
+1796162400,2668,mode,full -> off, failed 0x0
+1796162400,2668,period,night 20261201 off
+1796198400,38669,night,20261201 off drain 50
+1796198400,38669,connect_failed,HEART_BEAT
+1796198400,38669,mode,off -> full, failed 0x10
+1796198400,38669,period,day 20261202 full
+1796198946,39215,charging,on
+1796198947,39216,stop,COMMAND_APP_STOP
+1796199138,39407,start,start 28, uptime 39407 s, clock set
+1796199139,39407,connect_failed,HEART_BEAT
+1796199139,39407,mode,off -> full, failed 0x10
+1796199139,39407,period,day 20261202 full
+1796199139,39407,charging,off
+1796199143,39411,stop,COMMAND_APP_STOP
+1796199192,11,start,start 29, uptime 11 s, clock set
+1796199192,11,connect_failed,HEART_BEAT
+1796199192,11,mode,off -> full, failed 0x10
+1796199192,11,period,day 20261202 full
+1796199192,11,charging,off
+1796199409,228,charging,on
+1796199410,228,stop,COMMAND_APP_STOP
+1796199442,260,start,start 30, uptime 260 s, clock set
+1796199442,260,connect_failed,HEART_BEAT
+1796199442,260,mode,off -> full, failed 0x10
+1796199442,260,period,day 20261202 full
+1796199442,260,charging,off
+1796201482,2300,charging,on
+1796201482,2301,stop,COMMAND_APP_STOP
+1796201503,2322,start,start 31, uptime 2322 s, clock set
+1796201503,2322,connect_failed,HEART_BEAT
+1796201503,2322,mode,off -> full, failed 0x10
+1796201503,2322,period,day 20261202 full
+1796201503,2322,charging,off
+1796201530,2348,stop,COMMAND_APP_STOP
+1796201554,10,start,start 32, uptime 10 s, clock set
+1796201554,10,connect_failed,HEART_BEAT
+1796201554,10,mode,off -> full, failed 0x10
+1796201554,10,period,day 20261202 full
+1796201554,10,charging,off
+1796240136,38593,charging,on
+1796240137,38593,stop,COMMAND_APP_STOP
+1796240231,38687,start,start 33, uptime 38687 s, clock set
+1796240231,38687,connect_failed,HEART_BEAT
+1796240231,38687,mode,off -> full, failed 0x10
+1796240231,38687,period,day 20261202 full
+1796240231,38687,charging,off
+1796240258,38715,stop,COMMAND_APP_STOP
+1796240277,11,start,start 34, uptime 11 s, clock set
+1796240277,11,connect_failed,HEART_BEAT
+1796240277,11,mode,off -> full, failed 0x10
+1796240277,11,period,day 20261202 full
+1796240277,11,charging,off
+1796248800,8534,period,night 20261202 full
+1796284800,44534,night,20261202 full drain 60
+1796284800,44534,period,day 20261203 full
+1796295150,54884,charging,on
+1796295151,54884,stop,COMMAND_APP_STOP
+1796295278,55012,start,start 35, uptime 55012 s, clock set
+1796295278,55012,connect_failed,HEART_BEAT
+1796295278,55012,mode,off -> full, failed 0x10
+1796295278,55012,period,day 20261203 full
+1796295278,55012,charging,off
+1796295288,55022,stop,COMMAND_APP_STOP
+1796295320,10,start,start 36, uptime 10 s, clock set
+1796295320,11,connect_failed,HEART_BEAT
+1796295320,11,mode,off -> full, failed 0x10
+1796295320,11,period,day 20261203 full
+1796295321,11,charging,off
+1796335200,39889,mode,full -> off, failed 0x0
+1796335200,39889,period,night 20261203 off
+1796371200,75890,night,20261203 off drain 110
+1796371201,75890,connect_failed,HEART_BEAT
+1796371201,75890,mode,off -> full, failed 0x10
+1796371201,75890,period,day 20261204 full
+1796392960,10,start,start 37, uptime 10 s, clock set
+1796392960,10,connect_failed,HEART_BEAT
+1796392961,11,mode,off -> full, failed 0x10
+1796392961,11,period,day 20261204 full
+1796392961,11,charging,off
+1796421600,28649,period,night 20261204 full
+1796457600,64649,night,20261204 full drain 110
+1796457600,64649,period,day 20261205 full
+1796465100,72149,charging,on
+1796468997,76046,charging,off
+1796475468,11,start,start 38, uptime 11 s, clock set
+1796475468,11,connect_failed,HEART_BEAT
+1796475468,11,mode,off -> full, failed 0x10
+1796475468,11,period,day 20261205 full
+1796475468,11,charging,off
+1796479050,11,start,start 39, uptime 11 s, clock set
+1796479050,11,connect_failed,HEART_BEAT
+1796479050,11,mode,off -> full, failed 0x10
+1796479050,11,period,day 20261205 full
+1796479050,11,charging,off
+1796479472,433,gui,open
+1796479482,443,gui,closed
+1796494079,15040,charging,on
+1796494079,15040,stop,COMMAND_APP_STOP
