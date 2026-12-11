@@ -157,7 +157,7 @@ now never sits at 0: a long day ends at about 10.
    app's `Activity/` folder) and `Apps/SharedData/HybridX/energy_now.json`.
 4. **Streak, Your numbers:** an **Energy** row ("68 · resting") and, in the morning, a
    **Readiness** row ("63 · short night"). With X Energy stopped for 45 minutes, Energy reads
-   "Open X Energy" in amber.
+   "Open X Energy" (amber when the row is not the highlighted one).
 5. **Battery saver:** switch it on (Menu, Settings) for three or four days, and note the days a charge.
 6. **Send back:** the photos, the `Data/` folder (as Step 7), and which days Battery saver was on.
 

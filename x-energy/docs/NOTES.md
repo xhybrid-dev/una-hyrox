@@ -1431,7 +1431,8 @@ see "Energy start", "Energy end" and "Readiness".
 `DASH_VIEW` message still fits the pool). `DashWords` adds, after today's plan:
 
 - **Energy**: "68 · resting" (the state in lower case; "charging" while it charges; the figure alone
-  for no data); "Open X Energy" in amber when the file is old; "Date not set" with no clock; "Needs
+  for no data); "Open X Energy" when the file is old (amber, except on the highlighted row, which the
+  wheel draws white); "Date not set" with no clock; "Needs
   X Energy" with no file.
 - **Readiness**: "63 · short night", this morning's only, while X Energy runs.
 
