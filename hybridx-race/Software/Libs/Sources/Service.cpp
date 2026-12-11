@@ -547,6 +547,8 @@ void Service::startRace(Race::Format format)
     }
 
     mRaceStartUtc = mTimeTracker.getExpectedUTC();
+    // X Energy's Energy and this morning's readiness at the start (none without a fresh file).
+    HybridXLink::energyAtStart(readEnergy(), mEnergy);
     mHrCounter.init(skHrMinValid, skHrMaxValid);
     mWristTiltDetector.reset();
 
@@ -697,6 +699,8 @@ void Service::finishRace(bool completed)
     mTrackState = Track::State::INACTIVE;
     SDK::send_msg<CustomMessage::RaceStateUpd>(mKernel, mTrackState);
     SDK::send_msg<CustomMessage::RaceFinished>(mKernel, mRace.completed() && completed);
+    // X Energy's Energy at the finish, not at the save (an undone finish reads it again).
+    HybridXLink::energyAtEnd(readEnergy(), mEnergy);
 
     backlightOn();
     // One long pulse for the finish (brief 8.3), at its own pitch.
@@ -861,6 +865,9 @@ void Service::saveRace(bool discard)
     track.completed = mRace.completed() ? 1u : 0u;
     track.distanceM = raceDistanceM;
     track.runDistanceM = mSettings.runDistanceM;
+    track.energyStart = mEnergy.energyStart;
+    track.energyEnd = mEnergy.energyEnd;
+    track.readiness = mEnergy.readiness;
 
     const bool ok = mActivityWriter.stop(track);
     mFitOpen = false;
@@ -886,6 +893,26 @@ void Service::saveRace(bool discard)
     // It also stops processRace() reconnecting the sensors behind the summary.
     mRace.reset();
     disconnect();
+}
+
+HybridXLink::EnergyFigures Service::readEnergy()
+{
+    // X Energy's energy_now.json (hybridx-link EnergyNow), its main copy then its backup: nothing
+    // if X Energy is not on the watch, has stopped (the file is over 45 minutes old) or the clock
+    // is unset. 192 bytes on the stack; at the start and the finish only.
+    using namespace HybridXLink;
+    const std::time_t now = std::time(nullptr);
+    const std::tm t = mTimeTracker.getLocalTime(now);
+    const int32_t today = static_cast<int32_t>(
+        calendarSeconds(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, 0, 0, 0) / 86400);
+    char buf[kEnergyNowMaxBytes];
+    EnergyFigures f;
+    for (int backup = 0; backup < 2 && !f.hasEnergy; ++backup) {
+        const size_t len = Race::SafeFile::read(mKernel.fs, kEnergyNowPath, backup != 0, buf, sizeof(buf));
+        f = energyFiguresFromText(buf, len, now > 0 ? static_cast<uint32_t>(now) : 0u, today);
+    }
+    LOG_INFO("Energy: %u (readiness %u)\n", f.hasEnergy ? f.energy : 255u, f.hasReadiness ? f.readiness : 255u);
+    return f;
 }
 
 void Service::sendStreakLine()

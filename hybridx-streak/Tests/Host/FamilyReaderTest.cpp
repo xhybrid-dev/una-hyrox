@@ -31,11 +31,14 @@ int32_t day(int y, int m, int d)
 
 // Sunday 22 November 2026.
 const int32_t kToday = day(2026, 11, 22);
+/// 15:05 on kToday (the tests' local time is UTC).
+const uint32_t kNowUtc = static_cast<uint32_t>(kToday) * 86400u + 15u * 3600u + 5u * 60u;
 
 constexpr const char* kTodayPath  = "/Apps/SharedData/HybridX/training_today.json";
 constexpr const char* kVo2Path    = "/Apps/SharedData/HybridX/vo2max.json";
 constexpr const char* kWeighPath  = "/Apps/SharedData/HybridX/weighins.csv";
 constexpr const char* kUnitPath   = "/Apps/SharedData/HybridX/weighin_units.txt";
+constexpr const char* kEnergyPath = "/Apps/SharedData/HybridX/energy_now.json";
 
 TodayDay row(XTraining::Ymd date, Kind kind, TodayStatus status, const char* what, const char* pace)
 {
@@ -140,7 +143,7 @@ TEST(FamilyReader, NothingThereIsNothingShown)
     Watch        w;
     FamilyReader r;
     FamilyView   v;
-    r.read(w.fs, kToday, true, v);
+    r.read(w.fs, kToday, true, kNowUtc, v);
     EXPECT_EQ(v.flags, 0);
     EXPECT_EQ(v.today, kToday);
     EXPECT_EQ(v.clockOk, 1);
@@ -157,7 +160,7 @@ TEST(FamilyReader, ReadsAllThree)
 
     FamilyReader r;
     FamilyView   v;
-    r.read(w.fs, kToday, true, v);
+    r.read(w.fs, kToday, true, kNowUtc, v);
     EXPECT_EQ(v.flags, FamilyView::kPlan | FamilyView::kVo2 | FamilyView::kWeight);
     EXPECT_EQ(v.plan.state, static_cast<uint8_t>(State::Session));
     EXPECT_EQ(v.vo2.x10, 523);
@@ -183,7 +186,7 @@ TEST(FamilyReader, AWeekOfWeighInsHasAChangeAndItsUnit)
 
     FamilyReader r;
     FamilyView   v;
-    r.read(w.fs, kToday, true, v);
+    r.read(w.fs, kToday, true, kNowUtc, v);
     ASSERT_EQ(v.flags, FamilyView::kWeight);
     EXPECT_EQ(v.weight.hasWeekChange, 1);
     EXPECT_LT(v.weight.weekChange, 0);   // down a kilo from the 15th
@@ -208,7 +211,7 @@ TEST(FamilyReader, ABrokenFileFallsBackToItsBackup)
 
     FamilyReader r;
     FamilyView   v;
-    r.read(w.fs, kToday, true, v);
+    r.read(w.fs, kToday, true, kNowUtc, v);
     EXPECT_EQ(v.flags, FamilyView::kPlan | FamilyView::kVo2);
     EXPECT_EQ(v.plan.kind, static_cast<uint8_t>(Kind::Tempo));
     EXPECT_EQ(v.vo2.x10, 480);
@@ -223,7 +226,7 @@ TEST(FamilyReader, FiguresOutOfRangeAreNotShown)
 
     FamilyReader r;
     FamilyView   v;
-    r.read(w.fs, kToday, true, v);
+    r.read(w.fs, kToday, true, kNowUtc, v);
     EXPECT_EQ(v.flags & (FamilyView::kVo2 | FamilyView::kWeight), 0);
     // "No plan" is a file that read: the screen decides it is not worth a row (DashTextTest).
     if ((v.flags & FamilyView::kPlan) != 0) {
@@ -243,4 +246,90 @@ TEST(FamilyReader, WeightNeedsAWeighIn)
     EXPECT_EQ(f.trend, 7512);
     EXPECT_EQ(f.unit, static_cast<uint8_t>(XWeighIn::WeightUnit::Lb));
     EXPECT_EQ(f.hasWeekChange, 0);
+}
+
+// -- X Energy (its NOTES "SL3") ----------------------------------------------------------------
+
+namespace
+{
+/// X Energy's file at 15:00 on @p fileDay: Energy 68.3, resting, this morning's readiness 63
+/// (sleep debt), last night settled.
+std::string energyFile(int32_t fileDay, uint32_t utc)
+{
+    HybridXLink::EnergyNow e;
+    e.utc           = utc;
+    e.day           = fileDay;
+    e.minute        = 15 * 60;
+    e.energyX10     = 683;
+    e.state         = static_cast<uint8_t>(HybridXLink::EnergyState::Rest);
+    e.learnNights   = 3;
+    e.hasNight      = true;
+    e.nightDay      = fileDay - 1;
+    e.bedMinute     = 23 * 60;
+    e.wakeMinute    = 7 * 60;
+    e.asleepMin     = 420;
+    e.wakeEnergyX10 = 810;
+    e.nightSettled  = true;
+    e.hasReadiness  = true;
+    e.readinessDay  = fileDay;
+    e.readiness     = 63;
+    e.driver        = static_cast<uint8_t>(HybridXLink::EnergyDriver::SleepDebt);
+    char buf[HybridXLink::kEnergyNowMaxBytes];
+    const size_t n = HybridXLink::encodeEnergyNow(e, buf, sizeof(buf));
+    return std::string(buf, n);
+}
+} // namespace
+
+TEST(FamilyReader, ReadsXEnergyWhileItIsFresh)
+{
+    const uint32_t fileUtc = kNowUtc - 5u * 60u;   // five minutes old
+    Watch w;
+    w.fs.addFile(kEnergyPath, energyFile(kToday, fileUtc));
+
+    FamilyReader r;
+    FamilyView   v;
+    r.read(w.fs, kToday, true, kNowUtc, v);
+    ASSERT_EQ(v.flags, FamilyView::kEnergy);
+    EXPECT_EQ(v.energy.fresh, 1);
+    EXPECT_EQ(v.energy.energy, 68);
+    EXPECT_EQ(v.energy.state, static_cast<uint8_t>(HybridXLink::EnergyState::Rest));
+    EXPECT_EQ(v.energy.charging, 0);
+    EXPECT_EQ(v.energy.hasReadiness, 1);
+    EXPECT_EQ(v.energy.readiness, 63);
+    EXPECT_EQ(v.energy.driver, static_cast<uint8_t>(HybridXLink::EnergyDriver::SleepDebt));
+
+    // An hour later X Energy has not written: on the watch, but not running.
+    r.read(w.fs, kToday, true, kNowUtc + 3600u, v);
+    ASSERT_EQ(v.flags, FamilyView::kEnergy);
+    EXPECT_EQ(v.energy.fresh, 0);
+    EXPECT_EQ(v.energy.hasReadiness, 0);
+
+    // No clock: the file's age is unknown.
+    r.read(w.fs, kToday, false, kNowUtc, v);
+    EXPECT_EQ(v.energy.fresh, 0);
+
+    // Fresh, but readiness from yesterday's morning does not count today (just after midnight).
+    Watch w2;
+    w2.fs.addFile(kEnergyPath, energyFile(kToday - 1, kNowUtc - 60u));
+    r.read(w2.fs, kToday, true, kNowUtc, v);
+    EXPECT_EQ(v.energy.fresh, 1);
+    EXPECT_EQ(v.energy.hasReadiness, 0);
+}
+
+TEST(FamilyReader, XEnergysBackupAndGarbage)
+{
+    Watch w;
+    w.fs.addFile(kEnergyPath, "{\"v\":1,\"utc\":");   // torn mid-save
+    w.fs.addFile(std::string(kEnergyPath) + ".bak", energyFile(kToday, kNowUtc - 60u));
+    FamilyReader r;
+    FamilyView   v;
+    r.read(w.fs, kToday, true, kNowUtc, v);
+    EXPECT_EQ(v.flags, FamilyView::kEnergy);
+    EXPECT_EQ(v.energy.energy, 68);
+
+    Watch g;
+    g.fs.addFile(kEnergyPath, "{\"v\":2,\"utc\":1}");   // a version this Streak does not know
+    r.read(g.fs, kToday, true, kNowUtc, v);
+    EXPECT_EQ(v.flags, 0);
+    EXPECT_EQ(v.energy.fresh, 0);
 }

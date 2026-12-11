@@ -139,6 +139,10 @@ void ActivityWriter::start(const AppInfo& info)
     writeFieldDescription(DF_VO2MAX, "vo2max", "ml/kg/min", fit::BaseType::Float32);
     writeFieldDescription(DF_VO2MAX_RECENT, "vo2max_recent", "ml/kg/min", fit::BaseType::Float32);
     writeFieldDescription(DF_DISTANCE_EST, "distance_estimate", "m", fit::BaseType::Float32);
+    // X Energy (its NOTES "SL3"): the UNA app makes a card of each, titled from the name.
+    writeFieldDescription(DF_ENERGY_START, "energy_start", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_ENERGY_END, "energy_end", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_READINESS, "readiness", nullptr, fit::BaseType::UInt8);
 
     // event
     mFit->defineMessage(L_EVENT, fit::mesgNum(fit::MesgNum::Event),
@@ -168,7 +172,8 @@ void ActivityWriter::start(const AppInfo& info)
          fit::field::Session::SubSport, fit::field::Session::AvgHeartRate,
          fit::field::Session::MaxHeartRate,
          kSessionAvgCadence, kSessionAvgFractionalCadence, kSessionAvgStepLength},   // HybridX Run
-        {{DF_VO2MAX, 4, 0}, {DF_VO2MAX_RECENT, 4, 0}, {DF_DISTANCE_EST, 4, 0}});   // HybridX Run
+        {{DF_VO2MAX, 4, 0}, {DF_VO2MAX_RECENT, 4, 0}, {DF_DISTANCE_EST, 4, 0},       // HybridX Run
+         {DF_ENERGY_START, 1, 0}, {DF_ENERGY_END, 1, 0}, {DF_READINESS, 1, 0}});    // X Energy
     mFit->defineMessage(L_MAX_MET, kMesgMaxMetData,
         {kMaxMetUpdateTime, kMaxMetVo2Max, kMaxMetSport, kMaxMetSubSport});
     mFit->defineMessage(L_ACTIVITY, fit::mesgNum(fit::MesgNum::Activity),
@@ -429,6 +434,8 @@ bool ActivityWriter::stop(const TrackData& track)
     } else {
         session.invalid(fit::BaseType::Float32);
     }
+    // X Energy: 0xFF is UInt8's invalid value, so "none" needs no special case.
+    session.u8(track.energyStart).u8(track.energyEnd).u8(track.readiness);
     ok = session.write() && ok;
 
     ok = mFit->data(L_ACTIVITY)

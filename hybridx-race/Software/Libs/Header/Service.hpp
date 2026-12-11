@@ -49,6 +49,7 @@
 #include "SettingsSerializer.hpp"
 #include "Track.hpp"
 #include "WristTiltDetector.hpp"
+#include "EnergyNow.hpp"   // X Energy's figures for the FIT file (X Energy NOTES "SL3")
 
 class Service : public WristTiltDetector::IListener
 {
@@ -135,6 +136,7 @@ private:
     Track::State    mTrackState = Track::State::INACTIVE;
     Track::Data     mRaceData {};
     std::time_t     mRaceStartUtc = 0;  ///< Wall time of the start, for FIT
+    HybridXLink::EnergySession mEnergy; ///< X Energy: Energy at the start and finish, readiness
     bool            mFitOpen = false;   ///< True between start() and stop()
 
     /// One second of the open segment, held until its distance is known. Only
@@ -230,6 +232,7 @@ private:
     /// The saved race, for HybridX Streak (hybridx-link/docs/ACTIVITY_LINK.md).
     void writeActivityLink(const ActivityWriter::TrackData& track);
     void sendStreakLine();   ///< the Streak line, after a save (hybridx-link StreakNow)
+    HybridXLink::EnergyFigures readEnergy();   ///< X Energy's file, as it stands now
     void backlightOn(uint32_t timeoutMs = skBacklightTimeout);
     void playBuzzerPattern(uint16_t beepMs, uint8_t count = 1u, uint16_t silenceMs = 100u,
                            uint16_t pitchHz = 0u);

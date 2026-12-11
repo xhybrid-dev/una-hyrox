@@ -35,8 +35,10 @@ add_executable(hybridx-link-host-tests
     ActivityLinkTest.cpp
     StreakNowTest.cpp
     TrainingLoadTest.cpp
+    EnergyNowTest.cpp
     "${LINK_LIBS}/Sources/ActivityLink.cpp"
     "${LINK_LIBS}/Sources/StreakNow.cpp"
+    "${LINK_LIBS}/Sources/EnergyNow.cpp"
     ${SDK_JSON_SOURCES}
 )
 target_include_directories(hybridx-link-host-tests PRIVATE

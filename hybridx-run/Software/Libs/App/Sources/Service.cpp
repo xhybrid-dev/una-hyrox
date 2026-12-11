@@ -917,6 +917,8 @@ void Service::startTrack(std::time_t utc)
 {
     // Reset data
     mTrackData = {};
+    // X Energy's Energy and this morning's readiness as the run starts (none without a fresh file).
+    HybridXLink::energyAtStart(readEnergy(), mEnergy);
 
     mTimeCounter.reset();
     mTimeCounter.add(utc);
@@ -1448,6 +1450,13 @@ void Service::stopTrack(bool discard)
         fitTrack.cadenceAvgSpm  = static_cast<float>(mForm.cadenceAvgX10()) / 10.0f;
         fitTrack.stepLengthAvgM = static_cast<float>(mForm.stepAvgMm()) / 1000.0f;
 
+        // X Energy's figures (X Energy NOTES "SL3"): Energy now, beside the start's. Taken at the
+        // stop, not after a treadmill run's distance is entered.
+        HybridXLink::energyAtEnd(readEnergy(), mEnergy);
+        fitTrack.energyStart = mEnergy.energyStart;
+        fitTrack.energyEnd   = mEnergy.energyEnd;
+        fitTrack.readiness   = mEnergy.readiness;
+
         if (mTreadmill) {
             // HybridX Run: a treadmill run. No VO2max; the session waits for the distance the
             // treadmill's console shows (the GUI asks; finishTreadmill() closes the file).
@@ -1508,6 +1517,26 @@ void Service::stopTrack(bool discard)
     }
 
     disconnect();
+}
+
+HybridXLink::EnergyFigures Service::readEnergy()
+{
+    // X Energy's energy_now.json (hybridx-link EnergyNow), its main copy then its backup: nothing
+    // if X Energy is not on the watch, has stopped (the file is over 45 minutes old) or the clock
+    // is unset. 192 bytes on the stack; at a start and a stop only.
+    using namespace HybridXLink;
+    const std::time_t now = std::time(nullptr);
+    const std::tm t = mTimeTracker.getLocalTime(now);
+    const int32_t today = static_cast<int32_t>(
+        calendarSeconds(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, 0, 0, 0) / 86400);
+    char buf[kEnergyNowMaxBytes];
+    EnergyFigures f;
+    for (int backup = 0; backup < 2 && !f.hasEnergy; ++backup) {
+        const size_t len = RunVo2::SafeFile::read(mKernel.fs, kEnergyNowPath, backup != 0, buf, sizeof(buf));
+        f = energyFiguresFromText(buf, len, now > 0 ? static_cast<uint32_t>(now) : 0u, today);
+    }
+    LOG_INFO("Energy: %u (readiness %u)\n", f.hasEnergy ? f.energy : 255u, f.hasReadiness ? f.readiness : 255u);
+    return f;
 }
 
 void Service::sendStreakLine()

@@ -457,6 +457,18 @@ Result run(const Loaded& in, const EnergyConstants& c)
     return r;
 }
 
+Agreement storedAgreement(const Loaded& in, const Result& r)
+{
+    Agreement a;
+    for (size_t i = 0; i < in.stored.size() && i < r.labels.size(); ++i) {
+        if (in.stored[i] != Label::Unknown) {
+            ++a.settled;
+            a.same += in.stored[i] == r.labels[i] ? 1u : 0u;
+        }
+    }
+    return a;
+}
+
 std::string markdown(const Result& r, const char* appFolder)
 {
     std::ostringstream o;
@@ -482,7 +494,8 @@ std::string markdown(const Result& r, const char* appFolder)
       << " per bpm below resting (cap " << c.sleepBpmCap << ", " << c.sleepNoHrBpm
       << " assumed without HR) hundred-thousandths of the gap to 100; in thousandths of a point, rest +"
       << c.restCharge << "; awake -" << c.awakeDrain << "; awake in the night -" << c.nightAwakeDrain
-      << "; effort -" << c.zoneDrain << " per zone; raised HR at rest -" << c.raisedDrain << " more; start "
+      << "; effort -" << c.zoneDrain << " per zone; raised HR at rest -" << c.raisedDrain << " more; below "
+      << c.drainKnee / 1000 << ", every drain scaled by Energy / " << c.drainKnee / 1000 << "; start "
       << c.start / 1000 << ".\n\n";
 
     o << "## Nights\n\n";

@@ -73,10 +73,24 @@ struct WeightFigure {
     uint8_t  unit          = 0;   ///< XWeighIn::WeightUnit, as X Weigh-in shows it
 };
 
+/// X Energy's figures (its energy_now.json; X Energy NOTES "SL3"). Energy and the state only
+/// while the file is fresh (X Energy running); readiness only on its own morning.
+struct EnergyFigure {
+    uint8_t fresh        = 0;   ///< the file speaks for now; 0 = it is old (X Energy has stopped)
+    uint8_t energy       = 0;   ///< whole points, 0 to 100
+    uint8_t state        = 0;   ///< HybridXLink::EnergyState
+    uint8_t charging     = 0;
+    uint8_t hasReadiness = 0;   ///< this morning's
+    uint8_t readiness    = 0;   ///< 0 to 100
+    uint8_t driver       = 0;   ///< HybridXLink::EnergyDriver
+    uint8_t pad          = 0;
+};
+
 struct FamilyView {
     static constexpr uint8_t kPlan   = 0x01;   ///< X Training's file read (any state but "no file")
     static constexpr uint8_t kVo2    = 0x02;   ///< X Run's figure read
     static constexpr uint8_t kWeight = 0x04;   ///< at least one weigh-in read
+    static constexpr uint8_t kEnergy = 0x08;   ///< X Energy's file read (fresh or not)
 
     uint8_t      flags   = 0;
     uint8_t      clockOk = 0;
@@ -85,6 +99,7 @@ struct FamilyView {
     PlanToday    plan {};
     Vo2Figure    vo2 {};
     WeightFigure weight {};
+    EnergyFigure energy {};
 };
 
 static_assert(std::is_trivially_copyable<WeekSum>::value, "WeekSum travels inside a kernel message");

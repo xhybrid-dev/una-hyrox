@@ -47,6 +47,7 @@
 #include "Vo2Log.hpp"
 #include "Vo2Profile.hpp"
 #include "Vo2Run.hpp"
+#include "EnergyNow.hpp"   // X Energy's figures for the FIT file (X Energy NOTES "SL3")
 
 class Service : public WristTiltDetector::IListener
 {
@@ -223,6 +224,7 @@ private:
     bool         mGpsWanted = false;                 ///< GPS_LOCATION should stay connected (pre-activity + active track); cleared in disconnect() so the retry never re-wakes the GNSS post-activity.
     bool         mSessionNotEmpty     = false;
     uint16_t     mLastLoad            = 0;      ///< HybridX Run: the run's training load (0: none)
+    HybridXLink::EnergySession mEnergy;         ///< X Energy: Energy at the start and end, readiness
     std::time_t  mStartUtc            = 0;      ///< The start startTrack was given: the activity file's name is made from it.
     bool         mLapNotEmpty         = false;
     uint32_t     mLapCarryMs          = 0;      ///< Time the last lap handed to this one.
@@ -334,6 +336,7 @@ private:
     void writeActivityLink(const ActivityWriter::TrackData& track);   ///< the saved run, for Streak (hybridx-link)
     bool closeActivity(const ActivityWriter::TrackData& track);       ///< finish the .fit, tell the watch and Streak
     void sendStreakLine();                                            ///< the Streak line, after a save
+    HybridXLink::EnergyFigures readEnergy();                          ///< X Energy's file, as it stands now
     void handleEvent(const CustomMessage::TreadmillDistance& event);  ///< HybridX Run: the console's distance
     void finishTreadmill(float metres);                               ///< 0 keeps the estimate
     void loadBests();                                                 ///< HybridX Run: bests.json, at start

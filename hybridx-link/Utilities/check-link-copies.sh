@@ -29,6 +29,8 @@ FILES=(
     Header/TrainingLoad.hpp
     Header/LoadHistory.hpp
     Header/LoadFormText.hpp
+    Header/EnergyNow.hpp
+    Sources/EnergyNow.cpp
 )
 
 bad=0

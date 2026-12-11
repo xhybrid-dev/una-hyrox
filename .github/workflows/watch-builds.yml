@@ -115,6 +115,8 @@ jobs:
           # X Energy (SL2): the resident app -- sleep, naps, rest and the all-day Energy
           # score -- see x-energy/docs/NOTES.md, "SL2".
           build x-energy/Software/Apps/XEnergy-CMake energy
+          # X Energy's glance (SL3): Energy now, and this morning's night and readiness.
+          build x-energy/Software/Apps/XEnergyGlance-CMake energy-glance
 
       - name: Collect
         run: |
@@ -141,6 +143,7 @@ jobs:
           cp hybridx-training/Output/Glance/*.uapp watch-apps/
           cp x-energy/Tools/Probe/Output/*.uapp watch-apps/
           cp x-energy/Output/*.uapp watch-apps/
+          cp x-energy/Output/Glance/*.uapp watch-apps/
           ls -l watch-apps
 
       - name: Upload

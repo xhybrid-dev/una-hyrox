@@ -7,6 +7,8 @@
 //             autolap  a 1-minute auto lap over 150 s: laps of 60, 60 and 30 s
 //             nohr     like full, but the watch never gives a heart rate
 //             crash    records only, then the "app dies"; a new writer recovers it
+//             energy   like full, with X Energy's session fields: Energy 72 at the
+//                      start, 64 at the end, readiness 58 (X Energy NOTES "SL3")
 //   and one per kind of workout (W2), run through the app's PlanRunner with a
 //   tick a second and the button pressed at scripted seconds:
 //             strength  3 sets, 30 s rests: sets of 40, 45 and 35 s; the second
@@ -105,6 +107,7 @@ int main(int argc, char **argv)
     const bool autoLap = scenario == "autolap";
     const bool noHr    = scenario == "nohr";
     const bool crash   = scenario == "crash";
+    const bool energy  = scenario == "energy";
     PlanScript script;
     const bool isPlan  = planScript(scenario, script);
 
@@ -259,6 +262,11 @@ int main(int argc, char **argv)
         const Workout::FitSport sport = Workout::fitSportOf(type);
         track.sport         = sport.sport;
         track.subSport      = sport.subSport;
+        if (energy) {
+            track.energyStart = 72;
+            track.energyEnd   = 64;
+            track.readiness   = 58;
+        }
         if (!writer.stop(track)) {
             std::fprintf(stderr, "writer.stop() failed\n");
             return 1;

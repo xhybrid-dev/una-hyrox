@@ -86,6 +86,13 @@ Result run(const Loaded& in, const XEnergy::EnergyConstants& c = XEnergy::Energy
 /// The report. @p appFolder: an app's folder read with loadAppData (else the probe week's header,
 /// as the golden has it).
 std::string markdown(const Result& r, const char* appFolder = nullptr);
+/// An app's settled minutes (Loaded::stored) against the replay's labels: how many were settled,
+/// and how many of those the replay labels the same.
+struct Agreement {
+    size_t settled = 0;
+    size_t same    = 0;
+};
+Agreement storedAgreement(const Loaded& in, const Result& r);
 /// One line a minute: utc,local,label,worn,inactive,hr_good,hr_any,max_step_x10,zone,energy_x10.
 std::string minutesCsv(const Result& r);
 

@@ -54,16 +54,53 @@ TEST(Energy, SleepFillsTheGap)
 TEST(Energy, ClampsAtBothEnds)
 {
     EnergyModel e;
-    e.set(500);
+    // With the knee off, a hard effort drains to 0 and stops there.
+    EnergyConstants off;
+    off.drainKnee = 0;
+    EnergyModel flat(off);
+    flat.set(500);
     for (int i = 0; i < 100; ++i) {
-        e.step(Label::Awake, 5, 180, 55);
+        flat.step(Label::Awake, 5, 180, 55);
     }
-    EXPECT_EQ(e.thousandths(), 0);
+    EXPECT_EQ(flat.thousandths(), 0);
     e.set(200000);
     EXPECT_EQ(e.thousandths(), EnergyModel::kMax);
     EXPECT_EQ(e.step(Label::Asleep, 0, 40, 55), 0);
     e.set(-5);
     EXPECT_EQ(e.value(), 0);
+}
+
+// Gate SL2: below the knee every drain is scaled by Energy / knee, so a long day ends low but
+// never sits at 0; above it, and for charges, nothing changes.
+TEST(Energy, DrainsEaseBelowTheKnee)
+{
+    EnergyModel e;
+    const int32_t knee = e.constants().drainKnee;
+    ASSERT_GT(knee, 0);
+    // Above the knee: the full drain.
+    e.set(knee + 10000);
+    EXPECT_EQ(e.step(Label::Awake, 0, 60, 55), -e.constants().awakeDrain);
+    EXPECT_EQ(e.step(Label::Awake, 2, 120, 55), -(e.constants().awakeDrain + 2 * e.constants().zoneDrain));
+    // At half the knee: half of each drain (rounded towards zero).
+    e.set(knee / 2);
+    EXPECT_EQ(e.step(Label::Awake, 0, 60, 55), -e.constants().awakeDrain / 2);
+    e.set(knee / 2);
+    EXPECT_EQ(e.step(Label::RaisedRest, 0, 70, 55), -(e.constants().awakeDrain + e.constants().raisedDrain) / 2);
+    e.set(knee / 2);
+    EXPECT_EQ(e.step(Label::AwakeInNight, 0, 60, 55), -e.constants().nightAwakeDrain / 2);
+    // Charges are not scaled.
+    e.set(knee / 2);
+    EXPECT_EQ(e.step(Label::Rest, 0, 50, 55), e.constants().restCharge);
+    // A whole day of hard effort from the knee never reaches 0, and the drain keeps easing.
+    e.set(knee);
+    int32_t lastDrop = 1 << 30;
+    for (int i = 0; i < 16 * 60; ++i) {
+        const int32_t d = -e.step(Label::Awake, 5, 180, 55);
+        EXPECT_LE(d, lastDrop);
+        lastDrop = d;
+    }
+    EXPECT_GT(e.thousandths(), 0);
+    EXPECT_LT(e.thousandths(), 1000);   // it is low: under a point
 }
 
 TEST(CheckIn, RoundTripAndRejects)

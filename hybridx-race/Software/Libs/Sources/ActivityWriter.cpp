@@ -96,6 +96,10 @@ void ActivityWriter::start(const AppInfo& info)
     writeFieldDescription(DF_ROXZONE_MODE, "roxzone_mode", nullptr, fit::BaseType::UInt8);
     writeFieldDescription(DF_RUN_DISTANCE_M, "run_distance_m", "m", fit::BaseType::UInt16);
     writeFieldDescription(DF_COMPLETED, "completed", nullptr, fit::BaseType::UInt8);
+    // X Energy (its NOTES "SL3"): the UNA app makes a card of each, titled from the name.
+    writeFieldDescription(DF_ENERGY_START, "energy_start", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_ENERGY_END, "energy_end", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_READINESS, "readiness", nullptr, fit::BaseType::UInt8);
 
     // event
     mFit->defineMessage(L_EVENT, fit::mesgNum(fit::MesgNum::Event),
@@ -132,7 +136,8 @@ void ActivityWriter::start(const AppInfo& info)
              fit::field::Session::Sport, fit::field::Session::SubSport,
              fit::field::Session::AvgHeartRate, fit::field::Session::MaxHeartRate},
             {{DF_RACE_FORMAT, 1, 0}, {DF_ROXZONE_MODE, 1, 0}, {DF_COMPLETED, 1, 0},
-             {DF_RUN_DISTANCE_M, 2, 0}});
+             {DF_RUN_DISTANCE_M, 2, 0},
+             {DF_ENERGY_START, 1, 0}, {DF_ENERGY_END, 1, 0}, {DF_READINESS, 1, 0}});
     } else {
         mFit->defineMessage(L_SESSION, fit::mesgNum(fit::MesgNum::Session),
             {fit::field::Session::Timestamp, fit::field::Session::StartTime,
@@ -144,7 +149,8 @@ void ActivityWriter::start(const AppInfo& info)
              {kSportProfileNameNum, fit::BaseType::String,
               static_cast<uint8_t>(mProfileName.size() + 1u)}},
             {{DF_RACE_FORMAT, 1, 0}, {DF_ROXZONE_MODE, 1, 0}, {DF_COMPLETED, 1, 0},
-             {DF_RUN_DISTANCE_M, 2, 0}});
+             {DF_RUN_DISTANCE_M, 2, 0},
+             {DF_ENERGY_START, 1, 0}, {DF_ENERGY_END, 1, 0}, {DF_READINESS, 1, 0}});
     }
     mFit->defineMessage(L_ACTIVITY, fit::mesgNum(fit::MesgNum::Activity),
         {fit::field::Activity::Timestamp, fit::field::Activity::TotalTimerTime,
@@ -395,6 +401,10 @@ bool ActivityWriter::stop(const TrackData& track)
         .u8(track.roxzoneMode)
         .u8(track.completed)
         .u16(track.runDistanceM)
+        // X Energy: 0xFF is UInt8's invalid value, so "none" needs no special case.
+        .u8(track.energyStart)
+        .u8(track.energyEnd)
+        .u8(track.readiness)
         .write() && ok;
 
     ok = mFit->data(L_ACTIVITY)

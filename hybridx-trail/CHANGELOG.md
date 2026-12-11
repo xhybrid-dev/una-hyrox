@@ -13,6 +13,7 @@ prefix for the SDK's version script. The store release of the Streak family:
 
 ### Added
 
+- X Energy's figures in the saved file (X Energy NOTES "SL3"): Energy at the start and the end and this morning's readiness, as the session's developer fields `energy_start`, `energy_end` and `readiness` (whole points; left empty when X Energy is not running). The UNA app should show each as a card.
 - **Form after a save**: with X Streak installed (a version that leaves its training load,
   Streak NOTES "S10"), the Saved screen says where your form now stands, under the session's load
   ("Form now -18, building"), worked out by Streak's own model. Not while Streak is still learning

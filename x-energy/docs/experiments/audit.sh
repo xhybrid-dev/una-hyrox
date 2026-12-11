@@ -12,7 +12,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN="$HERE/../../Software/Apps/LVGL-GUI/simulator/build/bin"
-DISP=:96
+DISP=:${DISP:-96}
 
 [ -x "$BIN/XEnergySimulator" ] || { echo "Build the simulator first ($BIN)" >&2; exit 1; }
 

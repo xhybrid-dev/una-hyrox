@@ -8,7 +8,9 @@
 #   - the second start reloads the open minutes from the ring;
 #   - the ring holds one record a minute, every minute of both runs, no repeats;
 #   - Energy carries on across the restart (no jump back to the start value);
-#   - the state file is there and readable (energy_replay --data reads the ring and the zones).
+#   - the state file is there and readable (energy_replay --data reads the ring and the zones);
+#   - energy_now.json, the family's file (SL3), is there, reads as version 1, and its minute, Energy
+#     and state are the ring's at that minute, written within the last few minutes of the run.
 # Build first: the simulator and build-tests' energy_replay. Needs Xvfb. About 5 minutes.
 # Usage:  ./sim_run.sh [work-dir]   (FIRST=200 SECOND=130 the runs' seconds)
 set -u
@@ -16,6 +18,7 @@ set -u
 APP=$(cd "$(dirname "$0")/../.." && pwd)   # x-energy/
 BIN="$APP/Software/Apps/LVGL-GUI/simulator/build/bin"
 OUTPUT="$APP/Software/Output"
+SHARED="$APP/Software/SharedData/HybridX"   # the app folder's ../SharedData/HybridX
 WORK=${1:-$(mktemp -d)}
 DISP=:${DISP:-93}
 mkdir -p "$WORK"
@@ -41,7 +44,7 @@ expect() {   # expect <file> <pattern> <what>
     if grep -q -- "$2" "$1" 2>/dev/null; then pass "$3"; else fail "$3 (no \"$2\" in $1)"; fi
 }
 
-rm -rf "$OUTPUT"; mkdir -p "$OUTPUT"
+rm -rf "$OUTPUT" "$SHARED/energy_now.json"; mkdir -p "$OUTPUT"
 echo moving > "$OUTPUT/sim_motion"
 run "${FIRST:-200}" first
 echo still > "$OUTPUT/sim_motion"
@@ -57,6 +60,32 @@ expect "$WORK/second.log" 'reloaded [1-9][0-9]* minutes from the ring' "the seco
 
 "$APP/build-tests/energy_replay" --data "$OUTPUT" --csv "$WORK/minutes.csv" > "$WORK/replay.md" 2>&1 \
     && pass "energy_replay reads the folder" || fail "energy_replay could not read the folder"
+python3 - "$WORK/minutes.csv" "$SHARED/energy_now.json" <<'PY' || FAIL=1
+import csv, json, sys
+rows = {int(r["utc"]): r for r in csv.DictReader(open(sys.argv[1]))}
+codes = ["unknown", "off", "asleep", "awake_night", "nap", "rest", "raised", "awake"]   # Minute.hpp labelCode
+try:
+    f = json.load(open(sys.argv[2]))
+except Exception as e:
+    print(f"FAIL  energy_now.json: {e}")
+    sys.exit(1)
+ok = True
+def check(cond, what):
+    global ok
+    print(("PASS  " if cond else "FAIL  ") + what)
+    ok = ok and cond
+check(f.get("v") == 1, "energy_now.json is version 1")
+r = rows.get(f.get("utc"))
+check(r is not None, f"its minute ({f.get('utc')}) is in the ring")
+if r is not None:
+    last = max(rows)
+    check(last - f["utc"] <= 10 * 60, f"written {(last - f['utc']) // 60} minutes before the last minute (at most 10)")
+    check(abs(round(int(r["energy_x10"]) / 10) * 10 - f["e"]) <= 10,
+          f"its Energy ({f['e'] / 10:.0f}) is the ring's at that minute ({int(r['energy_x10']) / 10:.1f})")
+    check(codes[f["lab"]] == r["label"], f"its state ({codes[f['lab']]}) is the minute's label ({r['label']})")
+print("      " + json.dumps(f))
+sys.exit(0 if ok else 1)
+PY
 python3 - "$WORK/minutes.csv" "${FIRST:-200}" "${SECOND:-130}" <<'PY' || FAIL=1
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1])))

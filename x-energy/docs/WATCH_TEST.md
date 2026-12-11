@@ -127,6 +127,50 @@ The folder is read back through the same core (`energy_replay --data`), and ever
 5. **Restarts:** after a restart, is 5 minutes or less missing?
 6. **The screens:** do they read well on the wrist? Anything too small, unclear, or worded oddly?
 
+## Gate SL3: Energy across the family (from 11 December 2026)
+
+SL3 adds a glance, Energy in the X apps' activities, and Energy in Streak (NOTES "SL3"). Energy
+now never sits at 0: a long day ends at about 10.
+
+1. **Install**, from the newest green **Watch builds** run on `claude/trusting-knuth-wwpbda` (as
+   Step 2). Connect the watch by USB, then:
+
+   | What | File in watch-apps | Folder on the watch |
+   |---|---|---|
+   | X Energy (copy over the old one; keep `Data/`) | `XEnergy_0.1.0.uapp` | `Apps/XEnergy/` |
+   | Its glance (new) | `XEnergyGlance_0.1.0.uapp` | `Apps/XEnergyGlance/` |
+   | X Streak, and each X app you will use | `HybridXStreak_*.uapp`, `HybridXRun_*.uapp`, ... | their own folders, as `hybridx-link/docs/FAMILY_WATCH_TEST.md` step 5 |
+
+   If you are not sure which folder a store app is in, skip that app rather than guess. Eject
+   safely, **power the watch off and on**, and add **X Energy** to the glances screen.
+2. **The glance:**
+   - in the morning, before noon: **"Energy 81"** with a bar, then **"Slept 5h59, ready 63"**;
+   - later in the day: **"Resting, woke on 81"** (or Awake, Asleep, Charging);
+   - after X Energy has been stopped for 45 minutes (on the charger, say): Energy in grey, then
+     **"At 14:05"**.
+
+   Photograph each, and check that the text sits inside the face.
+3. **An activity in each X app you use** (a few minutes each is enough). Once it has synced, the
+   UNA app should show three new cards: **Energy start**, **Energy end** and **Readiness**. Energy
+   end should be at or below Energy start after anything hard. Each app must open, record and save
+   as before while X Energy runs. If the cards are missing, send that activity's `.fit` (in the
+   app's `Activity/` folder) and `Apps/SharedData/HybridX/energy_now.json`.
+4. **Streak, Your numbers:** an **Energy** row ("68 · resting") and, in the morning, a
+   **Readiness** row ("63 · short night"). With X Energy stopped for 45 minutes, Energy reads
+   "Open X Energy" in amber.
+5. **Battery saver:** switch it on (Menu, Settings) for three or four days, and note the days a charge.
+6. **Send back:** the photos, the `Data/` folder (as Step 7), and which days Battery saver was on.
+
+**The six questions (Gate SL3):**
+
+1. **The glance:** does it read right through a morning and a day?
+2. **The cards:** do Energy start, Energy end and Readiness appear in the UNA app, with figures
+   that make sense?
+3. **Streak:** do the Energy and Readiness rows match X Energy's own screen?
+4. **The other apps:** do they still open, record and save while X Energy runs?
+5. **Battery saver:** how many days a charge, with it on?
+6. **Bedtime:** does a long, hard day now end at about 5 to 15?
+
 ## Removing it
 
 Over USB, delete the folder `Apps/XEnergy` (copy `Data` first), then restart the watch.

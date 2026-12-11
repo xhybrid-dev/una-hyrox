@@ -50,15 +50,9 @@ int main(int argc, char** argv)
     const XEnergyReplay::Result r = XEnergyReplay::run(in);
     std::string text = XEnergyReplay::markdown(r, app ? argv[first] : nullptr);
     if (app) {
-        size_t settled = 0, same = 0;
-        for (size_t i = 0; i < in.stored.size() && i < r.labels.size(); ++i) {
-            if (in.stored[i] != XEnergy::Label::Unknown) {
-                ++settled;
-                same += in.stored[i] == r.labels[i] ? 1u : 0u;
-            }
-        }
-        text += "\nThe app's settled minutes labelled as this replay labels them: " + std::to_string(same) + " of " +
-                std::to_string(settled) + ".\n";
+        const XEnergyReplay::Agreement a = XEnergyReplay::storedAgreement(in, r);
+        text += "\nThe app's settled minutes labelled as this replay labels them: " + std::to_string(a.same) + " of " +
+                std::to_string(a.settled) + ".\n";
     }
     std::fputs(text.c_str(), stdout);
     if (!md.empty()) {

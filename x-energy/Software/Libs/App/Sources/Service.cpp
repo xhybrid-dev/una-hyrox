@@ -18,12 +18,15 @@
 #include <cstring>
 #include <ctime>
 
+#include "ActivityLink.hpp"
 #include "AppConfigFields.hpp"
 #include "CheckIn.hpp"
 #include "CivilDate.hpp"
 #include "History.hpp"
 #include "Morning.hpp"
+#include "NowFile.hpp"
 #include "Record.hpp"
+#include "SafeFile.hpp"
 
 #include "SDK/Messages/CommandMessages.hpp"
 #include "SDK/Messages/MessageGuard.hpp"
@@ -540,6 +543,9 @@ void Service::closeMinute(const Clock& c, bool stopping)
     if (mSettled) {
         regularity();
     }
+    if (!stopping) {
+        writeNowFile();
+    }
     if (mGuiStarted && !stopping) {
         sendHome();
         sendNight();
@@ -727,6 +733,70 @@ bool Service::lastNight(CustomMessage::NightData& out) const
         out.normalX10 = mTracker.baselines().sleepingHrX10();
     }
     return true;
+}
+
+bool Service::nowFigures(HybridXLink::EnergyNow& out) const
+{
+    static_assert(static_cast<uint8_t>(HybridXLink::EnergyState::Awake) == static_cast<uint8_t>(Label::Awake) &&
+                      static_cast<uint8_t>(HybridXLink::EnergyState::OffWrist) == static_cast<uint8_t>(Label::OffWrist) &&
+                      static_cast<uint8_t>(HybridXLink::EnergyState::Nap) == static_cast<uint8_t>(Label::Nap),
+                  "energy_now.json carries X Energy's Label codes");
+    static_assert(static_cast<uint8_t>(HybridXLink::EnergyDriver::SleepDebt) == static_cast<uint8_t>(Driver::SleepDebt) &&
+                      static_cast<uint8_t>(HybridXLink::EnergyDriver::ShortNight) == static_cast<uint8_t>(Driver::ShortNight),
+                  "energy_now.json carries X Energy's Driver codes");
+    out = HybridXLink::EnergyNow{};
+    const size_t count = mTracker.count();
+    if (count == 0) {
+        return false;
+    }
+    const Minute& last = mTracker.minute(count - 1);
+    out.utc = last.utc;
+    out.day = last.day;
+    out.minute = last.minuteOfDay;
+    out.energyX10 = static_cast<uint16_t>(mTracker.energyNow() * 10u);
+    out.state = static_cast<uint8_t>(mTracker.label(count - 1));
+    out.charging = mCharging;
+    out.learnNights = learnNights() > 3 ? 3 : learnNights();
+
+    CustomMessage::NightData n;
+    if (lastNight(n) && (n.flags & CustomMessage::kNightFound)) {
+        out.hasNight = true;
+        out.nightDay = n.day;
+        out.bedMinute = n.startMinute;
+        out.wakeMinute = n.endMinute;
+        out.asleepMin = n.asleepMin;
+        out.wakeEnergyX10 = n.energyWake == CustomMessage::kNoPoint ? 0 : static_cast<uint16_t>(n.energyWake * 10u);
+        out.nightSettled = (n.flags & CustomMessage::kNightSoFar) == 0;
+        // Readiness is the morning's after the night, as Home shows it (from 04:00), all that day.
+        if ((n.flags & CustomMessage::kNightReadiness) && n.day == last.day - 1 && last.minuteOfDay >= kMorningFromMin) {
+            out.hasReadiness = true;
+            out.readinessDay = last.day;
+            out.readiness = n.readiness;
+            out.driver = n.driver;
+            out.soFar = !out.nightSettled;
+        }
+    }
+    return true;
+}
+
+void Service::writeNowFile()
+{
+    HybridXLink::EnergyNow next;
+    if (!nowFigures(next) || !nowFileDue(mHaveNowFile, mNowFile, mNowFileUtc, next)) {
+        return;
+    }
+    char text[HybridXLink::kEnergyNowMaxBytes];
+    const size_t len = HybridXLink::encodeEnergyNow(next, text, sizeof(text));
+    if (len == 0 || !mKernel.fs.mkdir(HybridXLink::kSharedDir) ||
+        !XEnergyApp::SafeFile::write(mKernel.fs, HybridXLink::kEnergyNowPath, text, len)) {
+        // Tried again next minute (mNowFile keeps the last good write).
+        mRec.event(next.utc, "now_file_error", static_cast<int32_t>(len), 0);
+        LOG_WARNING("could not write %s\n", HybridXLink::kEnergyNowPath);
+        return;
+    }
+    mNowFile = next;
+    mNowFileUtc = next.utc;
+    mHaveNowFile = true;
 }
 
 void Service::sendAll()

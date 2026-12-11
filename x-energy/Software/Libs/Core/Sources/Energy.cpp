@@ -51,6 +51,11 @@ int32_t EnergyModel::step(Label label, uint8_t zone, uint8_t hrGood, uint8_t res
             d = 0;
             break;
     }
+    // Below the knee every drain shrinks with what is left (Gate SL2): Energy falls ever more
+    // slowly towards 0 and never sits there. Rounded towards zero; charges are unchanged.
+    if (d < 0 && mC.drainKnee > 0 && mE < mC.drainKnee) {
+        d = static_cast<int32_t>(static_cast<int64_t>(d) * mE / mC.drainKnee);
+    }
     const int32_t before = mE;
     set(mE + d);
     return mE - before;

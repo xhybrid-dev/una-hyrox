@@ -8,7 +8,10 @@
 #      X Run's VO2max, three weeks of X Weigh-in; the menu, By sport and Your numbers;
 #   B  the same with today's session done, in stones and pounds: "Done", "Next";
 #   C  only the activity link: Your numbers names the app each row needs;
-#   D  a banked week with X Training's session to do: Home's coach line names it.
+#   D  a banked week with X Training's session to do: Home's coach line names it;
+#   E  X Energy stopped two hours ago: "Open X Energy" (X Energy NOTES "SL3");
+#   F  X Energy while the watch charges.
+# A and C also show X Energy's rows (sl3-*.png): Energy and readiness, and "Needs X Energy".
 # Each run's log is checked for the service's "Family:" line.
 #
 # Build first: the real simulator (Software/Apps/LVGL-GUI/simulator/build).
@@ -65,12 +68,15 @@ key 2;      snap s7-08-by-sport-hybrid
 key 2;      snap s7-09-by-sport-last-week
 key 4;      key 2;  key 3;  snap s7-10-numbers-plan
 key 2;      snap s7-11-numbers-pace
+key 2;      snap sl3-01-numbers-energy
+key 2;      snap sl3-02-numbers-readiness
 key 2;      snap s7-12-numbers-vo2max
 key 2;      snap s7-13-numbers-weight
 key 2;      snap s7-14-numbers-trend
 key 4; key 4
 stop
 expect "$A/sim.log" "Family: plan yes (state 7), VO2max 523" "A: the plan (a session today) and the VO2max are read"
+expect "$A/sim.log" "Energy fresh 68, readiness 63" "A: X Energy's Energy and readiness are read"
 expect "$A/sim.log" "Summaries: 5 files" "A: five apps' summaries"
 
 # -- B: today's session done, stones and pounds ---------------------------------------
@@ -80,7 +86,7 @@ run "$B"
 sleep 17
 key 3; key 2; key 2; key 2; key 3; snap s7-20-numbers-done
 key 2;      snap s7-21-numbers-next
-key 2; key 2; snap s7-22-numbers-weight-st
+key 2; key 2; key 2; key 2; snap s7-22-numbers-weight-st   # past Energy, Readiness and VO2max
 key 2;      snap s7-23-numbers-trend-lb
 key 4; key 4
 stop
@@ -93,11 +99,13 @@ run "$C"
 sleep 17
 key 3; key 2; key 2; key 2; snap s7-30-menu-numbers-empty
 key 3;      snap s7-31-numbers-needs-training
+key 2;      snap sl3-03-numbers-needs-energy
 key 2;      snap s7-32-numbers-needs-run
 key 2;      snap s7-33-numbers-needs-weighin
 key 4; key 4
 stop
 expect "$C/sim.log" "Family: plan no (state 0), VO2max 0" "C: no family files, nothing read"
+expect "$C/sim.log" "Energy none" "C: no X Energy file"
 
 # -- D: a banked week (3 of 3) with X Training's session still to do: Home names it ----------
 D="$WORK/d"
@@ -108,6 +116,20 @@ snap s7-40-home-banked-plan
 stop
 expect "$D/sim.log" "Streak line: 3 of 3 this week" "D: the week is banked at exactly its target"
 
+# -- E and F: X Energy stopped, and charging (X Energy NOTES "SL3") ----------------------------
+for case in old charging; do
+    E="$WORK/e-$case"
+    ENERGY=$case bash "$APP/docs/experiments/sim_fixtures_dash.sh" "$E" >/dev/null
+    run "$E"
+    sleep 17
+    key 3; key 2; key 2; key 2; key 3; key 2; key 2
+    snap "sl3-1$([ $case = old ] && echo 0 || echo 1)-numbers-energy-$case"
+    key 4; key 4
+    stop
+done
+expect "$WORK/e-old/sim.log" "Energy old" "E: an old file is read as X Energy stopped"
+expect "$WORK/e-charging/sim.log" "Energy fresh 68, readiness 63" "F: charging, still fresh"
+
 kill $XPID 2>/dev/null
-echo "Screens in $OUT (s7-*.png); logs in $WORK"
+echo "Screens in $OUT (s7-*.png, sl3-*.png); logs in $WORK"
 exit $FAIL

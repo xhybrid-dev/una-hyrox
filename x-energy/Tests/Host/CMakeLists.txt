@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(x-energy-host-tests CXX)
+project(x-energy-host-tests C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,12 +58,16 @@ add_executable(x-energy-host-tests
     StateCodecTest.cpp
     TextTest.cpp
     RecorderTest.cpp
+    # SL3
+    NowFileTest.cpp
+    GlanceTest.cpp
 )
 # The probe's headers first for its tests; X Energy's core has its own names (XEnergy::).
 target_include_directories(x-energy-host-tests PRIVATE "${PROBE_CORE}/Header")
 target_link_libraries(x-energy-host-tests PRIVATE xenergy-core GTest::gtest_main)
 target_compile_definitions(x-energy-host-tests PRIVATE
     XENERGY_FIXTURES="${CMAKE_CURRENT_LIST_DIR}/fixtures/probe-week"
+    XENERGY_FIXTURES_ROOT="${CMAKE_CURRENT_LIST_DIR}/fixtures"
     XENERGY_GOLDEN="${CMAKE_CURRENT_LIST_DIR}/golden")
 
 # The probe week through the core, for Jon's review (docs/experiments/review_charts.py).
@@ -73,6 +77,24 @@ target_link_libraries(energy_replay PRIVATE xenergy-core)
 # A pretend watch for the simulator: the probe week through the app's Tracker and Recorder (SL2).
 add_executable(make_watch tools/make_watch.cpp)
 target_link_libraries(make_watch PRIVATE xenergy-core)
+
+# SL3: the family's file (hybridx-link's EnergyNow, over the SDK's JSON reader and writer) and the
+# glance's view and layout (pure; the glance's service alone talks to the kernel).
+set(XE_GLANCE "${CMAKE_CURRENT_LIST_DIR}/../../Software/Libs/Glance")
+add_library(xenergy-family STATIC
+    "${XE_LINK}/Sources/EnergyNow.cpp"
+    "${XE_GLANCE}/Sources/GlanceView.cpp"
+    "${XE_GLANCE}/Sources/GlanceLayout.cpp"
+    "${UNA_SDK_ROOT}/Libs/Source/JSON/JsonStreamReader.cpp"
+    "${UNA_SDK_ROOT}/Libs/Source/JSON/JsonStreamWriter.cpp"
+    "${UNA_SDK_ROOT}/ThirdParty/coreJSON/source/core_json.c")
+target_include_directories(xenergy-family PUBLIC "${XE_LINK}/Header" "${XE_GLANCE}/Header" "${XE_CORE}/Header"
+    "${UNA_SDK_ROOT}/Libs/Header" "${UNA_SDK_ROOT}/ThirdParty/coreJSON/source/include")
+target_link_libraries(x-energy-host-tests PRIVATE xenergy-family)
+
+# glance_preview: the glance's controls in every state, for docs/experiments/glance_preview.py.
+add_executable(glance_preview tools/glance_preview.cpp)
+target_link_libraries(glance_preview PRIVATE xenergy-family)
 
 enable_testing()
 add_test(NAME x-energy-host-tests COMMAND x-energy-host-tests)

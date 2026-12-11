@@ -1038,6 +1038,7 @@ Sleep, rest and naps use heart rate only at trust 2 or more.
 | Awake in the night | -0.010 |
 | Effort | -0.070 per Edwards point (zone 3 for an hour: -12.6) |
 | Raised HR at rest | -0.030 on top of awake |
+| Below 25 points (the knee) | every drain above scaled by Energy / 25, so Energy slows towards 0 and never sits there (Jon, Gate SL2: "never sits at 0"); charges unchanged |
 | Off the wrist, no data | held |
 
 - Sleep charges a share of the gap, not a fixed amount, so a good night lifts Energy near the top
@@ -1293,3 +1294,174 @@ service never exits because the screen closed. Gate SL2 is two weeks on Jon's wr
 - Sessions from `act_*.json`: effort comes from heart-rate zones only until SL3.
 - The store, the brand and the portal's App ID: SL5.
 - A smart alarm, or buzzes.
+
+## Gate SL2: Jon's first week (11 December 2026)
+
+Jon wore X Energy from Sunday 6 December (08:29) to Friday 11 December (11:28) and sent its `Data/`
+folder: about five days, not the two weeks `WATCH_TEST.md` asks for. He asked to move on to SL3
+with it. The folder is now a test (`Tests/Host/fixtures/app-week-1/`, his consent as for the probe
+week): `Golden.AppWeek1` keeps its replay (`golden/app_week_1.md`), and
+`AppWeek.StoredLabelsEqualReplay` checks the labels the watch stored.
+
+**What it showed:**
+
+- **Live equals batch on the watch.** Every minute the watch stored with a settled label, 7,281 of
+  7,281, has the label the batch replay gives the same minutes.
+- **All five nights were found**, the evening of the 6th to the morning of the 11th:
+
+  | Night | Asleep | Woke | Time asleep | Readiness | Driver | Energy bed > wake (SL2) | (SL3, knee 25) |
+  |---|---|---|---|---|---|---|---|
+  | 6 Dec | 21:03 | 05:00 | 5h14 | 67 | short night | 1 > 79 | 10 > 81 |
+  | 7 Dec | 22:42 | 06:54 | 6h32 | 74 | sleep debt | 7 > 87 | 13 > 87 |
+  | 8 Dec | 23:07 | 05:00 | 4h55 | 51 | sleep debt | 30 > 84 | 31 > 85 |
+  | 9 Dec | 22:42 | 04:56 | 4h56 | 60 | sleep debt | 5 > 77 | 12 > 78 |
+  | 10 Dec | 22:49 | 07:21 | 5h59 | 63 | sleep debt | 2 > 81 | 11 > 83 |
+
+  Jon judged the time asleep **about right**: the 5-minute inactive rule stays.
+- **Energy sat at 0 at bedtime on long days** (the SL2 column). Jon's answer: it should **never sit at
+  0**; a long, hard day still ends low, about 5 to 15. Hence the knee (SL3, below).
+- **Restarts:** eight service starts. Three in ten minutes on the 7th (12:32 to 12:49, an install);
+  one stop of 40 minutes on the 8th (07:55 to 08:35, then a charge); the rest at the chargers. The
+  ring has 7,315 of the 7,380 minutes from first start to last; the 65 missing are the minutes it
+  was stopped (12, 39 and 14 minutes), and each start carried on from `state.bin`.
+- **The battery:** about 0.55 % an hour while X Energy ran, about 7.5 days a charge, as SL0 found
+  with the probe.
+
+**Carried to Gate SL3 (not yet tried):**
+
+- **Battery saver** was never switched on.
+- **The other X apps** were not opened while X Energy ran: they must still open and record.
+- **Charging over USB stops the app** (the kernel's doing). Those minutes are off the wrist anyway;
+  the next start picks up where it stopped.
+- **The battery gauge sits at 100** for 30 to 37 hours after a full charge, then falls faster (the
+  gauge, not the app; SL0 saw the same).
+
+## SL3: Energy across the family (11 December 2026)
+
+Planned in plan mode (approved 11 December). Jon chose: the glance, Energy in the X apps' FIT files,
+and Streak's Your numbers; not readiness in X Training.
+
+### The knee: Energy never sits at 0
+
+`EnergyConstants::drainKnee = 25000` (25 points; `Energy.cpp`). Below it, every drain (awake,
+awake in the night, effort, raised heart rate) is scaled by E / 25, rounded towards zero; charges are
+unchanged. Energy falls ever more slowly towards 0 and never reaches it. **Ours** (the rules table
+above).
+
+The plan proposed 40. A sweep of Jon's week (bedtime Energy, knee 0 / 20 / 25 / 30 / 40) showed 40
+ending his long days at 15 to 17, above his "about 5 to 15":
+
+| Bedtime | 0 (SL2) | 20 | 25 | 30 | 40 |
+|---|---|---|---|---|---|
+| 6 Dec | 1 | 8 | 10 | 11 | 15 |
+| 9 Dec | 5 | 10 | 12 | 13 | 17 |
+| 10 Dec | 2 | 9 | 11 | 13 | 17 |
+| Probe week, 4 Dec | 0 | 7 | 9 | 11 | 15 |
+
+25 puts them at 9 to 14. The day lows of Jon's week went from 1, 7, 30, 5, 2, 24 to 10, 13, 31, 12,
+11, 31; the probe week's bedtimes from 10, 4, 10, 8, 0 to 14, 11, 14, 13, 9. Readiness does not use
+Energy, so it is unchanged. Both goldens were regenerated; `TrackerTest` still holds the live
+tracker to them. `Energy.DrainsEaseBelowTheKnee` checks the scaling and that 16 hours at zone 5 from
+the knee stays above 0.
+
+### `energy_now.json`: X Energy's figures for the family
+
+The codec is the activity link's (`hybridx-link/Software/Libs/Link/EnergyNow.hpp`, copied into every
+app). X Energy is its only writer, through its SafeFile (temporary, backup, primary):
+
+```
+{"v":1,"utc":1796915100,"day":20797,"min":905,"e":683,"lab":5,"chg":0,"ln":3,
+ "n":[20796,1369,441,359,810,1],"r":[20797,63,4,0]}
+```
+
+- `utc`, `day`, `min`: the last minute; `e`: Energy then, in tenths; `lab`: its state (the core's
+  `Label` codes; `static_assert`s hold them equal); `chg`: charging; `ln`: learnt nights (0 to 3).
+- `n` (optional): last night: the evening's day, bed and wake (minutes of the day), minutes asleep,
+  Energy on waking (tenths), settled.
+- `r` (optional): readiness: the morning's day, readiness, its driver, "so far". Only from 04:00 on
+  the morning after the night it is for.
+- At most 192 bytes; integers only, none negative; every field range-checked on reading; a bad `n`
+  or `r` is dropped on its own.
+- **When X Energy writes it** (`NowFile.hpp`, host-tested): at once when anything but the clock and
+  Energy changes (the state, the night, readiness); when Energy changes, at most every 5 minutes;
+  every 30 minutes regardless; at once if the clock goes back.
+- **A reader takes it as now only while it is fresh**: written in the last 45 minutes (up to 2
+  minutes ahead allowed), with a clock. Readiness counts only on its own morning.
+
+### The glance
+
+`Software/Libs/Glance` and `Apps/XEnergyGlance-CMake` (its own listing; development App ID
+`AC1DBD80CF090AA9`, md5 of "XEnergyGlance"). It reads `energy_now.json` (then its `.bak`) when shown
+and never writes. Text and filled rectangles only; letters only in the 18 and 20 point faces, which
+hold ASCII alone (no middle dot); every wording within the 196 px band (`GlanceTest`).
+
+| State | Line 1 | Line 2 |
+|---|---|---|
+| Morning (readiness today, before noon) | Energy 68 and a bar | "Slept 5h59, ready 63" |
+| Now | Energy 68 and a bar | "Resting, woke on 81" (the wake figure once the night is settled) |
+| Learning (under three nights) | Energy 50 and a bar | "Learning: night 1 of 3" |
+| Stale (today, but over 45 minutes old) | "Energy 68", grey | "At 14:05" |
+| Not running / no file / no date | "X Energy" | "Open X Energy" / "Set the watch's date" |
+
+"Readiness" spelt out is 218 px with the night: past the band, so the morning line says "ready".
+The bar's colour is by band (75 green, 50 cyan, 25 amber, below brown). A preview of every state from
+the real layout code: `docs/experiments/glance_preview.py` (`Tests/Host/tools/glance_preview`).
+
+### Energy in the X apps' FIT files
+
+Run, X Training, Race, Trail, Workout and Ride each add three developer fields to the **session**:
+`energy_start`, `energy_end` and `readiness`, UInt8, whole points, field numbers 20, 21 and 22 in
+every app (free in all six), with FIT's invalid value (0xFF) when there is no fresh file. The UNA app
+makes a card of each developer field, titled from its name (X Sauna NOTES, Gate SA3), so Jon should
+see "Energy start", "Energy end" and "Readiness".
+
+- The rule is shared, in the link (`EnergySession`, `energyAtStart`, `energyAtEnd`): Energy and this
+  morning's readiness at the first timer start; Energy again at the stop (Race: at the finish, so an
+  undone finish reads it again; X Run's treadmill run: at the stop, not after the distance is
+  entered). If readiness settled during the session, the end takes it.
+- Each app reads the file with its own SafeFile, 192 bytes on the stack, at the start and the stop
+  only.
+- `energy_end` can be up to 5 minutes old (X Energy writes a changing Energy at most every 5).
+- Checked: Workout's and Ride's `fit_check.sh` (an `energy` scenario with the fields set; every other
+  scenario has them invalid); the family check (a pretend X Energy writing the file; "Verified", below).
+
+### Streak: Your numbers
+
+`FamilyReader` reads the file (primary, then backup) into `FamilyView::energy` (8 bytes; the
+`DASH_VIEW` message still fits the pool). `DashWords` adds, after today's plan:
+
+- **Energy**: "68 · resting" (the state in lower case; "charging" while it charges; the figure alone
+  for no data); "Open X Energy" in amber when the file is old; "Date not set" with no clock; "Needs
+  X Energy" with no file.
+- **Readiness**: "63 · short night", this morning's only, while X Energy runs.
+
+Seven rows at most (`kMaxRows`). The screens: `hybridx-streak/docs/experiments/capture_dash.sh`
+(`sl3-*.png`, its pretend watches from `sim_fixtures_dash.sh`, `ENERGY=fresh|old|charging|none`).
+
+### Verified (here, 11 December 2026)
+
+- **Host tests:** X Energy 127 (the knee, both goldens, `TrackerTest`, app-week-1, `NowFile`, the
+  glance's wordings); hybridx-link 68 (`EnergyNow`: round trip, garbage, ranges, staleness, an
+  activity's three fields); Streak 217 (`FamilyReader`, the rows); Run 204, X Training 229, Race 145,
+  Trail 149, Workout 125, Ride 112.
+- **X Energy in the simulator:** `sim_run.sh` all pass, `energy_now.json` included (Energy 50 against
+  the screen's 49.8); `audit.sh` no problems; `capture_screens.sh` all pass, and the ten screens
+  whose Energy the knee changed are refreshed (Night: sleep "0 to 74" is now "9 to 76").
+- **The glance:** `glance_preview.py`, every state looked at.
+- **FIT files:** Workout's and Ride's `fit_check.sh`, every scenario (the `energy` one carries
+  72/64/58; the rest have the fields invalid).
+- **The family check** (`family_check.sh`, a pretend X Energy rewriting the file every 20 s, Energy
+  falling a point a minute): every app's `.fit` carries Energy at its start and end within a point of
+  the file's, and readiness 63 (X Training 90 > 83, Run 83 > 81, Race 81 > 80, Trail 80 > 78, the
+  three Workouts 78 > 76, 76 > 75, 74 > 73, Ride 73 > 71); both Streak opens read "fresh 71,
+  readiness 63"; every earlier check still passes.
+- **Watch builds** (Trail Quest's recipe, compile checks only): X Energy 284,332 bytes, its glance
+  29,900; Run 525,076, X Training 574,200, Race 387,868, Trail 463,216, Workout 335,228, Ride
+  340,012, Streak 312,244.
+- `check-link-copies.sh`, `check-family-copies.sh` and every app's `validate_app_config.py`: clean.
+
+### Not in SL3
+
+- Readiness in X Training (not chosen).
+- Sessions from `act_*.json` feeding Energy's effort: still heart-rate zones only.
+- The store, the brand and the portal IDs: SL5.

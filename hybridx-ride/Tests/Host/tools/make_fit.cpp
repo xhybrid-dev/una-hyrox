@@ -14,6 +14,8 @@
 //             distlap  outdoor, a 1 km auto lap over 400 s at 7 m/s: laps of 1001, 1001, 798 m
 //             intervals indoor Intervals, 40 s work / 20 s rest x 3, run by the PlanRunner
 //             tabata   indoor Tabata, 8 x 20 s / 10 s
+//             energy   like outdoor, with X Energy's session fields: Energy 72 at the start,
+//                      64 at the end, readiness 58 (X Energy NOTES "SL3")
 //
 // The heart rates are invented, a steady value per lap so each lap sits in one
 // zone (on the watch's default thresholds), at an 80 kg weight. They say nothing
@@ -57,7 +59,8 @@ int main(int argc, char **argv)
     const bool distLap   = scenario == "distlap";
     const bool tabata    = scenario == "tabata";
     const bool plan      = tabata || scenario == "intervals";
-    const bool outdoor   = scenario == "outdoor" || autoPause || distLap;
+    const bool energy    = scenario == "energy";
+    const bool outdoor   = scenario == "outdoor" || autoPause || distLap || energy;
 
     Ride::RideConfig cfg;
     cfg.weightG   = 80000;
@@ -262,6 +265,11 @@ int main(int argc, char **argv)
         track.maxSpeedMmS   = fs.maxSpeedMmS;
         track.ascentM       = fs.ascentM;
         track.descentM      = fs.descentM;
+        if (energy) {
+            track.energyStart = 72;
+            track.energyEnd   = 64;
+            track.readiness   = 58;
+        }
         if (!writer.stop(track)) {
             std::fprintf(stderr, "writer.stop() failed\n");
             return 1;

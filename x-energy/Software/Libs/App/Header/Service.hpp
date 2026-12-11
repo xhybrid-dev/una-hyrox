@@ -17,6 +17,7 @@
 #include <memory>
 
 #include "Commands.hpp"
+#include "EnergyNow.hpp"
 #include "HeartPlan.hpp"
 #include "MinuteBuilder.hpp"
 #include "Recorder.hpp"
@@ -97,6 +98,12 @@ private:
     uint8_t learnNights() const;
     int16_t offsetMin() const;   ///< local minus UTC, from the last minute
 
+    // --- the family (NOTES "SL3") ---
+    /// The family's figures as they stand: false before the first minute.
+    bool nowFigures(HybridXLink::EnergyNow& out) const;
+    /// Rewrites ../SharedData/HybridX/energy_now.json when NowFile.hpp says it is due.
+    void writeNowFile();
+
     SDK::Kernel& mKernel;
 
     SDK::Sensor::Connection mAccel;
@@ -140,6 +147,11 @@ private:
 
     // The GUI.
     bool mGuiStarted = false;
+
+    // energy_now.json as last written (NowFile.hpp decides when to write again).
+    HybridXLink::EnergyNow mNowFile;
+    uint32_t               mNowFileUtc  = 0;
+    bool                   mHaveNowFile = false;
 
     // The 24-hour curve: Energy at the last known minute of each ten-minute bucket behind F.
     uint8_t  mCurve[CustomMessage::kCurvePoints] = {};

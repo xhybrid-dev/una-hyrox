@@ -121,6 +121,11 @@ public:
         // from cadence before the athlete's correction, as a developer field; 0 = none.
         bool        treadmill          = false;
         float       distanceEstimateM  = 0.0f;
+        // X Energy (its NOTES "SL3"): Energy at the start and the end, and this morning's
+        // readiness, whole points, as session developer fields; 0xFF (FIT's invalid) = none.
+        uint8_t     energyStart = 0xFF;
+        uint8_t     energyEnd   = 0xFF;
+        uint8_t     readiness   = 0xFF;
     };
 
     ActivityWriter(const SDK::Kernel& kernel, const char* pathToDir);
@@ -181,6 +186,9 @@ private:
         DF_VO2MAX          = 7,   // HybridX Run: session, float32 ml/kg/min
         DF_VO2MAX_RECENT   = 8,   // HybridX Run: session, float32 ml/kg/min
         DF_DISTANCE_EST    = 9,   // HybridX Run: session, float32 m; a treadmill run's distance before correction
+        DF_ENERGY_START    = 20,  // X Energy: session, uint8 points (the family's numbers, 20 to 22)
+        DF_ENERGY_END      = 21,
+        DF_READINESS       = 22,
     };
 
     /// Flush + marker-refresh cadence during recording (seconds of record time).

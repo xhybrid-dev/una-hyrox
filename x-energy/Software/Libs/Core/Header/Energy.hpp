@@ -11,6 +11,9 @@
  * - being awake drains it slowly; effort drains it by the family's Edwards zones
  *   (HybridXLink::loadZoneOf on the watch's own thresholds); raised heart rate at
  *   rest drains it more;
+ * - below the knee (25 points), every drain is scaled by Energy / knee, so a long day still
+ *   ends low but Energy never sits at 0 (Jon, Gate SL2: his long days flattened at 0 by
+ *   bedtime, and a night then charged from the same 0 whatever the day had been);
  * - off the wrist, or with no data, it holds.
  * Every number is in EnergyConstants, provisional, for Jon to tune (the SL1 gate).
  * Pure, integer (thousandths of a point), no heap.
@@ -40,6 +43,7 @@ struct EnergyConstants {
     int32_t zoneDrain      = 70;     ///< per Edwards point (zone 1 to 5)
     int32_t raisedDrain    = 30;     ///< on top of awakeDrain, raised heart rate at rest
     int32_t start          = 50000;  ///< where a new wearer starts
+    int32_t drainKnee      = 25000;  ///< below this, drains scale by Energy / drainKnee (0 = off)
 };
 
 class EnergyModel

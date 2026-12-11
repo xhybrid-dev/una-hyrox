@@ -48,6 +48,7 @@ private:
         bool     clockOk     = false;
         int32_t  day         = 0;   ///< local day number
         uint32_t secondOfDay = 0;
+        uint32_t utc         = 0;   ///< the UTC second (X Energy's file's age)
     };
 
     Now          now() const;

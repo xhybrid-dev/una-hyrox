@@ -145,7 +145,7 @@ struct DashData {
     Streak::SportSum   last {};       ///< last week, all kinds
     uint8_t            manual = 0;    ///< this week's manual logs (no time or distance)
     uint8_t            pad[3] = {};
-    Streak::FamilyView family {};     ///< X Training's plan, X Run's VO2max, X Weigh-in's weight
+    Streak::FamilyView family {};     ///< X Training's plan, X Run's VO2max, X Weigh-in's weight, X Energy
 };
 
 struct DashView : public SDK::MessageBase {

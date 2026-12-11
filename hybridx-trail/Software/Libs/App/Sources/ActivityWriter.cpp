@@ -89,6 +89,10 @@ void ActivityWriter::start(const AppInfo& info)
     writeFieldDescription(DF_HR_SOURCE, "hr_source", nullptr, fit::BaseType::UInt8);
     writeFieldDescription(DF_HR_OPTICAL, "hr_optical", "bpm", fit::BaseType::UInt8);
     writeFieldDescription(DF_HR_EXTERNAL, "hr_external", "bpm", fit::BaseType::UInt8);
+    // X Energy (its NOTES "SL3"): the UNA app makes a card of each, titled from the name.
+    writeFieldDescription(DF_ENERGY_START, "energy_start", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_ENERGY_END, "energy_end", nullptr, fit::BaseType::UInt8);
+    writeFieldDescription(DF_READINESS, "readiness", nullptr, fit::BaseType::UInt8);
 
     // event
     mFit->defineMessage(L_EVENT, fit::mesgNum(fit::MesgNum::Event),
@@ -114,7 +118,8 @@ void ActivityWriter::start(const AppInfo& info)
          fit::field::Session::TotalAscent, fit::field::Session::TotalDescent,
          fit::field::Session::NumLaps, fit::field::Session::Sport,
          fit::field::Session::SubSport, fit::field::Session::AvgHeartRate,
-         fit::field::Session::MaxHeartRate});
+         fit::field::Session::MaxHeartRate},
+        {{DF_ENERGY_START, 1, 0}, {DF_ENERGY_END, 1, 0}, {DF_READINESS, 1, 0}});   // X Energy
     mFit->defineMessage(L_ACTIVITY, fit::mesgNum(fit::MesgNum::Activity),
         {fit::field::Activity::Timestamp, fit::field::Activity::TotalTimerTime,
          fit::field::Activity::LocalTimestamp, fit::field::Activity::NumSessions});
@@ -362,6 +367,10 @@ bool ActivityWriter::stop(const TrackData& track)
         .u8(static_cast<uint8_t>(fit::SubSport::Generic))
         .u8(static_cast<uint8_t>(track.hrAvg))
         .u8(static_cast<uint8_t>(track.hrMax))
+        // X Energy: 0xFF is UInt8's invalid value, so "none" needs no special case.
+        .u8(track.energyStart)
+        .u8(track.energyEnd)
+        .u8(track.readiness)
         .write() && ok;
 
     ok = mFit->data(L_ACTIVITY)

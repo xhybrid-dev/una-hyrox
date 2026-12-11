@@ -87,6 +87,11 @@ bool weightRow(const Streak::FamilyView& v, Row& out);
 /// The trend's week: "-0.4 kg this week"; or, when the last weigh-in is over a week old,
 /// "Last weigh-in" and "12 days ago".
 bool weightChangeRow(const Streak::FamilyView& v, Row& out);
+/// X Energy's Energy now: "68 · resting" (X Energy NOTES "SL3"); "Open X Energy" (amber) when its
+/// file is old, "Date not set" with no clock. False only with no file.
+bool energyRow(const Streak::FamilyView& v, Row& out);
+/// This morning's readiness, while X Energy runs: "63 · sleep debt", "63".
+bool readinessRow(const Streak::FamilyView& v, Row& out);
 /// The menu row's tip: today's plan, else the VO2max, else the weight, else "From the X apps".
 void numbersMenuTip(const Streak::FamilyView& v, char* out, size_t size);
 
@@ -125,8 +130,8 @@ void weekLoadLegend(uint32_t weekLoad, char* out, size_t size);
 void todayLoadLegend(uint16_t todayLoad, char* out, size_t size);
 
 /// Every row Your numbers shows, in order, into @p rows (room for kMaxRows): X Training's,
-/// X Run's and X Weigh-in's, each with at least one row ("Needs X Run" when its app has left
-/// nothing). Returns how many, 3 to 5 (pace and next never show together).
+/// X Energy's, X Run's and X Weigh-in's, each with at least one row ("Needs X Run" when its app
+/// has left nothing). Returns how many, 4 to 7 (pace and next never show together).
 constexpr uint8_t kMaxRows = 7;
 uint8_t numbersRows(const Streak::FamilyView& v, Row* rows);
 
