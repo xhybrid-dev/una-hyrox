@@ -412,7 +412,7 @@ If `HEART_BEAT` gives beat times, a v2 adds:
 | SL2 | The resident service (logger, files, the battery budget) and the screens | Two weeks on the wrist |
 | SL3 | The glance and the family (`sleep_now.json`; Streak; X Training) | The family check extended |
 | SL4 | HRV, stress and HRV-based charging, **only if `HEART_BEAT` delivers** | Against a chest strap overnight |
-| SL5 | Store release | As the others |
+| SL5 | Store release (built 11 December 2026; "SL5" below) | Jon's week with the final build beside the store's X apps (WATCH_TEST "Gate SL5"); then the tag |
 
 ## Questions for Jon
 
@@ -1504,4 +1504,62 @@ X Energy `A2D0E516924D45FE` and the X Energy Glance `136B65C77CA54C9A`, from Jon
 file; the app's also in its manifest and simulator. A store install lives in `Apps/A2D0E516924D45FE`, so
 moving from a development install means copying `Data/` across (or it learns again for three nights) and
 deleting the development `.uapp` first: two copies would both start at boot and both write
-`energy_now.json`. The rest of SL5 (the packager, the brand, the images, previews and listing) is next.
+`energy_now.json`. The rest of SL5 (the packager, the brand, the images, previews and listing) is in "SL5" below.
+
+## SL5: the store release (11 December 2026)
+
+Jon: "Let's start the SL5 phase so I can test the final app alongside the other updated apps" (after publishing the
+December release of the X apps, which save Energy and show it in Streak). His choices: the **Charge** colourway, and
+X Energy **off the family card**, as Hybrid Clock.
+
+### What is built
+
+- **The version:** untagged builds are `0.0.0-dev` (`Software/cmake/energy-version.cmake`; they were 0.1.0), as Hybrid
+  Clock's, so the packager treats them as dry runs. An `energy-vX.Y.Z` tag, or `-DBUILD_VERSION`, sets the version.
+- **The packager** `Utilities/pack-store-zip.sh [--glance] [--expect-version X.Y.Z]`, X Training's with X Energy's names: the
+  `.uapp`, the manifest (appVersion and minKernelVersion stamped from the binary), the icon and the previews. It refuses a
+  version other than the expected one, a development App ID (`6B7557C2775E08B8`, the glance's `AC1DBD80CF090AA9`) in a
+  release, and App IDs that disagree between the CMake files, the manifests and the simulator; the SDK's validators and the
+  portal's own manifest rule must pass.
+- **The glance's manifest** `Resources/Glance/app-manifest.json` (type glance, the portal's `136B65C77CA54C9A`), checked by CI.
+  The app's manifest's appVersion reads 1.0.0 (the packager writes the real one).
+- **CI:** "X Energy store packages", a dry run unless the push is an `energy-v*` tag; artifacts `energy-store-zip` and
+  `energy-glance-store-zip`. One tag releases both.
+- **The brand** (`hybridx-link/Tools/Brand/`): the Charge colourway (night black `#0E1311`, lime `#A3E635`, the app's sleep
+  lavender `#A5A6F6`, light `#F3F8EA`); the glyph `g_energy`, a crescent moon with a bolt in its hollow (no gauge, which is
+  X Run's; no battery), on a lime disc for the watch (grid colours `(170, 255, 0)` and black), reversed onto night black for
+  the glance's store icon. `Resources/make_icons.py` (the placeholder moon and bolt) is gone, as the other apps' were.
+- **Previews:** `docs/experiments/store_previews.sh` picks eight of `capture_screens.sh`'s screens (Home, Last night, the
+  night's detail, Today, Time asleep, Energy on waking, the check-in, Settings) and cuts each back to the bare 480 × 480
+  screen (the captures sit on a 520 bezel). The glance's four come from `glance_preview.py --store`.
+- **Store images:** `store_images.py energy energy-glance` into `docs/store/` and `docs/store/glance/`: a banner, then five
+  cards (Energy all day, Sleep found by itself, Ready each morning, Your trends, Works with your X apps) and the glance's
+  three. The "links" card now takes its content from the listing (the clock's is unchanged, byte for byte), and the
+  images' check now also fails on text within 8 px of a card's edge: the first links card ran off the right edge and the
+  contrast check could not see it.
+- **The listing** `docs/store/LISTING.md` (finished: the zips' contents, the previews' order, Jon's steps), `CHANGELOG.md`
+  (1.0.0), `hybridx-link/docs/STORE_RELEASE.md` ("X Energy 1.0.0"), `WATCH_TEST.md` ("Gate SL5").
+
+### Verified (here, 11 December 2026)
+
+- The app and the glance built for the watch at `-DBUILD_VERSION=1.0.0` (the local recipe; a compile check), and the glance
+  untagged as `XEnergyGlance_0.0.0-dev.uapp`.
+- Both packagers with `--expect-version 1.0.0` pass; with 1.0.1, or on the 0.0.0-dev build, they refuse; without it the
+  0.0.0-dev build packages as a dry run. The zips hold the `.uapp`, the manifest, the icon and the previews (8 and 4).
+- `make_icons.py`: every other app's icons byte-identical. `store_images.py`: 680 text blocks, none under 4.5:1 or off a card;
+  every other listing's images unchanged by this phase (five family cards and two of Streak's were already out of date; see
+  STORE_RELEASE "X Energy 1.0.0").
+- Every claim in the listing, the cards and the CHANGELOG against the app and the wellness rules (no "Body Battery", no
+  "stress", no sleep stages, nothing diagnosed).
+
+### The previews are Jon's real nights
+
+They are the app on Jon's probe week, whose nights are all under the 8-hour need, so Last night reads "3h 06m short of need"
+and the trends have gaps (the probe's nights without movement data). Real, not staged; a staged night would need a made-up
+`minutes.bin`, which these previews have never used.
+
+### Open before the tag
+
+- **Gate SL5** (WATCH_TEST): the final build for a week beside the store's X apps, and Gate SL3's six questions.
+- **UNA's answer on a full-time autostart service in the store** ("Questions for UNA", 6): worth asking before the upload.
+- The tag `energy-v1.0.0` and the two uploads are Jon's (this session may not push tags).

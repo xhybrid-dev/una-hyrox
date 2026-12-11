@@ -101,6 +101,16 @@ COLOURWAYS["clock"] = {
     "watch": "black",
     "icon": {"disc": (85, 85, 85), "glyph": (255, 255, 85), "glyph2": (255, 255, 255)},
 }
+# X Energy (x-energy/): Charge, lime on a night-black ground with the app's own lavender (its sleep colour) second
+# (Jon, 11 December 2026, SL5). Like the clock it is not one of the activity apps, so not in FAMILY.
+COLOURWAYS["energy"] = {
+    "name": "Charge", "app": "X Energy", "folder": "x-energy",
+    "dark": hexrgb("#0E1311"), "deep": hexrgb("#070A09"), "accent": hexrgb("#A3E635"),
+    "accent2": hexrgb("#A5A6F6"), "light": hexrgb("#F3F8EA"), "ink": hexrgb("#0E1311"),
+    "mute": hexrgb("#C5D0BE"), "mute_on_light": hexrgb("#3E4A38"),
+    "watch": "black",
+    "icon": {"disc": (170, 255, 0), "glyph": (0, 0, 0), "glyph2": (0, 0, 0)},
+}
 FAMILY = ["race", "run", "trail", "ride", "workout", "streak", "training"]
 
 

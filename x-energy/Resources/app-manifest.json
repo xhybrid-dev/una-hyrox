@@ -6,7 +6,7 @@
   "name": "X Energy",
   "icon": "icon.png",
   "binary": "XEnergy.uapp",
-  "appVersion": "0.1.0",
+  "appVersion": "1.0.0",
   "minKernelVersion": "1.4.0",
   "requiredHardware": [],
   "description": "An all-day Energy score from 0 to 100, with sleep, naps and rest found by themselves and a readiness score each morning. Works with the X apps. A wellness app, not a medical device.",
