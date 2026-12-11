@@ -339,6 +339,37 @@ TEST(StreakNowForm, FormIsStreaksModelWithTheNewSessions)
     EXPECT_EQ(std::string(text).rfind("Form ", 0), 0u) << text;   // "Form -18, building": the long form passes 21
 }
 
+TEST(StreakNowForm, TheLoadFiguresAreTheOnesBehindTheForm)
+{
+    const StreakNow now = tuesdayWithLoad();
+    StreakProjector p(now, kMon + 2);
+    p.add(file("HybridXRide", {loaded(kMon + 2, 7, 90, 85)}));
+    Streak::LoadFigures f;
+    ASSERT_TRUE(p.loadFigures(f));
+
+    Streak::LoadState   copy = now.load;
+    Streak::LoadHistory h(copy);
+    h.advanceTo(kMon + 2);
+    h.add(kMon + 2, 85);
+    const Streak::LoadFigures by = h.figures(kMon + 2);
+    EXPECT_EQ(f.fitnessX100, by.fitnessX100);
+    EXPECT_EQ(f.fatigueX100, by.fatigueX100);
+    EXPECT_EQ(f.formX100, by.formX100);
+
+    // The same figures the form on the line comes from.
+    const StreakLine l = p.result();
+    ASSERT_TRUE(l.hasForm);
+    const int32_t form = f.formX100 >= 0 ? (f.formX100 + 50) / 100 : -((-f.formX100 + 50) / 100);
+    EXPECT_EQ(l.form, form);
+}
+
+TEST(StreakNowForm, NoLoadWindowGivesNoFigures)
+{
+    StreakProjector p(tuesday(), kMon + 2);   // a Streak from before S10: no window
+    Streak::LoadFigures f;
+    EXPECT_FALSE(p.loadFigures(f));
+}
+
 TEST(StreakNowForm, WhatStreakCountedIsNotCountedAgain)
 {
     const StreakNow now = tuesdayWithLoad();

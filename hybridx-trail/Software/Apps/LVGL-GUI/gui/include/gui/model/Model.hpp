@@ -102,6 +102,11 @@ public:
     void setHoldConfirmMode(HoldConfirmMode mode);
     HoldConfirmMode getHoldConfirmMode() const;
 
+    /// Button lock for the live run (R2 held 3 s toggles it, TrackScreen). It outlives
+    /// the screen, so an alert screen in between does not unlock; the main menu clears it.
+    void setButtonsLocked(bool locked) { mButtonsLocked = locked; }
+    bool buttonsLocked() const { return mButtonsLocked; }
+
     // Track
     void setPendingIntervalsMode(bool mode);
     bool isPendingIntervalsMode() const;
@@ -130,6 +135,8 @@ public:
     uint8_t                         routeCount() const { return mRouteCount; }
     const Trail::RouteInfo&         routeAt(uint8_t i) const { return mRoutes[i < mRouteCount ? i : 0]; }
     int8_t                          selectedRoute() const { return mSelectedRoute; }
+    /// This app's folder in Apps/ (where Routes/ is), as the service worked it out.
+    const char*                     appFolder() const { return mAppFolder; }
     bool                            hasRoute() const { return mRoutePointCount >= 2; }
     const Trail::RouteInfo&         route() const { return mRouteInfo; }
     const Trail::GeoPoint*          routePoints() const { return mRoutePoints; }
@@ -194,6 +201,7 @@ private:
 
     // Track
     HoldConfirmMode        mHoldConfirmMode       = HoldConfirmMode::Discard;
+    bool                   mButtonsLocked         = false;
     bool                   mPendingIntervalsMode  = false;
     Track::IntervalsData   mPendingAlertIntervals {};  ///< Snapshot from last INTERVALS_PHASE_ALERT
     Track::State           mTrackState            {};
@@ -205,6 +213,7 @@ private:
     Trail::RouteInfo         mRoutes[Trail::Navigator::kMaxRoutes] {};
     uint8_t                  mRouteCount      = 0;
     int8_t                   mSelectedRoute   = -1;
+    char                     mAppFolder[24]   = {};
     int8_t                   mPreviewRoute    = -1;
     uint8_t                  mMapZoom         = MapZoom::kDefault;
     uint16_t                 mLastDataFace    = kNoFace;

@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <ctime>
+#include <initializer_list>
 #include <memory>
 #include <string>
 
@@ -31,6 +32,7 @@ public:
         uint32_t    appVersion = 0;  // Application version 4 bytes LE [patch, minor, major, 0]
         std::string devID;           // Developer ID (max len 16)
         std::string appID;           // Application ID (max len 16)
+        bool        targetPace = false;  // X Training: records carry target_pace (a session with pace targets)
     };
 
     struct RecordData {
@@ -65,6 +67,7 @@ public:
         float       cadenceSpm     = 0.0f;  // steps/min
         float       stepLengthM    = 0.0f;  // single-step distance, m
         float       distance       = 0.0f;  // m, the activity's distance so far (DISTANCE)
+        uint16_t    targetPaceSecPerKm = 0xFFFF;  // X Training: the step's target, s/km (0xFFFF = none); written when AppInfo::targetPace
 
     private:
         static constexpr uint8_t mask(Field f)
@@ -183,6 +186,7 @@ private:
         DF_ENERGY_START    = 20,  // X Energy: session, uint8 points (the family's numbers, 20 to 22)
         DF_ENERGY_END      = 21,
         DF_READINESS       = 22,
+        DF_TARGET_PACE     = 10,  // X Training: record, uint16 s/km; the step's target pace (AppInfo::targetPace)
     };
 
     /// Flush + marker-refresh cadence during recording (seconds of record time).
@@ -195,9 +199,12 @@ private:
     std::unique_ptr<SDK::Fit::FitWriter>   mFit  = nullptr;
     SDK::Fit::RecordingMarker              mMarker;   ///< Shared crash-recovery marker.
     uint16_t    mLapCounter   = 0;
+    bool        mTargetPace   = false;   ///< This file's records carry DF_TARGET_PACE.
     std::time_t mLastFlushUtc = 0;   ///< Record timestamp of the last durability flush.
 
     void defineRecordMessages();
+    void defineRecordVariants(std::initializer_list<SDK::Fit::FitWriter::DevField> hrDevs,
+                              std::initializer_list<SDK::Fit::FitWriter::DevField> battDevs);
     void writeFieldDescription(uint8_t devFieldNum, const char* name,
                                const char* units, SDK::Fit::BaseType baseType);
     void addMessageEvent(std::time_t t, SDK::Fit::EventType type);

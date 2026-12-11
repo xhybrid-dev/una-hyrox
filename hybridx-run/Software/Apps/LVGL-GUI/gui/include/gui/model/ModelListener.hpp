@@ -55,6 +55,8 @@ public:
     virtual void onRunStats(const RunVo2::RunStatsResult& stats) { (void)stats; }   ///< HybridX Run: the detail page
     virtual void onTreadmillAsk(float estimateM) { (void)estimateM; }   ///< HybridX Run: the treadmill's distance, please
     virtual void onBests() {}   ///< HybridX Run: the personal bests changed (Model::getBests)
+    virtual void onParkedRun() {}                          ///< Resume later: a run is parked (Model::hasParkedRun)
+    virtual void onParkResult(uint8_t code) { (void)code; }   ///< Resume later: ParkResult::Code
     virtual void onWorkoutList() {}
     virtual void onWorkoutDetails() {}
     virtual void onWorkoutData(const Model::WorkoutFace& face) { (void)face; }

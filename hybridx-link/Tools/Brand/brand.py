@@ -92,6 +92,15 @@ COLOURWAYS = {
         "icon": {"disc": (85, 0, 170), "glyph": (255, 255, 255), "glyph2": (255, 170, 0)},
     },
 }
+# Hybrid Clock (the watch face, x-clock/): its own colourway, not one of the apps' listings (so not in FAMILY).
+COLOURWAYS["clock"] = {
+    "name": "Pulse", "app": "Hybrid Clock", "folder": "x-clock",
+    "dark": hexrgb("#161618"), "deep": hexrgb("#0C0C0D"), "accent": hexrgb("#FADB5C"),
+    "accent2": hexrgb("#FADB5C"), "light": hexrgb("#FFFFFF"), "ink": hexrgb("#000000"),
+    "mute": hexrgb("#B3B3B3"), "mute_on_light": hexrgb("#4D4D4D"),
+    "watch": "black",
+    "icon": {"disc": (85, 85, 85), "glyph": (255, 255, 85), "glyph2": (255, 255, 255)},
+}
 FAMILY = ["race", "run", "trail", "ride", "workout", "streak", "training"]
 
 

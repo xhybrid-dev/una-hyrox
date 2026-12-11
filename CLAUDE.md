@@ -203,9 +203,20 @@ independent of Race and Streak.
     `build/bin`;
   - test routes: `python3 hybridx-trail/Tools/TestRoutes/make_test_gpx.py <folder>`.
   - app simulator: `hybridx-trail/Software/Apps/LVGL-GUI/simulator` (routes
-    in `Software/Output/Routes/`, from `Tools/TestRoutes/make_sim_routes.py`);
+    in `Software/Output/Routes/`, from `Tools/TestRoutes/make_sim_routes.py`;
+    `sim-reverse.gpx` is run backwards by the simulated runner: the wrong way);
   - captures: `hybridx-trail/docs/experiments/capture_screens.sh [out-dir]`
-    (every screen, into `docs/screens/`); `sim_run.sh` for a quick run.
+    (every screen, into `docs/screens/`); `capture_t4.sh [out-dir]` (the wrong
+    way, and the run after the finish with its FIT checked; into `t4-*.png`);
+    `sim_run.sh` for a quick run.
+  - the field-test amendments (T4, 24 November 2026; NOTES "T4"): off course at
+    20 m (back within 12 m), the wrong-way alert (`Core/WrongWay`, and the
+    tracker's turnaround rule), the banner as a cap across the top, the run's
+    time and distance after the finish, and the app's folder on the route list
+    (a store install's is the App ID, `Apps/1C83FDDE4EA3C880`).
+  - the store update 1.1.0 and the November competition entry: `hybridx-trail/docs/SUBMISSION.md`
+    (tag `trail-v1.1.0`, CI artifact `trail-store-zip`; previews `docs/experiments/store_previews.sh`,
+    gallery `hybridx-link/Tools/Brand/store_images.py trail`).
   - Route Sender (Android APK, with host tests):
     `hybridx-trail/Tools/RouteSender/build.sh`. It uses `$ANDROID_HOME` if
     set, else Ubuntu's `android-sdk-platform-23 aapt apksigner zipalign
@@ -263,6 +274,11 @@ apps.
   - the run detail faces (zones, best splits, pacing and drift): `docs/experiments/fit_detail_report.py
     <file.fit> --log <simulator log>` recomputes them from a saved file and compares (it scales the
     integrated distance to the session total; the simulator's mock speed and distance disagree);
+  - **Resume later** (29 November 2026, on branch `claude/gracious-volta-gm8lkr`, not merged; NOTES "Resume later"):
+    a paused plain run can be kept for next time (a journal of what fed it, `Core/RunJournal.hpp` and
+    `App/JournalFile`, replayed on opening; the `.fit` is made at Save & End). `docs/experiments/sim_resume.sh
+    [before] [after] [shots]` runs it in the simulator (`TWICE=1`, `DISCARD=1`, `TREADMILL=1`) and
+    `fit_prefix_compare.py` checks the replay against the live file byte for byte. Unproven on a watch: NOTES lists what to test;
   - a run's FIT: `docs/experiments/fit_vo2_report.py <file.fit>`; a tuning
     log: `docs/experiments/vo2_log_report.py [--max-hr N] <vo2_*.csv>` (also shows
     what the raw GPS speed would have given, from the `scale` column).
@@ -765,3 +781,91 @@ numbers. Next: SL5 (store). SL4 (HRV) is dropped.
     time; `docs/experiments/probe_screens.sh`, `night_check.sh`); its logs: `python3
     x-energy/docs/experiments/probe_report.py <Logs dir> [--md out.md]`; a local watch compile check:
     Trail Quest's recipe with `x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake`.
+  - host tests: `cmake -S x-energy/Tests/Host -B x-energy/build-tests && cmake --build x-energy/build-tests && x-energy/build-tests/x-energy-host-tests`;
+  - simulator: `x-energy/Tools/Probe/Software/Apps/LVGL-GUI/simulator` (a Ninja build in its `build/`;
+    run `build/bin/EnergyProbeSimulator`; keys 1-4 are L1, L2, R1, R2; files in
+    `x-energy/Tools/Probe/Software/Output/Logs`). `TZ` moves its local time, which is how a night's
+    start and end are tried without waiting (NOTES "Gate SL0");
+  - the logs Jon sends back: `python3 x-energy/docs/experiments/probe_report.py <Logs dir> [--md out.md]`;
+  - a local watch compile check: Trail Quest's recipe with `x-energy/Tools/Probe/Software/Apps/EnergyProbe-CMake`
+    into `x-energy/build/arm`.
+
+## Hybrid Clock (`x-clock/`) — the watch face; Gates F0 and F0b and phases F1 and F2 done; the first store release (1.0.0, F4) is prepared
+**Hybrid Clock** (Jon, 2 December 2026; first called X Clock): the face for the UNA Watch, in the HybridX brand (Space Grotesk
+for headers, Anton for the headline, the blade X as the colon). Code stays in `x-clock/`; the shown name is "Hybrid Clock",
+the app folder `HybridClock`, the portal's App ID `31E3682E63589904` (4 December 2026; the development one was `F065DA9CE845FB7A`).
+**The store release** (4 December 2026): tags `clock-vX.Y.Z` (`Software/cmake/clock-version.cmake`; untagged builds are `0.0.0-dev`), the package
+`x-clock/Utilities/pack-store-zip.sh [--expect-version X.Y.Z]` (CI artifact `clock-store-zip`, a dry run until a `clock-v*` tag), `Resources/app-manifest.json`
+(type clockface), the previews `docs/experiments/store_previews.sh` (seven, from the demo states), the images `docs/store/` (the Pulse colourway, from
+`hybridx-link/Tools/Brand/store_images.py clock`), the paste-ready listing and Jon's steps `docs/store/LISTING.md`, `CHANGELOG.md`, and the section in
+`hybridx-link/docs/STORE_RELEASE.md`. The tag and the portal upload are Jon's. **`x-clock/docs/DESIGN.md` is the look-and-voice
+contract and `NOTES.md` has the decisions and what is verified.** Layout: `x-clock/Software/Libs/Core` (pure; header-only for
+what the GUI uses: `FaceView.hpp`, `Demo.hpp`), `Libs/App` (service), `Apps/LVGL-GUI` (the screen, `gui/Palette.hpp` on the
+watch's grid), `Apps/HybridClock-CMake`; the probe stays in `Tools/Probe`. Fonts and the X image are **generated and
+committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node). Commands:
+host tests `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && ctest --test-dir
+x-clock/build-tests` (two binaries: `x-clock-host-tests` for the probe, `hybrid-clock-host-tests` for the face); the simulator
+`x-clock/Software/Apps/LVGL-GUI/simulator` (Ninja, `build/bin/HybridClockSimulator`; `HYBRIDCLOCK_DEMO=n` draws a demo state);
+every demo state captured (and every pixel checked against the panel's grid): `x-clock/docs/experiments/capture_face.sh [out-dir]`; the live face on pretend watches with the real service and files, its voice, light and flourish checked: `x-clock/docs/experiments/sim_face.sh [scenario] [out-dir]` (`make_face_family`; `SIM_TZ` moves the hour); the text-fit audit, pixel by pixel with the real fonts, after any change to text, font or layout: `x-clock/docs/experiments/audit.sh`; a local watch compile check as the others,
+with `x-clock/Software/Apps/HybridClock-CMake` into `x-clock/build/arm-face`. **The GUI keeps its own clock** (the service is
+sometimes dead for an hour after another app runs). Below: the Clock Probe's history, which settled what a face can do.
+
+### The Clock Probe (Gates F0 and F0b)
+A fifteenth app (27 November 2026): a watch face for the UNA Watch that shows the HybridX family's data.
+The concept (26 November): the rim is the week, seven segments, each graded by that day's activity; the time
+in rectangles; a one- or two-word headline that speaks only when a rule fires; form from Streak's model. Jon's
+wishes (27 November): **VO2max progression** (X Run's `vo2max.json`), **today's plan if X Training is
+installed** (its `training_today.json`), and **the ring of seven segments graded none, low, high**
+("activity level" is not yet defined: the family's training load, the watch's all-day activity, or both;
+NOTES "Jon's wish list"). **Gate F0, the Clock Probe, ran on Jon's watch (27 to 29 November; NOTES "Gate F0:
+results")**: an LVGL face works, reads and lists the shared folder, writes its own, and is ticked at 10 a second
+even in the dark; wrist events fire on any arm movement; the wrist's battery cost is not seen but not excluded; the
+face was stopped by the kernel at both X Training sessions seen (Friday, Monday) and at one of three X Workout sessions
+(Sunday evening), never at X Run (one), and it always starts again by itself: not one app, cause unknown. **Gate F0b
+(29 November; probe 0.2.0; ran on Jon's watch 29 Nov to 2 Dec, NOTES "Gate F0b: first results"): a face CAN light the screen
+on a raise by asking: the kernel accepted every request, the battery peaks agree (to 43 mA, none above 14 mA without a request),
+and Jon says "Lift to raise works well":** a raise did not light the screen
+because the probe never sent `RequestBacklightSet` (the SDK's own apps do, on every `WRIST_MOTION`); 0.2.0 asks, debounced,
+by day (`light.txt`), never in quiet hours, never while another app is in front, and reads the battery once a second for 10 s
+after a light (a "control" window on light-off days) to see whether the screen really drew power. Whether the kernel honours
+a face's request is the open question; NOTES "The backlight on a raise" and "Gate F0b: built". Activity level: Jon wants it
+adjustable, relative to fitness and not heart rate alone for lifting (NOTES "The activity-level decision"; rule proposed, not
+agreed). **No face is built and no design is decided.** It is independent of the other apps but reads their shared files.
+- **Docs:** phases (F0-F4), findings, what is verified and what is not, the wish list: `x-clock/docs/NOTES.md`;
+  Jon's step-by-step for the probe: `PROBE.md`. Read `NOTES.md` at the start of each phase, and work only on
+  that phase.
+- **Rules:** the same standing rules as Race apply. Also:
+  - a face has one screen and **no buttons or touch** (the kernel owns them); every shipped SDK face is
+    TouchGFX, and whether an LVGL face is accepted is what F0 finds out;
+  - **a face's service leaves when its GUI goes**, and the GUI's queue holds ten messages and is drained only
+    while on screen: send snapshots, never deltas, and re-send everything when the GUI resumes
+    (`Docs/writing-a-clockface.md`);
+  - subscribe to nothing the face does not draw (a `HEART_RATE` subscription keeps the optical sensor
+    powered); the screen is an LCD with a backlight, so dark pixels are assumed to save no power;
+  - the family's readers are **copies**: change the original, then sync. Never read X Weigh-in's weight log, and
+    never log the wearer's height or weight.
+- **Layout:** `Tools/Probe` as X Energy's: the pure core `Software/Libs/Core` (header-only where the GUI uses
+  it: `ProbeView.hpp`, `CivilDate.hpp`, `Fixed.hpp`), the service and messages `Software/Libs/App`, the GUI
+  `Software/Apps/LVGL-GUI` (one screen), the watch build `Software/Apps/ClockProbe-CMake` (`APP_TYPE
+  Clockface`; app folder `ClockProbe`). F0b's pure parts are `LightPolicy.hpp` (`light.txt`: `on|off|auto [timeoutMs
+  [quietFrom [quietTo]]]`, the decision and its order), `LightLog.hpp` and `CurrentBurst.hpp`. Copies: `Libs/Link` (`hybridx-link/Utilities/check-link-copies.sh`),
+  `Libs/Training` and `Libs/Vo2` and Streak's `TreeFileSystem` for the tests (`x-clock/Utilities/check-copies.sh
+  [--sync]`; CI checks both).
+- **Watch builds come from CI**, as for the others (`ClockProbe_0.2.0.uapp` in `watch-apps`). Development
+  APP_ID `D3D9144125A884DD`; the probe is never for the store.
+- **Commands:**
+  - host tests: `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && x-clock/build-tests/x-clock-host-tests`;
+  - the text-fit audit (every row's worst case, measured with the real font against the disc):
+    `python3 x-clock/docs/experiments/audit.py x-clock/build-tests/worst_rows`;
+  - the simulator (needs `libsdl2-dev`): `cd x-clock/Tools/Probe/Software/Apps/LVGL-GUI/simulator && cmake -S . -B build -G Ninja && cmake --build build`;
+  - a pretend watch in the real format, dated to today (`make_family`, built with the host tests):
+    `x-clock/build-tests/make_family <dir>/SharedData [full|noplan|empty|none|bad]`;
+  - the probe on a pretend watch, with screenshots, three key-press wrist raises and its own log checked:
+    `x-clock/docs/experiments/sim_probe.sh [scenario] [out-dir]` (`MINUTE=1` waits through a minute row;
+    needs Xvfb, xdotool, ImageMagick; keys: `5` raises the wrist, Escape stops it as USB mode does). F0b: it writes
+    `light.txt` (`LIGHT_TXT="off"` a light-off day, `LIGHT_TXT="on 3000 22 6" SIM_TZ=UTC-6` the quiet hours) and checks the
+    mock kernel received the request; the simulator has no battery current, so the 10 s window falls back (`burst_failed`);
+  - the logs Jon sends back: `python3 x-clock/docs/experiments/probe_report.py <Logs dir> [--md out.md]`;
+  - a local watch compile check: Trail Quest's recipe ("Toolchain notes") with
+    `x-clock/Tools/Probe/Software/Apps/ClockProbe-CMake` into `x-clock/build/arm`; icons:
+    `python3 x-clock/Tools/Probe/Resources/make_icons.py`.

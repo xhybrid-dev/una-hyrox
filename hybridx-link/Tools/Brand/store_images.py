@@ -86,14 +86,14 @@ LISTINGS = {
         "body": "Follow a GPX route on your wrist, with a buzz when you leave the line.",
         "hero": "previews/4-off-course.png",
         "cards": [
-            (["WANDER OFF?", "YOU'LL", "FEEL IT."], "25 m from the line: a buzz, a banner, and an arrow back to the route.",
+            (["WANDER OFF?", "YOU'LL", "FEEL IT."], "20 m from the line: a buzz, and an arrow back to the route, the map still in view.",
              "previews/4-off-course.png", False),
-            (["YOUR", "ROUTES"], "Copy your GPX files over USB. Each shows its distance and climb.",
+            (["YOUR", "ROUTES"], "Copy GPX files over USB: the watch tells you where. Each shows its distance and climb.",
              "previews/1-routes.png", True),
-            (["HEADING", "UP"], "A map that turns with you, zoomed from 300 m to 3 km with one button.",
-             "previews/3-map.png", False),
+            (["WRONG", "WAY?"], "On the route but running it backwards? A different buzz, and an arrow the right way.",
+             "previews/5-wrong-way.png", False),
             (["KNOW THE", "CLIMB"], "An elevation profile for routes with heights, and turn cues before each turn.",
-             "previews/5-elevation.png", True),
+             "previews/6-elevation.png", True),
         ],
     },
     "ride": {
@@ -172,6 +172,26 @@ LISTINGS = {
              "previews/5-shield.png", True),
         ],
     },
+    "clock": {
+        "title": "HYBRID CLOCK", "kicker": "Watch face for UNA Watch",
+        "tagline": "Your training, at a glance.",
+        "body": "Your week, today's X Training session and your form, right on the watch face. Works with your X apps.",
+        "hero": "previews/4-week.png",
+        "square_banner": True,
+        "cards": [
+            (["KNOW WHERE", "YOU STAND"], "Your week and your form, right on the watch face. No app to open.",
+             "previews/2-status.png", False),
+            (["TODAY'S", "SESSION ON", "YOUR WRIST"], "Shows the session X Training has planned for today, with its target pace.",
+             "previews/1-plan.png", True),
+            (["KNOW WHEN", "TO RECOVER"], "Your form from X Streak tells you when to back off, and when your week's target is met.",
+             "previews/6-recovery.png", False),
+            (["EVERY", "SESSION", "COUNTS"], "Sessions from X Run, X Trail, X Ride, X Workout, X Training and HybridX Race fill your week by themselves.",
+             "previews/3-done.png", True),
+            (["WORKS WITH", "YOUR X APPS"], "@links", "@links", False),
+            (["LIFT TO", "LIGHT"], "The screen lights for three seconds as you raise your wrist, and never between 22:00 and 06:00.",
+             "previews/4-week.png", False),
+        ],
+    },
     "training-glance": {
         "kind": "training", "glance": True, "name": "X Training Glance", "needs": "X Training",
         "title": "X TRAINING GLANCE", "kicker": "For UNA Watch",
@@ -202,7 +222,7 @@ LISTINGS = {
     },
 }
 
-FAMILY_NAMES = {"race": "HybridX Race", "run": "X Run", "trail": "X Trail", "ride": "X Ride",
+FAMILY_NAMES = {"clock": "Hybrid Clock", "race": "HybridX Race", "run": "X Run", "trail": "X Trail", "ride": "X Ride",
                 "workout": "X Workout", "streak": "X Streak", "training": "X Training"}
 
 # -- Colours on a card -----------------------------------------------------------------------
@@ -413,6 +433,60 @@ def square(cw, kind, number, card, app_dir, name, listing_name):
     return c.done(), size
 
 
+def links_card(cw, number, lines, name, listing_name):
+    """What the face needs and what each app adds (the clock's "links" card): which apps to have, which are
+    recommended and which are optional. No watch on it: the message is the list."""
+    s = scheme(cw, False)
+    c = Card(1080, 1080, s["ground"], name)
+    c.snapshot()
+    M = 72
+    tag(c, (M, M), "%02d  ·  %s" % (number, listing_name), 24, s["label"])
+    y, _ = headline(c, M, M + 64, lines, 936, 110, s["text"])
+    f = grotesk(34, 500)
+    yy = y + 44
+    c.put((M, yy), "Nothing to set up. On its own it is a clean clock.", f, s["sub"], "la", what="sub")
+    yy += 84
+    ICON = 72
+    fb = grotesk(34, 700)
+    fs = grotesk(30, 500)
+
+    def section(label, kinds, title, text, caption=None):
+        nonlocal yy
+        tag(c, (M, yy), label, 22, s["label"])
+        yy += 40
+        x = M
+        for k in kinds:
+            icon_on(c.img, k + "-1024.png", ICON, (x, yy), s["ground"], s["text"])
+            x += ICON + 14
+        tx = x + 22
+        ty = yy + (ICON - (46 + 40 if title else 40)) // 2
+        if isinstance(text, list):
+            # several short lines beside the icons, one per app
+            ty = yy + (ICON - 42 * len(text)) // 2
+            for t in text:
+                c.put((tx, ty + 32), t, fs, s["sub"], "ls", what="adds")
+                ty += 42
+        elif title:
+            c.put((tx, ty + 34), title, fb, s["text"], "ls", what="app")
+            ty += 46
+            c.put((tx, ty + 30), text, fs, s["sub"], "ls", what="adds")
+        else:
+            c.put((tx, ty + 30), text, fs, s["sub"], "ls", what="adds")
+        yy += ICON + 10
+        if caption:
+            c.put((M, yy + 26), caption, grotesk(26, 500), s["sub"], "ls", what="names")
+            yy += 40
+        yy += 34
+
+    section("ADD AT LEAST ONE", ["run", "trail", "ride", "workout", "training", "race"], None,
+            "Their sessions fill your week.",
+            "X Run · X Trail · X Ride · X Workout · X Training · HybridX Race")
+    section("RECOMMENDED", ["streak"], "X Streak", "Your weekly target, streak and form.")
+    section("OPTIONAL", ["training", "run"], None, ["X Training: today's planned session", "X Run: your VO2max progress"])
+    footer(c, s, M, 1080 - M)
+    return c.done()
+
+
 def family_card(cw, name, light=False):
     s = scheme(cw, light)
     c = Card(1080, 1080, s["ground"], name)
@@ -463,9 +537,40 @@ def banner(cw, kind, listing, app_dir, glance, name):
         badge = "Needs " + listing["needs"]
     elif kind == "streak":
         badge = "For the X family"
+    elif kind == "clock":
+        badge = "Best with the X apps"
     else:
         badge = "Counts in X Streak"
     tag(c, (M + 146, H - M - 120 - 70 + 46), badge, 24, s["text"])
+    footer(c, s, M, H - M)
+    return c.done()
+
+
+def banner_square(cw, kind, listing, app_dir, name):
+    """The listing's first image as a 1080 x 1080 square (the clock's: the same message as the wide banner)."""
+    s = scheme(cw, False)
+    W = H = 1080
+    c = Card(W, H, s["ground"], name)
+    big_x(c.img, s["x"], 1240, 560, 540)
+    place_watch(c.img, brand.screen(app_dir, listing["hero"]), cw["watch"], 900, 800, 560)
+    c.snapshot()
+    M = 72
+    tag(c, (M, M), listing["kicker"], 22, s["label"])
+    y, _ = headline(c, M, M + 64, listing["title"].split(" "), 400, 190, s["text"])
+    f = grotesk(46, 700)
+    yy = y + 48
+    for l in wrap(c.d, listing["tagline"], f, 400):
+        c.put((M, yy), l, f, s["text"], "la", what="tagline")
+        yy += 56
+    f = inter(26, "Regular")
+    yy += 14
+    for l in wrap(c.d, listing["body"], f, 400):
+        c.put((M, yy), l, f, s["sub"], "la", what="body")
+        yy += 38
+    ic_name = kind + "-1024.png"
+    iy = H - M - 28 - 40 - 96
+    icon_on(c.img, ic_name, 96, (M, iy), s["ground"], s["sub"])
+    tag(c, (M + 120, iy + 36), "Best with the X apps", 22, s["text"])
     footer(c, s, M, H - M)
     return c.done()
 
@@ -513,15 +618,23 @@ def main():
         for f in os.listdir(out):
             if f.endswith(".png") and f[:2].isdigit():
                 os.remove(os.path.join(out, f))
-        banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner.png"))
+        if listing.get("square_banner"):
+            # a square first image, and the wide one kept beside it for a slot that wants it
+            banner_square(cw, kind, listing, app_dir, key + " square banner").save(os.path.join(out, "01-banner.png"))
+            banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner-wide.png"))
+        else:
+            banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner.png"))
         n = 2
         for i, card in enumerate(listing["cards"], start=1):
             slug = re.sub(r"[^a-z0-9]+", "-", " ".join(card[0]).lower().replace("'", ""))[:40].strip("-")
-            img, size = square(cw, kind, i, card, app_dir, "%s %s" % (key, slug),
-                               listing.get("name", FAMILY_NAMES[kind]))
+            if card[2] == "@links":
+                img, size = links_card(cw, i, card[0], "%s %s" % (key, slug), listing.get("name", FAMILY_NAMES[kind])), 0
+            else:
+                img, size = square(cw, kind, i, card, app_dir, "%s %s" % (key, slug),
+                                   listing.get("name", FAMILY_NAMES[kind]))
             img.save(os.path.join(out, "%02d-%s.png" % (n, slug)))
             n += 1
-        if not glance:
+        if not glance and kind != "clock":
             family_card(cw, key + " family", light=(kind != "race")).save(os.path.join(out, "%02d-the-x-family.png" % n))
         print("wrote", out)
     fam = os.path.join(ROOT, "hybridx-link", "docs", "brand")

@@ -19,6 +19,8 @@ APPS=(
     hybridx-ride
     hybridx-training
     x-energy
+    x-clock/Tools/Probe
+    x-clock
 )
 
 FILES=(

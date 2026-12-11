@@ -16,6 +16,19 @@ set(APP_FILE_NAME "HybridXTraining")
 set(APP_TYPE "Activity")
 set(DEV_ID "HybridX")
 set(APP_ID "C790FB2FDF322688")          # the portal's ID (Jon, 16 November 2026); the development one was 6E050D707D4D2D32
+
+# A dev build to try a change on a watch beside the store app (NOTES "Target pace in the FIT file"):
+# cmake -DXTRAINING_DEV=ON ... (CI artifact training-dev-uapp). Its own App ID, name and folder, and it
+# writes nothing to ../SharedData, so it cannot touch the store app's glance or the family's files.
+# Never for the store: pack-store-zip.sh refuses the development ID.
+option(XTRAINING_DEV "Build X Training Dev, a side-by-side test copy" OFF)
+if(XTRAINING_DEV)
+    set(APP_NAME "HybridXTrainingDev")
+    set(APP_USER_NAME "X Training Dev")   # 14 bytes
+    set(APP_FILE_NAME "HybridXTrainingDev")
+    set(APP_ID "6E050D707D4D2D32")         # the development ID (md5 of HybridXTraining)
+    message(STATUS "X Training Dev build: APP_ID ${APP_ID}, no SharedData writes")
+endif()
 set(RESOURCES_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Resources")
 set(OUTPUT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../Output")
 set(LIBS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../Libs")
@@ -61,6 +74,9 @@ set(SERVICE_INCLUDE_DIRS
     ${UNA_SDK_INCLUDE_DIRS_SERVICE}
 )
 una_app_build_service(${APP_NAME}Service.elf)
+if(XTRAINING_DEV)
+    target_compile_definitions(${APP_NAME}Service.elf PRIVATE XTRAINING_DEV_BUILD=1)
+endif()
 
 # Build GUI (LVGL). The parts of the cores it uses are header-only, except
 # RunCore's few GUI sources (RUN_CORE_GUI_SOURCES, libs.cmake).

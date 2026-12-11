@@ -44,6 +44,7 @@
 #include "TodayFile.hpp"
 #include "ReviewText.hpp"
 #include "RunVo2Max.hpp"
+#include "TargetPace.hpp"
 #include "SafeFile.hpp"
 #include "ActivityLink.hpp"
 #include "StreakNow.hpp"
@@ -855,6 +856,14 @@ ActivityWriter::RecordData Service::prepareRecordData()
     fitRecord.hrOpticalBpm = mHrOpticalBpm;
     fitRecord.hrExternalBpm= mHrExternalBpm;
 
+    // X Training: the step being run's target pace (written only in a file with pace targets).
+    if (mIntervalsMode || mWorkoutMode) {
+        const SDK::Workout::Engine::Status& st = mEngine.status();
+        if (st.running && st.step < mProgram.stepCount && st.step < SDK::Workout::kMaxSteps) {
+            fitRecord.targetPaceSecPerKm = XTraining::targetPaceSecPerKm(mProgram.steps[st.step]);
+        }
+    }
+
     // Both samples must be checked every call; evaluate separately to avoid short-circuit.
     const bool socReady     = mBatterySoc.isDue();
     const bool voltReady    = mBatteryVoltage.isDue();
@@ -979,7 +988,11 @@ void Service::startTrack(std::time_t utc)
     mGpsCatchUp.reset();
     mLastCalibUtc     = 0;
     mCalibrator.load();
+#ifndef XTRAINING_DEV_BUILD
     if (mSettings.calibTraceEn) {
+#else
+    if (false) {   // X Training Dev: nothing in ../SharedData
+#endif
         // Debug: per-tick CSV trace pulled over USB mass storage.
         mCalibrator.enableTrace("../SharedData/stride_trace.csv");
     }
@@ -1071,6 +1084,9 @@ void Service::startTrack(std::time_t utc)
     info.appVersion = SDK::ParseVersion(BUILD_VERSION).u32;
     info.devID = DEV_ID;
     info.appID = APP_ID;
+    // X Training (NOTES "Target pace in the FIT file"): a session with pace targets writes each
+    // second's target pace, for the UNA app's chart; a free run's file is as before.
+    info.targetPace = (mIntervalsMode || mWorkoutMode) && XTraining::programHasPaceTarget(mProgram);
     mActivityWriter.start(info);
 
     if (mIntervalsMode || mWorkoutMode) {
@@ -1633,8 +1649,13 @@ bool Service::closeActivity(const ActivityWriter::TrackData& track)
     if (mPlannedRun) {
         recordPlannedRun(track);   // X Training: only for a session whose .fit is safely saved
     }
+#ifndef XTRAINING_DEV_BUILD
     writeActivityLink(track);   // for HybridX Streak: X Training's own slot (TP4)
     saveVo2Windows();           // for HybridX Run's VO2max (TP4)
+#else
+    // X Training Dev (a side-by-side test copy): never write the family's shared files.
+    LOG_INFO("X Training Dev: no activity link or VO2max windows written\n");
+#endif
     mVo2Windows.reset();        // the 3 KB goes back until the next run
     sendStreakLine();
     // A scheduled workout counts as done only once its activity is
@@ -3221,6 +3242,10 @@ void Service::updateToday(bool writeFile)
 
 void Service::writeTodayFile()
 {
+#ifdef XTRAINING_DEV_BUILD
+    // X Training Dev: the store app's glance reads this file; a test copy's fresh plan must not overwrite it.
+    return;
+#endif
     // TP6: ../SharedData/HybridX/training_today.json, which the glance reads (TodayFile.hpp). The
     // window of days is built from the plan as it stands, through PlanRules, so a move or a
     // pause is in it. Rewritten only when the text differs from the last write, so the many

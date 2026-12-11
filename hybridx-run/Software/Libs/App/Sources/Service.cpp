@@ -119,6 +119,7 @@ Service::Service(SDK::Kernel &kernel)
         , mTreadModel(mKernel.fs)
         , mTreadEstimator(mTreadModel)
         , mSchedule(mKernel.fs)
+        , mJournal(mKernel.fs)
 {
     mTimeCounter.init();
     mDistanceCounter.init();
@@ -170,6 +171,9 @@ void Service::run()
         notifyNewActivity();
     }
 
+    // Resume later: a run parked last time is offered when the GUI starts.
+    checkParked();
+
     SDK::Timer guiInitTimeout(TIMER_SECONDS(5));
     guiInitTimeout.start();
 
@@ -179,13 +183,16 @@ void Service::run()
 
     while (true) {
         SDK::MessageBase *msg;
-        if (mKernel.comm.getMessage(msg, 500)) {
+        if (mKernel.comm.getMessage(msg, mReplaying ? 0 : 500)) {
             // Command handling
             switch (msg->getType()) {
 
                 // Kernel messages
                 case SDK::MessageType::COMMAND_APP_STOP:
                     LOG_INFO("Force exit from the application\n");
+                    if (mReplaying) {
+                        endReplay(false);   // a parked run being brought back stays parked
+                    }
                     disconnect();   // Cleanup resources
                     if (mTrackState != Track::State::INACTIVE) {
                         stopTrack(false);
@@ -227,6 +234,14 @@ void Service::run()
                 case CustomMessage::TRACK_STOP:  {
                     LOG_DEBUG("TRACK_STOP\n");
                     handleEvent(*static_cast<CustomMessage::TrackStop*>(msg));
+                } break;
+
+                case CustomMessage::TRACK_PARK:  {   // Resume later
+                    parkTrack();
+                } break;
+
+                case CustomMessage::PARKED_RUN_ANSWER:  {   // Resume later
+                    handleEvent(*static_cast<CustomMessage::ParkedRunAnswer*>(msg));
                 } break;
 
                 case CustomMessage::TRACK_PAUSE:  {
@@ -275,7 +290,7 @@ void Service::run()
                 case SDK::MessageType::EVENT_ACCESSORY_STATUS: {
                     auto* evt = static_cast<SDK::Message::Accessory::EventStatus*>(msg);
                     LOG_INFO("Accessory status: state %u\n", evt->state);
-                    SDK::send_msg<CustomMessage::AccessoryStatusUpd>(mKernel, evt->state, evt->name);
+                    sendGui<CustomMessage::AccessoryStatusUpd>(evt->state, evt->name);
                 } break;
 
                 default:
@@ -310,9 +325,9 @@ void Service::run()
 
                 // Send to GUI real "local time" to display
                 std::tm tmNow = mTimeTracker.getLocalTime(std::time(nullptr));
-                SDK::send_msg<CustomMessage::Time>(mKernel, tmNow);
+                sendGui<CustomMessage::Time>(tmNow);
 
-                SDK::send_msg<CustomMessage::Battery>(mKernel, static_cast<uint8_t>(mBatterySoc.get()));
+                sendGui<CustomMessage::Battery>(static_cast<uint8_t>(mBatterySoc.get()));
 
                 // Update GPS fix
                 if (mPreviousGpsFixState != mGps.fix) {
@@ -322,12 +337,18 @@ void Service::run()
                         notifyFirstFix();
                         firstFix = true;
                     }
-                    SDK::send_msg<CustomMessage::GpsFix>(mKernel, mGps.fix);
+                    sendGui<CustomMessage::GpsFix>(mGps.fix);
                 }
 
-                if (mTrackState != Track::State::INACTIVE) {
+                if (mTrackState != Track::State::INACTIVE && !mReplaying) {
+                    journal(RunVo2::Journal::Type::Tick, utc);
                     mTimeCounter.add(utc);
                     processTrack();
+                    // Resume later: the journal reaches the disk every so often, so a stopped app loses little.
+                    if (utc - mJournalFlushUtc >= static_cast<std::time_t>(RunVo2::JournalFile::kFlushSec)) {
+                        mJournalFlushUtc = utc;
+                        mJournal.flush();
+                    }
                 }
             }
         } else {
@@ -336,6 +357,11 @@ void Service::run()
                 LOG_INFO("No activities, exiting service\n");
                 return; // Exit app
             }
+        }
+
+        // Resume later: a parked run being brought back, a slice at a time, so messages are still answered.
+        if (mReplaying) {
+            replaySlice();
         }
 
         // After the periodic update, so a step that changed on this pass has
@@ -401,79 +427,159 @@ void Service::disconnect()
 }
 
 
+// -- Resume later: what each sample does to the run (live and replayed) ------------------------
+
+void Service::applyLoc(bool fix, float lat, float lon, float alt, uint32_t ts)
+{
+    mGps.timestamp = ts;
+    mGps.fix       = fix;
+    if (fix) {   // Do not change position if no fix
+        mGps.latitude  = lat;
+        mGps.longitude = lon;
+        mGps.altitude  = alt;
+        mGpsPosFresh   = true;    // consumed by the speed filter each tick
+    }
+    mGpsCatchUp.onLocation(fix, ts);
+}
+
+void Service::applySpeed(float mps, bool valid, bool deadReckoning)
+{
+    mGpsSpeedMs       = mps;  // raw instantaneous speed
+    mGpsSpeedValid    = valid;
+    mGpsDeadReckoning = deadReckoning;
+    mGpsSpeedFresh    = true;   // consumed by the speed filter each tick
+    mSpeedLastMs      = nowMs();   // HybridX Run
+    mSpeedSeen        = true;
+    if (mGpsSpeedValid && mGpsSpeedMs > mGpsSpeedPeakMs &&
+        mGpsSpeedMs <= mSpeedCounter.getMaxValid()) {
+        mGpsSpeedPeakMs = mGpsSpeedMs;   // for the maxima; see processTrack()
+    }
+}
+
+void Service::applyGrade(float pct, bool valid)
+{
+    mGradeData.gradePct   = pct;
+    mGradeData.gradeValid = valid;
+    mGradeLastMs          = nowMs();   // HybridX Run
+    mGradeSeen            = true;
+}
+
+void Service::applyDist(float metres, uint32_t ts)
+{
+    mDistanceCounter.add(metres);
+    mDistFed = metres;
+    mGpsCatchUp.onDistance(ts);
+}
+
+void Service::applyPressure(float pressure, float p0)
+{
+    if (!mAltitudeCounter.isValid()) {
+        mSeaLevelPressure = p0;
+    }
+    const float altitude = SDK::SensorDataParser::Pressure::getAltitude(pressure, mSeaLevelPressure);
+    const float filtered = mAltitudeFilter.execute(altitude);
+    mAltitudeCounter.add(filtered);
+}
+
+void Service::applyHr(float bpm, float trust, uint8_t src, uint8_t opt, uint8_t ext)
+{
+    mHrCounter.add(bpm);
+    mTrackData.hrTrustLevel = trust;
+    mHrSource      = src;
+    mHrOpticalBpm  = opt;
+    mHrExternalBpm = ext;
+    mHrLastMs      = nowMs();   // HybridX Run
+    mHrSeen        = true;
+}
+
+void Service::applyCadence(float spm, bool valid)
+{
+    mRunningCadence.cadenceSpm   = spm;
+    mRunningCadence.cadenceValid = valid;
+    mCadenceLastMs               = nowMs();   // HybridX Run: for the freshness test
+    mCadenceSeen                 = true;
+}
+
+void Service::applyBattery(float soc)
+{
+    mBatterySoc.set(soc);
+}
+
+void Service::applyBatteryVoltage(float volts)
+{
+    mBatteryVoltage.set(volts);
+}
+
 void Service::handleSensorsData(uint16_t handle, SDK::Sensor::DataBatch& data)
 {
+    // Resume later: while a parked run replays, the journal is the only source of samples.
+    if (mReplaying) {
+        return;
+    }
+
     if (mSensorGpsLocation.matchesDriver(handle)) {
         SDK::SensorDataParser::GpsLocation parser(data[0]);
         if (parser.isDataValid()) {
-            mGps.timestamp = parser.getTimestamp();
-            mGps.fix = parser.isCoordinatesValid();
-
-            if (mGps.fix) { // Do not change position if no fix
-                parser.getCoordinates(mGps.latitude, mGps.longitude, mGps.altitude);
-                mGpsPosFresh = true;    // consumed by the speed filter each tick
+            const bool fix = parser.isCoordinatesValid();
+            float lat = mGps.latitude;   // no fix: the position stays
+            float lon = mGps.longitude;
+            float alt = mGps.altitude;
+            if (fix) {
+                parser.getCoordinates(lat, lon, alt);
             }
-            mGpsCatchUp.onLocation(mGps.fix, parser.getTimestamp());
-            LOG_DEBUG("Location: fix %u, lat %f, lon %f\n", mGps.fix, mGps.latitude, mGps.longitude);
+            const uint32_t ts = static_cast<uint32_t>(parser.getTimestamp());
+            journal(RunVo2::Journal::Type::Loc, ts, lat, lon, alt, fix ? 1u : 0u);
+            applyLoc(fix, lat, lon, alt, ts);
         }
     } else if (mSensorGpsSpeed.matchesDriver(handle)) {
         SDK::SensorDataParser::GpsSpeed parser(data[0]);
         if (parser.isDataValid()) {
-            mGpsSpeedMs       = parser.getSpeed();  // raw instantaneous speed
-            mGpsSpeedValid    = parser.isSpeedValid();
-            mGpsDeadReckoning = parser.isDeadReckoning();
-            mGpsSpeedFresh    = true;   // consumed by the speed filter each tick
-            mSpeedLastMs      = mKernel.sys.getTimeMs();   // HybridX Run
-            mSpeedSeen        = true;
-            if (mGpsSpeedValid && mGpsSpeedMs > mGpsSpeedPeakMs &&
-                mGpsSpeedMs <= mSpeedCounter.getMaxValid()) {
-                mGpsSpeedPeakMs = mGpsSpeedMs;   // for the maxima; see processTrack()
-            }
-            LOG_DEBUG("Speed:    %.2f m/s (valid %u, dr %u)\n",
-                      mGpsSpeedMs, mGpsSpeedValid, mGpsDeadReckoning);
+            const float v = parser.getSpeed();  // raw instantaneous speed
+            const bool valid = parser.isSpeedValid();
+            const bool dr    = parser.isDeadReckoning();
+            journal(RunVo2::Journal::Type::Speed, 0, v, 0.0f, 0.0f, valid ? 1u : 0u, dr ? 1u : 0u);
+            applySpeed(v, valid, dr);
         }
     } else if (mSensorGrade.matchesDriver(handle)) {
         SDK::SensorDataParser::Grade parser(data[0]);
         if (parser.isDataValid()) {
-            mGradeData.gradePct   = parser.getGradePct();
-            mGradeData.gradeValid = parser.isGradeValid();
-            mGradeLastMs          = mKernel.sys.getTimeMs();   // HybridX Run
-            mGradeSeen            = true;
-            LOG_DEBUG("Grade:    %.2f %% (valid %u)\n",
-                      mGradeData.gradePct, mGradeData.gradeValid);
+            const float pct  = parser.getGradePct();
+            const bool valid = parser.isGradeValid();
+            journal(RunVo2::Journal::Type::Grade, 0, pct, 0.0f, 0.0f, valid ? 1u : 0u);
+            applyGrade(pct, valid);
         }
     } else if (mSensorGpsDistance.matchesDriver(handle)) {
         SDK::SensorDataParser::GpsDistance parser(data[0]);
         if (parser.isDataValid()) {
-            mDistanceCounter.add(parser.getDistance());
-            mGpsCatchUp.onDistance(parser.getTimestamp());
-            LOG_DEBUG("Distance: %.2f m\n", parser.getDistance());
+            // The odometer may start again from nothing when the app is reopened: the first
+            // sample after a resume sets the offset, so a resumed run goes on from where it was.
+            if (mDistRebase) {
+                mDistOffset  = mDistFed - parser.getDistance();
+                mDistRebase  = false;
+            }
+            const float fed = parser.getDistance() + mDistOffset;
+            const uint32_t ts = static_cast<uint32_t>(parser.getTimestamp());
+            journal(RunVo2::Journal::Type::Dist, ts, fed);   // what the counter was given
+            applyDist(fed, ts);
         }
     } else if (mSensorPressure.matchesDriver(handle)) {
         SDK::SensorDataParser::Pressure parser(data[0]);
         if (parser.isDataValid()) {
-            if (!mAltitudeCounter.isValid()) {
-                mSeaLevelPressure = parser.getP0();
-            }
-            float altitude = parser.getAltitude(parser.getPressure(), mSeaLevelPressure);
-            float filtered = mAltitudeFilter.execute(altitude);
-            mAltitudeCounter.add(filtered);
-
-            LOG_DEBUG("Altitude %.2f (Filtered %.2f) (P0 %f, Pa %f)\n", altitude, filtered, mSeaLevelPressure, parser.getPressure());
+            const float pa = parser.getPressure();
+            const float p0 = parser.getP0();
+            journal(RunVo2::Journal::Type::Pressure, 0, pa, p0);
+            applyPressure(pa, p0);
         }
     } else if (mSensorHr.matchesDriver(handle)) {
         SDK::SensorDataParser::HeartRateEx parser(data[0]);
         if (parser.isDataValid()) {
-            mHrCounter.add(parser.getBpm());           // arbitrated (kernel's choice)
-            mTrackData.hrTrustLevel = parser.getTrustLevel();
-            mHrSource     = static_cast<uint8_t>(parser.getSource());
-            mHrOpticalBpm = static_cast<uint8_t>(parser.getOpticalBpm());
-            mHrExternalBpm= static_cast<uint8_t>(parser.getExternalBpm());
-            mHrLastMs     = mKernel.sys.getTimeMs();   // HybridX Run
-            mHrSeen       = true;
-            LOG_DEBUG("HR %.1f trust %.1f src %u (opt %u ext %u)\n",
-                      parser.getBpm(), parser.getTrustLevel(), mHrSource,
-                      mHrOpticalBpm, mHrExternalBpm);
+            const float bpm   = parser.getBpm();           // arbitrated (kernel's choice)
+            const float trust = parser.getTrustLevel();
+            const uint8_t src = static_cast<uint8_t>(parser.getSource());
+            const uint8_t opt = static_cast<uint8_t>(parser.getOpticalBpm());
+            const uint8_t ext = static_cast<uint8_t>(parser.getExternalBpm());
+            journal(RunVo2::Journal::Type::Hr, 0, bpm, trust, 0.0f, src, opt, ext);
+            applyHr(bpm, trust, src, opt, ext);
         }
     } else if (mSensorHrMetrics.matchesDriver(handle)) {
         // HybridX Run: the watch's daily resting HR, for the VO2max estimate.
@@ -498,14 +604,16 @@ void Service::handleSensorsData(uint16_t handle, SDK::Sensor::DataBatch& data)
     } else if (mSensorBatteryLevel.matchesDriver(handle)) {
         SDK::SensorDataParser::BatteryLevel parser(data[0]);
         if (parser.isDataValid()) {
-            mBatterySoc.set(parser.getCharge());
-            LOG_DEBUG("Battery %.1f %%\n", mBatterySoc.get());
+            const float soc = parser.getCharge();
+            journal(RunVo2::Journal::Type::Battery, 0, soc);
+            applyBattery(soc);
         }
     } else if (mSensorBatteryMetrics.matchesDriver(handle)) {
         SDK::SensorDataParser::BatteryMetrics parser(data[0]);
         if (parser.isDataValid()) {
-            mBatteryVoltage.set(parser.getVoltage());
-            LOG_DEBUG("Battery voltage %.1f V\n", mBatteryVoltage.get());
+            const float volts = parser.getVoltage();
+            journal(RunVo2::Journal::Type::BatteryV, 0, volts);
+            applyBatteryVoltage(volts);
         }
     } else if (mSensorWristMotion.matchesDriver(handle)) {
         SDK::SensorDataParser::WristMotion parser(data[0]);
@@ -516,10 +624,10 @@ void Service::handleSensorsData(uint16_t handle, SDK::Sensor::DataBatch& data)
     } else if (mSensorRunningCadence.matchesDriver(handle)) {
         SDK::SensorDataParser::RunningCadence parser(data[0]);
         if (parser.isDataValid()) {
-            mRunningCadence.cadenceSpm   = parser.getCadenceSpm();
-            mRunningCadence.cadenceValid = parser.isCadenceValid();
-            mCadenceLastMs               = mKernel.sys.getTimeMs();   // HybridX Run: for the freshness test
-            mCadenceSeen                 = true;
+            const float spm  = parser.getCadenceSpm();
+            const bool valid = parser.isCadenceValid();
+            journal(RunVo2::Journal::Type::Cadence, 0, spm, 0.0f, 0.0f, valid ? 1u : 0u);
+            applyCadence(spm, valid);
         }
     } else if (mSensorFusion.matchesDriver(handle)) {
         static constexpr uint16_t kBatchSize = 10u;
@@ -599,6 +707,12 @@ void Service::onStopGUI()
 
 void Service::handleEvent(const CustomMessage::TrackStart& event)
 {
+    // Resume later: a parked run waits for its answer first; starting would lose it.
+    if (mParked || mReplaying) {
+        LOG_WARNING("Start ignored: a parked run is waiting\n");
+        return;
+    }
+
     // We can synchronize the time because we haven't started the track yet,
     // and the GPS could have already updated the current time.
     mTimeTracker.init();
@@ -653,8 +767,9 @@ void Service::handleEvent(const CustomMessage::ManualLap& /*event*/)
         nextStep();
         return;
     }
+    journal(RunVo2::Journal::Type::Lap, mTimeCounter.getCurrent());
     saveLap(LapEnd{});
-    SDK::send_msg<CustomMessage::LapEnded>(mKernel, mTrackData.lapNum);
+    sendGui<CustomMessage::LapEnded>(mTrackData.lapNum);
     notifyLapEnd();
 }
 
@@ -718,6 +833,9 @@ void Service::notifyNewActivity()
 
 void Service::backlightOn(uint32_t timeoutMs)
 {
+    if (mReplaying) {   // a replay is silent
+        return;
+    }
     auto bl = SDK::make_msg<SDK::Message::RequestBacklightSet>(mKernel);
     if (bl) {
         bl->brightness       = 100;
@@ -728,6 +846,9 @@ void Service::backlightOn(uint32_t timeoutMs)
 
 void Service::playBuzzerPattern(uint16_t beepMs, uint8_t count, uint16_t silenceMs, uint8_t volume)
 {
+    if (mReplaying) {   // a replay is silent
+        return;
+    }
     if (count == 0) {
         return;
     }
@@ -760,6 +881,9 @@ void Service::playBuzzerPattern(uint16_t beepMs, uint8_t count, uint16_t silence
 
 void Service::playBuzzerNotes(const SDK::Message::RequestBuzzerPlay::Note notes[], uint8_t count)
 {
+    if (mReplaying) {   // a replay is silent
+        return;
+    }
     if (count > SDK::Message::RequestBuzzerPlay::skMaxNotes) {
         count = SDK::Message::RequestBuzzerPlay::skMaxNotes;
     }
@@ -777,6 +901,9 @@ void Service::playBuzzerNotes(const SDK::Message::RequestBuzzerPlay::Note notes[
 
 void Service::playVibroPattern(SDK::Message::RequestVibroPlay::Effect effect, uint8_t count, uint16_t silenceMs)
 {
+    if (mReplaying) {   // a replay is silent
+        return;
+    }
     if (count == 0) {
         return;
     }
@@ -906,11 +1033,14 @@ void Service::sendInitialInfoToGui()
     }
 
     std::memcpy(mHrThresholds, hrThresholds, sizeof(mHrThresholds));
-    SDK::send_msg<CustomMessage::SettingsUpd>(mKernel, mSettings, mIsImperial, mTimeFormat12h, hrThresholds, CustomMessage::kHrThresholdsCount);
-    SDK::send_msg<CustomMessage::Summary>(mKernel, &mSummary);
-    SDK::send_msg<CustomMessage::Battery>(mKernel, static_cast<uint8_t>(mBatterySoc.get()));
+    sendGui<CustomMessage::SettingsUpd>(mSettings, mIsImperial, mTimeFormat12h, hrThresholds, CustomMessage::kHrThresholdsCount);
+    sendGui<CustomMessage::Summary>(&mSummary);
+    sendGui<CustomMessage::Battery>(static_cast<uint8_t>(mBatterySoc.get()));
     sendVo2Info();
     sendBests(0);
+    if (mParked && !mReplaying && mTrackState == Track::State::INACTIVE) {
+        sendParkedInfo();   // Resume later: the GUI asks what to do with it
+    }
 }
 
 void Service::startTrack(std::time_t utc)
@@ -1048,6 +1178,25 @@ void Service::startTrack(std::time_t utc)
 
     connectSensors();
 
+    // Resume later: a plain run keeps a journal from its start. A run on a structured plan has none
+    // (its engine's state is not replayed), so it cannot be parked.
+    if (!mReplaying) {
+        mDistOffset = 0.0f;
+        mDistRebase = false;
+        mDistFed    = 0.0f;
+        mJournalFlushUtc = utc;
+        if (!mIntervalsMode && !mWorkoutMode) {
+            RunVo2::Journal::Header h;
+            h.startUtc  = static_cast<uint32_t>(utc);
+            h.treadmill = mTreadmill;
+            if (!mJournal.begin(h)) {
+                LOG_WARNING("No journal for this run: it cannot be parked\n");
+            }
+        } else {
+            mJournal.end();
+        }
+    }
+
     ActivityWriter::AppInfo info{};
     info.timestamp = utc;
     info.appVersion = SDK::ParseVersion(BUILD_VERSION).u32;
@@ -1061,7 +1210,7 @@ void Service::startTrack(std::time_t utc)
 
     mTrackState = Track::State::ACTIVE;
 
-    SDK::send_msg<CustomMessage::TrackStateUpd>(mKernel, mTrackState);
+    sendGui<CustomMessage::TrackStateUpd>(mTrackState);
 }
 
 void Service::processTrack()
@@ -1112,7 +1261,7 @@ void Service::processTrack()
             const float dt = (mLastTreadUtc == 0) ? 1.0f : static_cast<float>(nowUtc - mLastTreadUtc);
             mLastTreadUtc  = nowUtc;
             // The cadence counts only while fresh, as for the Form face (updateForm).
-            const uint32_t nowMs = mKernel.sys.getTimeMs();
+            const uint32_t nowMs = this->nowMs();
             const bool fresh = mCadenceSeen && static_cast<uint32_t>(nowMs - mCadenceLastMs) <= kFormFreshMs;
             mTreadEstimator.tick(mRunningCadence.cadenceSpm, fresh && mRunningCadence.cadenceValid, dt);
             mDistanceCounter.add(mTreadEstimator.distanceM());   // cumulative, monotonic
@@ -1177,7 +1326,7 @@ void Service::processTrack()
     }
 
     // Update GUI
-    SDK::send_msg<CustomMessage::TrackDataUpd>(mKernel, mTrackData);
+    sendGui<CustomMessage::TrackDataUpd>(mTrackData);
 
 
     if (mTrackState == Track::State::ACTIVE) {
@@ -1244,7 +1393,7 @@ void Service::processTrack()
                 mTrackData.avgLapSpeed = speedFromTotals(autoLapDistanceM,
                                                          static_cast<float>(mTrackData.lapTime));
                 mTrackData.lapPace     = getPace(mTrackData.avgLapSpeed, mSpeedCounter.getMinValid());
-                SDK::send_msg<CustomMessage::TrackDataUpd>(mKernel, mTrackData);
+                sendGui<CustomMessage::TrackDataUpd>(mTrackData);
             }
 
             LapEnd end;
@@ -1252,7 +1401,7 @@ void Service::processTrack()
                               ? SDK::Fit::LapTrigger::Distance
                               : SDK::Fit::LapTrigger::Time;
             saveLap(end, autoLapDistanceM);
-            SDK::send_msg<CustomMessage::LapEnded>(mKernel, mTrackData.lapNum);
+            sendGui<CustomMessage::LapEnded>(mTrackData.lapNum);
             notifyLapEnd();
         }
 
@@ -1421,7 +1570,7 @@ void Service::stopTrack(bool discard)
         if (!mActivitySummarySerializer.save(mSummary)) {
             LOG_ERROR("Can't save activity summary\n");
         }
-        SDK::send_msg<CustomMessage::Summary>(mKernel, &mSummary);
+        sendGui<CustomMessage::Summary>(&mSummary);
         sendRunStats();
 
         // Save FIT file
@@ -1474,7 +1623,7 @@ void Service::stopTrack(bool discard)
             mVo2Info.windowsUsed  = 0;
             mVo2Info.maxHr        = 0;   // nothing about this run's max is shown
             sendVo2Info();
-            SDK::send_msg<CustomMessage::TreadmillAsk>(mKernel, mTreadEstimateM);
+            sendGui<CustomMessage::TreadmillAsk>(mTreadEstimateM);
             LOG_INFO("Treadmill run: waiting for the distance (estimate %lu m)\n",
                      static_cast<unsigned long>(mTreadEstimateM + 0.5f));
         } else {
@@ -1496,6 +1645,7 @@ void Service::stopTrack(bool discard)
 
     mTrackState  = Track::State::INACTIVE;
     mWorkoutMode = false;
+    mJournal.end();      // Resume later: saved or discarded, the run is no longer kept
     mRunStats.reset();   // the last message to the GUI carried its numbers; the 4 KB goes back
     LOG_INFO("Track stopped. UTC: %u\n", static_cast<uint32_t>(mTimeCounter.getEndValue()));
     LOG_INFO("Time: %u / %u s\n", static_cast<uint32_t>(mTimeCounter.getValueActive()), static_cast<uint32_t>(mTimeCounter.getValueTotal()));
@@ -1504,7 +1654,7 @@ void Service::stopTrack(bool discard)
     LOG_INFO("Heart rate: %.0f / %.0f bpm\n", mHrCounter.getAverage(), mHrCounter.getMaximum());
     LOG_INFO("Ascent/Descent: %.1f / %.1f m\n", mAltitudeCounter.getAscent(), mAltitudeCounter.getDescent());
 
-    SDK::send_msg<CustomMessage::TrackStateUpd>(mKernel, mTrackState);
+    sendGui<CustomMessage::TrackStateUpd>(mTrackState);
 
     // Persist the outdoor stride LUT synchronously before the task tears down
     // (only writes if >= 1 sample was accepted this session). finalise()
@@ -1641,7 +1791,7 @@ void Service::finishTreadmill(float metres)
     if (!mActivitySummarySerializer.save(mSummary)) {
         LOG_ERROR("Can't save activity summary\n");
     }
-    SDK::send_msg<CustomMessage::Summary>(mKernel, &mSummary);
+    sendGui<CustomMessage::Summary>(&mSummary);
 
     closeActivity(mPendingTrack);
     LOG_INFO("Treadmill run saved: %lu m (estimate %lu m, entered %lu m, accepted %u, learned %u)\n",
@@ -1690,6 +1840,9 @@ void Service::updateBests(uint32_t runUtc)
 
 void Service::sendBests(uint8_t newMask)
 {
+    if (mReplaying) {
+        return;
+    }
     if (auto msg = SDK::make_msg<CustomMessage::BestsUpd>(mKernel)) {
         for (uint8_t i = 0; i < RunVo2::Bests::kCount && i < 3; ++i) {
             msg->ms[i]  = mBests.at(i).ms;
@@ -1712,6 +1865,7 @@ void Service::pauseTrack(bool pause)
     }
 
     if (pause && mTrackState == Track::State::ACTIVE) {
+        journal(RunVo2::Journal::Type::Pause, mTimeCounter.getCurrent());
         mTimeCounter.pause();
         mDistanceCounter.pause();
         mSpeedCounter.pause();
@@ -1727,12 +1881,13 @@ void Service::pauseTrack(bool pause)
 
         mTrackState = Track::State::PAUSED;
         LOG_INFO("Track paused. UTC: %u\n", static_cast<uint32_t>(mTimeCounter.getCurrent()));
-        SDK::send_msg<CustomMessage::TrackStateUpd>(mKernel, mTrackState);
+        sendGui<CustomMessage::TrackStateUpd>(mTrackState);
 
         buildPartialSummary();
-        SDK::send_msg<CustomMessage::Summary>(mKernel, &mSummary);
+        sendGui<CustomMessage::Summary>(&mSummary);
         sendRunStats();
     } else if (!pause && mTrackState == Track::State::PAUSED) {
+        journal(RunVo2::Journal::Type::Resume, mTimeCounter.getCurrent());
         mTimeCounter.resume();
         mDistanceCounter.resume();
         mSpeedCounter.resume();
@@ -1760,7 +1915,7 @@ void Service::pauseTrack(bool pause)
 
         mTrackState = Track::State::ACTIVE;
         LOG_INFO("Track resumed. UTC: %u\n", static_cast<uint32_t>(mTimeCounter.getCurrent()));
-        SDK::send_msg<CustomMessage::TrackStateUpd>(mKernel, mTrackState);
+        sendGui<CustomMessage::TrackStateUpd>(mTrackState);
     }
 }
 
@@ -1908,14 +2063,14 @@ void Service::onIntervalsStepEnded(SDK::Workout::Engine::Change how)
         mTrackData.intervalsMode = false;
 
         notifyStepChange();
-        SDK::send_msg<CustomMessage::IntervalsWorkoutCompleted>(mKernel);
+        sendGui<CustomMessage::IntervalsWorkoutCompleted>();
         return;
     }
 
     // Every change of phase alerts the same way, whether the phase ran out
     // or the runner moved on with R2.
     updateIntervalsData();
-    SDK::send_msg<CustomMessage::IntervalsPhaseAlert>(mKernel, mTrackData.intervals);
+    sendGui<CustomMessage::IntervalsPhaseAlert>(mTrackData.intervals);
     notifyStepChange();
 }
 
@@ -2061,7 +2216,7 @@ void Service::sendWorkoutList()
         && !mSchedule.isCompleted(mLibrary.entry(t).date, mLibrary.entry(t).file)) {
         today = static_cast<uint16_t>(t);
     }
-    SDK::send_msg<CustomMessage::WorkoutList>(mKernel, &mLibrary, today);
+    sendGui<CustomMessage::WorkoutList>(&mLibrary, today);
 }
 
 bool Service::readWorkout(uint16_t index)
@@ -2086,7 +2241,7 @@ void Service::handleEvent(const CustomMessage::WorkoutDetailsRequest& event)
 {
     // Only before a run: during one, mProgram holds the workout being run.
     const bool ok = mTrackState == Track::State::INACTIVE && readWorkout(event.index);
-    SDK::send_msg<CustomMessage::WorkoutDetails>(mKernel, event.index, ok ? &mProgram : nullptr);
+    sendGui<CustomMessage::WorkoutDetails>(event.index, ok ? &mProgram : nullptr);
 }
 
 bool Service::startWorkout(uint16_t index)
@@ -2228,7 +2383,7 @@ void Service::onWorkoutStepEnded(SDK::Workout::Engine::Change how)
         // The run carries on as a free run, as after Intervals.
         endWorkout();
         notifyStepChange();
-        SDK::send_msg<CustomMessage::IntervalsWorkoutCompleted>(mKernel);
+        sendGui<CustomMessage::IntervalsWorkoutCompleted>();
         return;
     }
 
@@ -2492,7 +2647,7 @@ void Service::sendRunStats()
     if (mRunStats) {
         stats = mRunStats->result();
     }
-    SDK::send_msg<CustomMessage::RunStatsUpd>(mKernel, stats);
+    sendGui<CustomMessage::RunStatsUpd>(stats);
     if (stats.activeSec > 0) {
         // Integers only. docs/experiments/fit_detail_report.py --log reads this line back.
         LOG_INFO("Run detail: %lu s; zones %lu/%lu/%lu/%lu/%lu/%lu s; best %lu/%lu/%lu ms; "
@@ -2513,7 +2668,7 @@ void Service::updateForm()
 {
     // Unsigned delta: the ms clock wraps. The sensor stamps nothing of its own, so a stalled
     // one would otherwise leave its last value on the screen and in every record.
-    const uint32_t nowMs = mKernel.sys.getTimeMs();
+    const uint32_t nowMs = this->nowMs();
     const bool fresh     = mCadenceSeen && static_cast<uint32_t>(nowMs - mCadenceLastMs) <= kFormFreshMs;
     mFormCadenceOk       = fresh && mRunningCadence.cadenceValid && mRunningCadence.cadenceSpm > 0.0f;
 
@@ -2554,7 +2709,7 @@ void Service::updateForm()
 
 void Service::feedVo2()
 {
-    const uint32_t nowMs = mKernel.sys.getTimeMs();
+    const uint32_t nowMs = this->nowMs();
     // Unsigned deltas: the ms clock wraps.
     const bool hrFresh    = mHrSeen && static_cast<uint32_t>(nowMs - mHrLastMs) <= kVo2FreshMs;
     const bool speedFresh = mSpeedSeen && static_cast<uint32_t>(nowMs - mSpeedLastMs) <= kVo2FreshMs;
@@ -2871,7 +3026,7 @@ void Service::ingestSharedRuns(RunVo2::RunSource src)
 void Service::sendVo2Info()
 {
     fillVo2Page();
-    SDK::send_msg<CustomMessage::Vo2Upd>(mKernel, mVo2Info);
+    sendGui<CustomMessage::Vo2Upd>(mVo2Info);
 }
 
 void Service::fillVo2Page()
@@ -3089,4 +3244,217 @@ void Service::closeVo2Log(bool remove)
         mVo2LogFile->remove();
     }
     mVo2LogFile.reset();
+}
+
+
+// -- Resume later (docs/NOTES.md, "Resume later") ------------------------------------------------
+//
+// A paused plain run can be parked: its journal (what fed the run: every sensor sample, tick, pause,
+// resume and lap, with the watch's clock) is kept, and its .fit is removed unfinished, so nothing is
+// registered. When the app opens, the journal is replayed through the same code, a slice at a time,
+// and the run comes back paused. The .fit is written again as it replays and finished at Save & End.
+
+void Service::journal(RunVo2::Journal::Type type, std::time_t utc, float f0, float f1, float f2,
+                      uint8_t b0, uint8_t b1, uint8_t b2)
+{
+    // A replay rewrites its own records, as it reads them (replaySlice).
+    if (mReplaying || mTrackState == Track::State::INACTIVE || !mJournal.active()) {
+        return;
+    }
+    RunVo2::Journal::Event e;
+    e.type = type;
+    e.ms   = mKernel.sys.getTimeMs();
+    e.utc  = static_cast<uint32_t>(utc);
+    e.f[0] = f0;
+    e.f[1] = f1;
+    e.f[2] = f2;
+    e.b[0] = b0;
+    e.b[1] = b1;
+    e.b[2] = b2;
+    mJournal.add(e);
+}
+
+void Service::parkTrack()
+{
+    using Code = CustomMessage::ParkResult::Code;
+    Code why = Code::Ok;
+    if (mReplaying || mTrackState != Track::State::PAUSED) {
+        why = Code::NotPaused;
+    } else if (mIntervalsMode || mWorkoutMode || mAwaitingDistance) {
+        why = Code::NotPlain;
+    } else if (!mJournal.active() || mJournal.failed()) {
+        why = Code::NoJournal;
+    } else if (!mJournal.park(static_cast<uint32_t>(mTimeCounter.getCurrent()))) {
+        why = Code::NoJournal;
+    }
+    if (why != Code::Ok) {
+        LOG_WARNING("Resume later refused (%u)\n", static_cast<unsigned>(why));
+        SDK::send_msg<CustomMessage::ParkResult>(mKernel, why);
+        return;
+    }
+
+    // Parked: the run lives in the journal. The half-written .fit must never be registered, so it is
+    // removed (as a discarded run's is), and the calibrator is not finalised: the replay learns the
+    // same samples again.
+    mActivityWriter.discard();
+    closeVo2Log(true);
+    mTrackState  = Track::State::INACTIVE;
+    mWorkoutMode = false;
+    mRunStats.reset();
+    mParked = false;   // nothing to answer in this life of the app; the next opening asks
+    LOG_INFO("Run parked. UTC: %u\n", static_cast<uint32_t>(mTimeCounter.getCurrent()));
+    disconnect();
+    SDK::send_msg<CustomMessage::ParkResult>(mKernel, Code::Ok);
+}
+
+void Service::checkParked()
+{
+    mParked = mJournal.parked(mParkedHeader);
+    if (mParked) {
+        LOG_INFO("A parked run is waiting (started %u, parked %u)\n",
+                 static_cast<unsigned>(mParkedHeader.startUtc), static_cast<unsigned>(mParkedHeader.parkedUtc));
+    }
+}
+
+void Service::sendParkedInfo()
+{
+    const std::time_t now = mTimeTracker.getExpectedUTC();
+    auto msg = SDK::make_msg<CustomMessage::ParkedRunInfo>(mKernel);
+    if (!msg) {
+        return;
+    }
+    const uint32_t parked = mParkedHeader.parkedUtc;
+    msg->agoMin = static_cast<uint32_t>(now) > parked ? (static_cast<uint32_t>(now) - parked) / 60u : 0u;
+    msg.send();
+}
+
+void Service::handleEvent(const CustomMessage::ParkedRunAnswer& event)
+{
+    if (!mParked || mReplaying || mTrackState != Track::State::INACTIVE) {
+        return;
+    }
+    if (!event.resume) {
+        mJournal.end();   // Discard: the run goes, and no file was ever made
+        mParked = false;
+        LOG_INFO("The parked run was discarded\n");
+        return;
+    }
+    beginReplay();
+}
+
+void Service::beginReplay()
+{
+    using Code = CustomMessage::ParkResult::Code;
+    mTimeTracker.init();
+
+    RunVo2::Journal::Header h;
+    if (!mJournal.beginReplay(h)) {
+        LOG_ERROR("The parked run's journal cannot be read: it is dropped\n");
+        mJournal.end();
+        mParked = false;
+        SDK::send_msg<CustomMessage::ParkResult>(mKernel, Code::NoJournal);
+        return;
+    }
+
+    mReplaying    = true;
+    mReplayMs     = 0;
+    mReplayDone   = 0;
+    mTreadmill    = h.treadmill;
+    mIntervalsMode    = false;
+    mWorkoutRequested = CustomMessage::TrackStart::kNoWorkout;
+    mHrSeen = mSpeedSeen = mGradeSeen = false;
+    mDistOffset = 0.0f;
+    mDistRebase = false;
+    mDistFed    = 0.0f;
+
+    // The same start as the first time: the .fit gets the same name and starts at the same instant.
+    startTrack(static_cast<std::time_t>(h.startUtc));
+    LOG_INFO("Replaying the parked run\n");
+}
+
+void Service::replaySlice()
+{
+    // A few hundred records between messages: about a tenth of a second of work on the watch.
+    constexpr uint32_t kRecordsPerSlice = 300;
+    for (uint32_t i = 0; i < kRecordsPerSlice; ++i) {
+        RunVo2::Journal::Event e;
+        if (!mJournal.next(e)) {
+            endReplay(true);
+            return;
+        }
+        mJournal.rewrite(e);
+        applyEvent(e);
+        ++mReplayDone;
+    }
+}
+
+void Service::applyEvent(const RunVo2::Journal::Event& e)
+{
+    using T = RunVo2::Journal::Type;
+    mReplayMs = e.ms;
+    switch (e.type) {
+    case T::Tick:
+        mTimeCounter.add(static_cast<std::time_t>(e.utc));
+        processTrack();
+        break;
+    case T::Pause:
+        pauseTrack(true);
+        break;
+    case T::Resume:
+        pauseTrack(false);
+        break;
+    case T::Lap:
+        saveLap(LapEnd{});
+        break;
+    case T::Loc:      applyLoc(e.b[0] != 0, e.f[0], e.f[1], e.f[2], e.utc); break;
+    case T::Speed:    applySpeed(e.f[0], e.b[0] != 0, e.b[1] != 0); break;
+    case T::Grade:    applyGrade(e.f[0], e.b[0] != 0); break;
+    case T::Dist:     applyDist(e.f[0], e.utc); break;
+    case T::Pressure: applyPressure(e.f[0], e.f[1]); break;
+    case T::Hr:       applyHr(e.f[0], e.f[1], e.b[0], e.b[1], e.b[2]); break;
+    case T::Cadence:  applyCadence(e.f[0], e.b[0] != 0); break;
+    case T::Battery:  applyBattery(e.f[0]); break;
+    case T::BatteryV: applyBatteryVoltage(e.f[0]); break;
+    }
+}
+
+void Service::endReplay(bool completed)
+{
+    const uint32_t records = mReplayDone;
+    mReplaying = false;
+
+    if (!completed) {
+        // The app is closing: the parked run stays parked, and what the replay made is thrown away.
+        mJournal.abortReplay();
+        mActivityWriter.discard();
+        closeVo2Log(true);
+        mTrackState  = Track::State::INACTIVE;
+        mWorkoutMode = false;
+        mRunStats.reset();
+        LOG_INFO("Replay stopped after %u records; the run stays parked\n", static_cast<unsigned>(records));
+        return;
+    }
+
+    if (!mJournal.finishReplay()) {
+        // The run goes on, but cannot be parked again.
+        LOG_WARNING("The journal cannot be carried on: this run cannot be parked again\n");
+    }
+    mParked = false;
+
+    // A run parked while paused comes back paused; a journal that ends otherwise (it was cut short) is
+    // paused now, so it never runs on by itself.
+    if (mTrackState == Track::State::ACTIVE) {
+        pauseTrack(true);
+    }
+    // The odometer may have started again: the first live sample sets the offset (see applyDist).
+    mDistRebase = true;
+    mJournalFlushUtc = mTimeTracker.getExpectedUTC();
+    LOG_INFO("Replayed %u records; the run is back, paused\n", static_cast<unsigned>(records));
+
+    sendGui<CustomMessage::TrackStateUpd>(mTrackState);
+    sendGui<CustomMessage::TrackDataUpd>(mTrackData);
+    buildPartialSummary();
+    sendGui<CustomMessage::Summary>(&mSummary);
+    sendRunStats();
+    sendVo2Info();
 }
