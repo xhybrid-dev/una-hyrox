@@ -1418,7 +1418,8 @@ see "Energy start", "Energy end" and "Readiness".
 - The rule is shared, in the link (`EnergySession`, `energyAtStart`, `energyAtEnd`): Energy and this
   morning's readiness at the first timer start; Energy again at the stop (Race: at the finish, so an
   undone finish reads it again; X Run's treadmill run: at the stop, not after the distance is
-  entered). If readiness settled during the session, the end takes it.
+  entered; X Run's parked run: its first start's, kept in the journal, X Run NOTES "Resume later").
+  If readiness settled during the session, the end takes it.
 - Each app reads the file with its own SafeFile, 192 bytes on the stack, at the start and the stop
   only.
 - `energy_end` can be up to 5 minutes old (X Energy writes a changing Energy at most every 5).

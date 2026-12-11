@@ -220,7 +220,8 @@ last night and this morning's readiness. It is the file's only writer, and rewri
   start and at the stop (`Service::readEnergy()`, its own `SafeFile`, 192 bytes on the stack) and
   writes three **session** developer fields: `energy_start`, `energy_end`, `readiness` (UInt8, whole
   points; numbers 20, 21 and 22 in every app; 0xFF, FIT's invalid, without a fresh file). The UNA
-  app should show each as a card ("Energy start", "Energy end", "Readiness").
+  app should show each as a card ("Energy start", "Energy end", "Readiness"). X Run's parked run
+  keeps its first start's figures in its journal (Run NOTES "Resume later").
 - **Streak** reads it for Your numbers (an Energy row and, in the morning, a Readiness row).
 - The format, the write policy and the glance: X Energy NOTES "SL3".
 

@@ -1267,3 +1267,14 @@ the odometer restarted or carried on. **Unverified on a watch.**
    battery sample may differ from the first life after the first (none seen in the simulator's runs).
 6. A paused run left open on the paused menu is unchanged; force-stopping the app (`COMMAND_APP_STOP`)
    while replaying keeps the run parked.
+
+### X Energy's figures in a resumed run (11 December 2026; X Energy SL3)
+
+A run reads X Energy's `energy_now.json` at its first start (`energy_start`, `readiness`) and at the
+stop (`energy_end`; hybridx-link "Energy in the FIT files"). A replay goes through `startTrack` again,
+which would have read Energy at the resume, perhaps hours later. So the journal's header keeps the
+first start's figures (bytes 20 and 21, each as points plus one, so 0, as in a journal written before,
+reads as none; `RunJournal.TheHeaderKeepsTheStartsEnergy`), `startTrack` does not read while
+replaying, and `beginReplay` puts them back; the stop reads Energy as usual. Checked in the simulator:
+`sim_resume.sh 40 20` with a pretend X Energy at 80 until the park and 50 after gave `energy_start` 80,
+`energy_end` 50, readiness 63, and the replay was still identical to the live file.

@@ -1048,7 +1048,10 @@ void Service::startTrack(std::time_t utc)
     // Reset data
     mTrackData = {};
     // X Energy's Energy and this morning's readiness as the run starts (none without a fresh file).
-    HybridXLink::energyAtStart(readEnergy(), mEnergy);
+    // A parked run being replayed keeps its first start's, from the journal (beginReplay).
+    if (!mReplaying) {
+        HybridXLink::energyAtStart(readEnergy(), mEnergy);
+    }
 
     mTimeCounter.reset();
     mTimeCounter.add(utc);
@@ -1187,8 +1190,10 @@ void Service::startTrack(std::time_t utc)
         mJournalFlushUtc = utc;
         if (!mIntervalsMode && !mWorkoutMode) {
             RunVo2::Journal::Header h;
-            h.startUtc  = static_cast<uint32_t>(utc);
-            h.treadmill = mTreadmill;
+            h.startUtc    = static_cast<uint32_t>(utc);
+            h.treadmill   = mTreadmill;
+            h.energyStart = mEnergy.energyStart;
+            h.readiness   = mEnergy.readiness;
             if (!mJournal.begin(h)) {
                 LOG_WARNING("No journal for this run: it cannot be parked\n");
             }
@@ -3366,6 +3371,10 @@ void Service::beginReplay()
     mDistOffset = 0.0f;
     mDistRebase = false;
     mDistFed    = 0.0f;
+    // X Energy's figures from the first start, not from now (startTrack skips its read while replaying).
+    mEnergy = {};
+    mEnergy.energyStart = h.energyStart;
+    mEnergy.readiness   = h.readiness;
 
     // The same start as the first time: the .fit gets the same name and starts at the same instant.
     startTrack(static_cast<std::time_t>(h.startUtc));
