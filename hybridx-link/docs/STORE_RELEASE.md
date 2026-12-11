@@ -706,3 +706,45 @@ that app's `*-store-zip` in CI, and the packager refuses a binary whose version 
 - **X Run** gains one line (after Treadmill mode): "**Resume later:** pause for a coffee, leave the app, and carry on
   where you left off next time." Added to its text above.
 - The others stand as they are. X Energy's rows and fields are not claimed until X Energy is on the store.
+
+### Checked on 11 December 2026, before the tags
+
+- **All 16 host suites** pass as CI runs them (Race, Streak, Intervals' two, the link, Trail, Run, Weigh-in, Trail Quest,
+  Knitting, X Sauna, Ride, Workout, X Training, X Energy, Hybrid Clock), and the five copy checks.
+- **The family check, 56 of 56:** X Training, Run, Race, Trail, Workout three times and Ride save into one shared folder; each
+  Streak line, each app's form after its save and Streak's fitness, fatigue and form match their references; each `.fit`
+  carries the pretend X Energy's Energy at start and end and readiness 63; Streak counts all eight once, as their own kinds,
+  and reads Energy 71 and readiness 63. The first run of it failed from X Run on: Resume later's new menu row (from main)
+  had moved Save & End one press down, and the script held R1 on Summary. The script, and X Run's `sim_run.sh`, now press
+  past it (X Run NOTES "Resume later").
+- **X Training** with its new Treadmill or GPS screen: `sim_plan.sh` (13 laps, every record's target pace its step's, the
+  link entry), `TREADMILL=1 sim_plan.sh` (belt x time on every designated lap, no positions, 810 m in the link) and
+  `sim_treadmill_free.sh` (the entered 190 m in the file and the link).
+- **X Run** `sim_run.sh 30` (saved, the link entry) and `DISCARD=1` (no `.fit`).
+- **Hybrid Clock 1.0.1:** `load_check.sh` (the GUI's own clock about 100 ms before the service's; one family read on a cold
+  start), `sim_face.sh` (full, banked, rest, empty, night), `capture_face.sh`, `audit.sh`; built for the watch at
+  `-DBUILD_VERSION=1.0.1` and its packager passed with `--expect-version 1.0.1` (App ID `31E3682E63589904` in every place).
+  As before, that local zip is a compile check only.
+- **CI** green on `5e39c63` (watch builds, every store package as a dry run, host tests).
+
+### The tags (Jon's: this session may not push tags)
+
+On GitHub: the repository, **Releases**, **Draft a new release**. For each tag below: **Choose a tag**, type it, **Create
+new tag on publish**; **Target** the branch `claude/trusting-knuth-wwpbda` at its newest commit; the title as given;
+**Publish release**. Each tag starts its own *Watch builds* run (the **Actions** tab, about ten minutes), and that run's
+`*-store-zip` artifact is the zip to upload.
+
+| Tag | Title | Artifact |
+|---|---|---|
+| `run-v1.2.0` | X Run 1.2.0 | `run-store-zip` (`HybridXRun-1.2.0.zip`; ignore its glance zip, the VO2max Glance is unchanged) |
+| `training-v1.3.0` | X Training 1.3.0 | `training-store-zip` |
+| `apps-v1.2.0` | HybridX Race 1.2.0 | `race-store-zip` |
+| `race-v1.2.0` | (optional, a label on the same commit, as `race-v1.1.0`) | none |
+| `trail-v1.3.0` | X Trail 1.3.0 | `trail-store-zip` |
+| `workout-v1.1.0` | X Workout 1.1.0 | `workout-store-zip` |
+| `ride-v1.1.0` | X Ride 1.1.0 | `ride-store-zip` |
+| `streak-v1.3.0` | X Streak 1.3.0 | `streak-store-zip` (`HybridXStreak-1.3.0.zip` only; leave the glance's) |
+| `clock-v1.0.1` | Hybrid Clock 1.0.1 | `clock-store-zip` |
+
+**Before uploading:** the UNA app check above (an outdoor X Run activity: is there an empty "Distance estimate" card?), and
+the usual USB check of each tag's own `.uapp` (release-day step 5). The release notes are "What's new" above.
