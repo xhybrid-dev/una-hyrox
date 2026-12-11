@@ -1,92 +1,166 @@
-# X Energy 1.0.0: the store listing
+# X Energy 1.0.0 and X Energy Glance 1.0.0: the store listings, paste-ready
 
 For Jon, to copy into the portal. Drafted 11 December 2026 at Gate SL3, from Jon's request for a concise description,
 and finished at SL5 (NOTES "SL5"). Every claim was checked against the app as it is (NOTES "SL2", "SL3", "Energy's five
-words") and against X Energy's wellness rules (below). **Upload only after Gate SL5** (`docs/WATCH_TEST.md`, "Gate SL5"):
-Jon's week with the final build alongside the store's X apps.
+words") and against X Energy's wellness rules (the end of this file). The text is in plain-text boxes, ready to paste.
+**Upload only after Gate SL5** (`docs/WATCH_TEST.md`, "Gate SL5"): Jon's week with the final build beside the store's
+X apps.
 
-Two listings, each with its own App ID from the portal (11 December 2026):
+| Listing | App ID (the portal's) | Package (CI artifact) | Needs |
+|---|---|---|---|
+| X Energy | `A2D0E516924D45FE` | `XEnergy-1.0.0.zip` (`energy-store-zip`) | |
+| X Energy Glance | `136B65C77CA54C9A` | `XEnergyGlance-1.0.0.zip` (`energy-glance-store-zip`) | X Energy |
 
-| Listing | App ID | Needs |
+One tag, `energy-v1.0.0`, makes both packages.
+
+## What Jon does (Claude's session cannot push tags, and the upload is yours)
+
+1. **Gate SL5 first** (`docs/WATCH_TEST.md`).
+2. **Make the tag on GitHub.** Open the repository, **Releases**, **Draft a new release**; **Choose a tag**: type
+   `energy-v1.0.0` and choose **Create new tag on publish**; **Target**: branch `claude/trusting-knuth-wwpbda`, at its
+   newest commit (Claude says which commit); **Title** "X Energy 1.0.0"; **Publish release**.
+3. **Wait about ten minutes** for *Watch builds* on that tag (the **Actions** tab). On the tag's run page download
+   **energy-store-zip** and **energy-glance-store-zip**. The run fails, rather than make a package, if the version is not
+   1.0.0 or an App ID is a development one.
+4. **Upload the app first**, then the glance (it needs the app). For each listing on the portal: its **Version** tab,
+   **Upload New**, choose the **zip itself** (not its contents), **Release**, **Confirm and Publish**. Paste the name,
+   descriptions and release notes below, and add the listing images.
+5. **Move your own watch to the store's install**, once the store has approved them:
+   - over USB, copy `Apps/XEnergy/Data` to the computer, then delete the folders `Apps/XEnergy` and `Apps/XEnergyGlance`
+     (two copies of X Energy would both start at boot and both write `energy_now.json`);
+   - install X Energy and its glance from the store, through the UNA app on the phone;
+   - over USB, copy the `Data` folder into `Apps/A2D0E516924D45FE/`, then restart the watch. Without it X Energy learns
+     again for three nights.
+
+## The upload (what goes where)
+
+| Portal | X Energy | X Energy Glance |
 |---|---|---|
-| X Energy | `A2D0E516924D45FE` | |
-| X Energy Glance | `136B65C77CA54C9A` | X Energy |
+| The listing's zip (Version tab, Upload New) | `XEnergy-1.0.0.zip` | `XEnergyGlance-1.0.0.zip` |
+| Icon and screenshots | inside the zip: `icon.png` and `previews/` (eight 480 × 480 screens) | inside the zip: `icon.png` and `previews/` (four) |
+| Listing images, all 1080 × 1080 | `docs/store/`: `01-banner.png` first, then `02` to `06` | `docs/store/glance/`: `01-banner.png` first, then `02` to `04` |
+| A wide image, if a slot wants one | `docs/store/01-banner-wide.png` (1920 × 1080) | `docs/store/glance/01-banner-wide.png` |
+| Name, short and long description, release notes | below | below |
+
+---
+
+# X Energy
 
 ## Name
 
+```
 X Energy
+```
 
-## Short description
+## Short description (143 characters)
 
+```
 An all-day Energy score from 0 to 100, with sleep, naps and rest found by themselves and a readiness score each morning. Works with the X apps.
+```
 
-## Longer description
+## Long description
 
+```
 Your energy, all day, with nothing to press.
 
-- **Energy, 0 to 100.** It rises while you sleep and rest, and falls as you go, faster in hard efforts. One word sums it up: Drained, Low, Balanced, Energised or Fully charged.
-- **Sleep, found by itself.** When you fell asleep and woke, time asleep against the sleep you need, wakings, and your sleeping heart rate against your normal. Naps and rest count too.
-- **Readiness each morning,** 0 to 100, and what held it back: a short night, sleep debt or a raised sleeping heart rate.
-- **Trends:** time asleep, sleeping heart rate, Energy on waking, and how regular your sleep is.
-- **Across the X family:** X Run, X Training, X Trail, X Workout, X Ride and HybridX Race save your Energy at the start and end of each session, and X Streak shows your Energy and readiness. Add the X Energy Glance to see it on the glances screen.
-- Learns your normal over the first three nights. Your data stays on the watch.
-- Reads your heart rate all day: expect about a week per charge. Battery saver reads it less often in the day.
+- Energy, 0 to 100. It rises while you sleep and rest, and falls as you go, faster in hard efforts. One word sums it up: Drained, Low, Balanced, Energised or Fully charged.
+- Sleep, found by itself. When you fell asleep and woke, time asleep against the sleep you need, wakings, and your sleeping heart rate against your normal. Naps and rest count too.
+- Readiness each morning, 0 to 100, and what held it back: a short night, sleep debt or a raised sleeping heart rate.
+- Trends: time asleep, sleeping heart rate, Energy on waking, and how regular your sleep is.
+- A morning check-in, if you want one: how you feel, and what might explain it.
+- Works with the X family. X Run, X Training, X Trail, X Workout, X Ride and HybridX Race save your Energy at the start and end of each session, and X Streak shows your Energy and readiness. Add the X Energy Glance to see it on the glances screen.
 
-A wellness app, not a medical device.
+It learns your normal over the first three nights. It reads your heart rate all day: expect about a week per charge, and Battery saver reads it less often in the day. Your data stays on the watch.
 
-## The glance's listing
+A wellness app, not a medical device. Made by HybridX.
+```
 
-**Short description:** Your Energy at a glance: the number, its word and the Energy you woke on. Needs X Energy.
+## Release notes (1.0.0)
 
-**Longer description:** X Energy's figures on the glances screen: Energy from 0 to 100 with a bar in its colour, and a
-line that says where it stands (Drained, Low, Balanced, Energised or Fully charged) and the Energy you woke on. Before
-noon it shows how long you slept and this morning's readiness. Needs the X Energy app, which works it all out; the
-glance only reads it.
+```
+First release.
+- An all-day Energy score, sleep and naps found by themselves, and readiness each morning.
+- Trends, a morning check-in, and Battery saver.
+- Works with the X apps: your Energy in each session, and in X Streak.
+```
 
-## What goes in each listing
+## The eight screenshots (in the zip, in this order)
 
-Both zips come from CI on the tag `energy-v1.0.0` (`Utilities/pack-store-zip.sh`, and `--glance`): artifacts
-`energy-store-zip` (`XEnergy-1.0.0.zip`) and `energy-glance-store-zip` (`XEnergyGlance-1.0.0.zip`). Each holds the
-`.uapp`, the manifest (its description is the short description above, the glance's the longer one), the icon and the
-previews.
+1. `1-energy` Home: Energy 71, Energised, the day so far, readiness 57
+2. `2-last-night` Last night: time asleep against the need, the times, readiness
+3. `3-sleep` The night's detail: time awake, wakings, efficiency, Energy from bed to waking, the week's sleep debt
+4. `4-today` Today: Energy since waking, resting heart rate against normal, naps, rest and raised heart rate
+5. `5-asleep` Trends: time asleep across the week, against the need
+6. `6-waking` Trends: Energy on waking
+7. `7-feel` The morning check-in
+8. `8-settings` Settings: Battery saver and the sleep need
 
-**X Energy:**
-- icon: `Resources/icon_60x60.png` (the Charge colourway: a crescent moon and a bolt on lime; the 1024 px master is
-  `hybridx-link/docs/brand/icons/energy-1024.png`);
-- previews, in this order (`Resources/previews/`, from `docs/experiments/store_previews.sh`): 1 Energy (Home),
-  2 Last night, 3 the night's detail, 4 Today, 5 Time asleep, 6 Energy on waking, 7 the check-in, 8 Settings;
-- store images (`docs/store/`): `01-banner.png` (1920 × 1080) first, then the five cards: Energy all day, Sleep found
-  by itself, Ready each morning, Your trends, Works with your X apps.
+They are the app on Jon's own week, whose nights were short of 8 hours ("3h 06m short of need"): real, not staged.
 
-**X Energy Glance:**
-- icon: `Resources/Glance/icon_60x60.png` (the glyph reversed onto night black);
-- previews (`Resources/Glance/previews/`, from `glance_preview.py --store`): 1 the morning (slept, readiness),
-  2 the afternoon (Energised), 3 the evening (Balanced), 4 learning (night 2 of 3);
-- store images (`docs/store/glance/`): the banner, then three cards.
+## The listing images (`docs/store/`, in this order)
 
-The previews are the app on Jon's own probe week, so the nights are short against an 8-hour need ("3h 06m short of
-need"): real, not staged.
+1. `01-banner.png` X ENERGY: "Your energy, all day." (square; `01-banner-wide.png` is the wide one)
+2. `02-energy-all-day.png` ENERGY, ALL DAY
+3. `03-sleep-found-by-itself.png` SLEEP, FOUND BY ITSELF
+4. `04-ready-each-morning.png` READY EACH MORNING
+5. `05-your-trends.png` YOUR TRENDS
+6. `06-works-with-your-x-apps.png` WORKS WITH YOUR X APPS: which apps save your Energy, X Streak, and the glance
 
-## Jon's steps on release day
+---
 
-1. **Gate SL5 first** (`docs/WATCH_TEST.md`).
-2. **Tag** `energy-v1.0.0` on the branch's newest commit, in GitHub Releases (this session may not push tags). CI then
-   builds both zips with `--expect-version 1.0.0`, which refuses a stale build or a development App ID.
-3. **Upload the app first**, then the glance, which needs it: X Energy (`A2D0E516924D45FE`), then X Energy Glance
-   (`136B65C77CA54C9A`). Paste the name, descriptions and images from this file.
-4. **On your own watch**, once the store has approved them, move from the USB install to the store's:
-   - over USB, copy `Apps/XEnergy/Data` to the computer, then delete the folder `Apps/XEnergy` (two copies would
-     both start at boot and both write `energy_now.json`);
-   - install X Energy and its glance from the store;
-   - over USB, copy the `Data` folder into `Apps/A2D0E516924D45FE/`, then restart the watch. Without it X Energy
-     learns again for three nights.
+# X Energy Glance
+
+## Name
+
+```
+X Energy Glance
+```
+
+## Short description (89 characters)
+
+```
+Your Energy at a glance: the number, its word and the Energy you woke on. Needs X Energy.
+```
+
+## Long description
+
+```
+X Energy's figures on the glances screen: Energy from 0 to 100 with a bar in its colour, and a line that says where it stands (Drained, Low, Balanced, Energised or Fully charged) and the Energy you woke on. Until noon it shows how long you slept and this morning's readiness.
+
+Needs the X Energy app, which works it all out; the glance only reads it. Made by HybridX.
+```
+
+## Release notes (1.0.0)
+
+```
+First release.
+```
+
+## The four screenshots (in the zip, in this order)
+
+1. `1-morning` Before noon: Energy 81, slept 5h59, readiness 63
+2. `2-afternoon` Energy 68, Energised, woke on 81
+3. `3-evening` Energy 42, Balanced
+4. `4-learning` The first nights: learning, night 2 of 3
+
+## The listing images (`docs/store/glance/`, in this order)
+
+1. `01-banner.png` X ENERGY GLANCE: "Your Energy, at a glance." (square; `01-banner-wide.png` is the wide one)
+2. `02-your-energy-at-a-glance.png` YOUR ENERGY, AT A GLANCE
+3. `03-how-you-slept.png` HOW YOU SLEPT
+4. `04-needs-x-energy.png` NEEDS X ENERGY
+
+---
 
 ## Checked against the app and the rules
 
 - Never "Body Battery" (Garmin's), never "stress", no sleep stages, nothing diagnosed (X Energy's rules; NOTES "SL1").
 - "About a week per charge": Gate SL0 (11 nights, about 7 days instead of 9) and Gate SL2 (about 7.5 days). What Battery
-  saver gives is not yet measured, so the listing makes no claim for it.
+  saver gives is not yet measured, so the listing makes no claim for it beyond "less often".
 - "Your data stays on the watch": X Energy writes only its own `Data/` folder and `energy_now.json` in the shared folder,
   which only the X apps read. Nothing syncs (NOTES "Risks", 7).
+- The check-in is optional and asks how you feel and what might explain it (NOTES "SL2"; the screen is `7-feel`).
 - The family's names are as the watch shows them (CLAUDE.md, "Names on the watch"): X Run, X Trail, X Ride, X Workout,
   X Streak, X Training, HybridX Race.
+- The short descriptions are the manifests' (the app's `Resources/app-manifest.json` adds "A wellness app, not a medical
+  device."); the glance's manifest carries its long description.

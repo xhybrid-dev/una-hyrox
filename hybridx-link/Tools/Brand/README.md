@@ -73,7 +73,8 @@ python3 hybridx-link/Tools/Brand/make_icons.py
 ## The store images (`store_images.py`)
 
 For each listing, into its app's `docs/store/` (a glance's into `docs/store/glance/`):
-- `01-banner.png`, 1920 × 1080: the first image of the listing;
+- `01-banner.png`, 1920 × 1080: the first image of the listing (Hybrid Clock's and X Energy's listings, `"square_banner"`,
+  make it 1080 × 1080 and keep the wide one as `01-banner-wide.png`);
 - `02-…png` onwards, 1080 × 1080: four feature cards, then the family card (the glances have
   two feature cards);
 - plus `hybridx-link/docs/brand/family-banner.png`, the whole family.

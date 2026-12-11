@@ -224,6 +224,7 @@ LISTINGS = {
     # against the app and its wellness rules (never "Body Battery", no stress, no sleep stages, nothing diagnosed).
     "energy": {
         "title": "X ENERGY", "kicker": "For UNA Watch",
+        "square_banner": True, "square_title": ["X ENERGY"],
         "tagline": "Your energy, all day.",
         "body": "An Energy score from 0 to 100, sleep and naps found by themselves, and readiness each morning.",
         "hero": "previews/1-energy.png",
@@ -252,6 +253,7 @@ LISTINGS = {
     "energy-glance": {
         "kind": "energy", "glance": True, "name": "X Energy Glance", "needs": "X Energy",
         "title": "X ENERGY GLANCE", "kicker": "For UNA Watch",
+        "square_banner": True, "square_title": ["X ENERGY", "GLANCE"],
         "tagline": "Your Energy, at a glance.",
         "body": "Your Energy, its word and the Energy you woke on, on the glances screen. Needs X Energy.",
         "hero": "Glance/previews/2-afternoon.png",
@@ -571,6 +573,19 @@ def family_card(cw, name, light=False):
     return c.done()
 
 
+def badge(kind, listing, glance):
+    """The line beside the icon on a listing's first image."""
+    if glance:
+        return "Needs " + listing["needs"]
+    if kind == "streak":
+        return "For the X family"
+    if kind == "clock":
+        return "Best with the X apps"
+    if kind == "energy":
+        return "Works with the X apps"
+    return "Counts in X Streak"
+
+
 def banner(cw, kind, listing, app_dir, glance, name):
     s = scheme(cw, False)
     W, H = 1920, 1080
@@ -593,23 +608,14 @@ def banner(cw, kind, listing, app_dir, glance, name):
         yy += 46
     ic_name = kind + ("-glance" if glance else "") + "-1024.png"
     icon_on(c.img, ic_name, 120, (M, H - M - 120 - 70), s["ground"], s["sub"])
-    if glance:
-        badge = "Needs " + listing["needs"]
-    elif kind == "streak":
-        badge = "For the X family"
-    elif kind == "clock":
-        badge = "Best with the X apps"
-    elif kind == "energy":
-        badge = "Works with the X apps"
-    else:
-        badge = "Counts in X Streak"
-    tag(c, (M + 146, H - M - 120 - 70 + 46), badge, 24, s["text"])
+    tag(c, (M + 146, H - M - 120 - 70 + 46), badge(kind, listing, glance), 24, s["text"])
     footer(c, s, M, H - M)
     return c.done()
 
 
-def banner_square(cw, kind, listing, app_dir, name):
-    """The listing's first image as a 1080 x 1080 square (the clock's: the same message as the wide banner)."""
+def banner_square(cw, kind, listing, app_dir, glance, name):
+    """The listing's first image as a 1080 x 1080 square: the same message as the wide banner (the clock's, and
+    X Energy's and its glance's). The title's lines are the listing's "square_title", else one word a line."""
     s = scheme(cw, False)
     W = H = 1080
     c = Card(W, H, s["ground"], name)
@@ -618,7 +624,7 @@ def banner_square(cw, kind, listing, app_dir, name):
     c.snapshot()
     M = 72
     tag(c, (M, M), listing["kicker"], 22, s["label"])
-    y, _ = headline(c, M, M + 64, listing["title"].split(" "), 400, 190, s["text"])
+    y, _ = headline(c, M, M + 64, listing.get("square_title", listing["title"].split(" ")), 400, 190, s["text"])
     f = grotesk(46, 700)
     yy = y + 48
     for l in wrap(c.d, listing["tagline"], f, 400):
@@ -629,10 +635,14 @@ def banner_square(cw, kind, listing, app_dir, name):
     for l in wrap(c.d, listing["body"], f, 400):
         c.put((M, yy), l, f, s["sub"], "la", what="body")
         yy += 38
-    ic_name = kind + "-1024.png"
+    ic_name = kind + ("-glance" if glance else "") + "-1024.png"
     iy = H - M - 28 - 40 - 96
+    if yy > iy - 16:
+        # The icon goes on after the text is measured, so the contrast check cannot see the two meet (X Energy
+        # Glance's first square banner, 11 December 2026): shorten the title ("square_title") or the body.
+        LOW.append((name, "body", "runs into the icon", "overlap"))
     icon_on(c.img, ic_name, 96, (M, iy), s["ground"], s["sub"])
-    tag(c, (M + 120, iy + 36), "Best with the X apps", 22, s["text"])
+    tag(c, (M + 120, iy + 36), badge(kind, listing, glance), 22, s["text"])
     footer(c, s, M, H - M)
     return c.done()
 
@@ -682,7 +692,7 @@ def main():
                 os.remove(os.path.join(out, f))
         if listing.get("square_banner"):
             # a square first image, and the wide one kept beside it for a slot that wants it
-            banner_square(cw, kind, listing, app_dir, key + " square banner").save(os.path.join(out, "01-banner.png"))
+            banner_square(cw, kind, listing, app_dir, glance, key + " square banner").save(os.path.join(out, "01-banner.png"))
             banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner-wide.png"))
         else:
             banner(cw, kind, listing, app_dir, glance, key + " banner").save(os.path.join(out, "01-banner.png"))
