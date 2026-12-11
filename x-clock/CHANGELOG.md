@@ -13,7 +13,8 @@ Releases are tagged `clock-vX.Y.Z`; `Software/cmake/clock-version.cmake` strips 
 
 ## [1.0.0] - 2026-12-04
 
-First store release. It had been worn on the wrist as development builds 0.1.0 to 0.1.4 (2 to 4 December 2026).
+First store release. It had been worn on the wrist as development builds 0.1.0, 0.1.1 and 0.1.3 (2 to 5 December 2026); the 0.1.4 wording (WORK IS DONE,
+WEEK COMPLETE) is first on the wrist in this release.
 
 ### Added
 

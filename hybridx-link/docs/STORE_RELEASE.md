@@ -442,8 +442,8 @@ The watch face (`x-clock/`), a **clockface** listing: one `.uapp`, no phone sett
 Jon, 4 December 2026; in the CMake file, the manifest and the simulator; the development ID was `F065DA9CE845FB7A`). **Tag:** `clock-v1.0.0`.
 **Package:** `HybridClock-<v>.zip` (`clock-store-zip`), made by `x-clock/Utilities/pack-store-zip.sh`. **Images:** `x-clock/docs/store/`, in the
 **Pulse** colourway (the face has no family card: it is not one of the seven apps). **The paste-ready text, the previews' order and Jon's steps (the
-tag, the USB check, the upload):** `x-clock/docs/store/LISTING.md` (keep the two in step). Worn as development builds 0.1.0 to 0.1.4, 2 to 4
-December 2026.
+tag, the USB check, the upload):** `x-clock/docs/store/LISTING.md` (keep the two in step). Worn as development builds 0.1.0, 0.1.1 and 0.1.3, 2 to 5
+December 2026 (his logs show no 0.1.2 or 0.1.4: the words WORK IS DONE and WEEK COMPLETE are first on the wrist in 1.0.0).
 
 **Short description:** A HybridX watch face: your training week round the rim, today's X Training session and your form. Best with X Streak,
 X Training and X Run.
@@ -462,7 +462,7 @@ VO2max, raise to light, night, 12 or 24 hour, and that it is best with the X fam
   through its own reader (`FamilyReader.cpp`).
 - **Raise to light:** `LightPolicy.hpp` (3 s, not 22:00 to 06:00, not on the charger, 10 s apart); the kernel honoured it on Jon's watch (Gate F0b,
   x-clock NOTES), and he wore the face from 2 December.
-- **The time stays right:** the GUI's own clock (`FaceClock.hpp`, `ViewAge.hpp`) and their tests; Jon's wear of 0.1.0 to 0.1.4.
+- **The time stays right:** the GUI's own clock (`FaceClock.hpp`, `ViewAge.hpp`) and their tests; Jon's wear of 0.1.0, 0.1.1 and 0.1.3 (77 hours of logs, 2 to 5 December).
 - **What it reads and writes:** the six apps' `act_*.json`, `streak_now.json`, `training_today.json` and `vo2max.json` by fixed name (it never lists
   the folder), and only its own `history.txt`, `face.txt` and `Logs/` (`Service.cpp`); nothing leaves the watch.
 - **Text fits the round face:** `docs/experiments/audit.sh` (24 checks, pixel by pixel with the real fonts); every capture is on the panel's grid.

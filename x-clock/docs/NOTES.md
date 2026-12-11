@@ -132,6 +132,45 @@ other lines; he wrote "Focus on Recovery"), and WEEK CLOSED becomes **WEEK COMPL
 names (`ease_off`, `week_closed`) and `Mood::EaseOff`/`WeekClosed` stay, as the rules are still those; Streak's own word for the form zone is still
 "ease off". Worth watching on the wrist: "WORK IS DONE" sits near "DONE" (a session counted), and shows all day, not only in the evening.
 
+**Wear log, 2 to 5 December 2026 (Jon's `Logs/face_events.old` and `face_events.csv`, 77 hours, 1785 + 718 lines; read on 5 December):**
+- **Which builds ran: 0.1.0, 0.1.1 and 0.1.3 (7 starts on 0.1.3, the last on 5 December 12:58). 0.1.2 and 0.1.4 never started on the watch.**
+  So "WORK IS DONE / Focus on recovery" and "WEEK COMPLETE" have **not yet been on his wrist**: the log's heads are still EASE OFF and its line "Easy
+  means easy.". Their first sight is the 1.0.0 USB check. (Earlier docs said he wore 0.1.4; corrected.)
+- **Stability.** 24 service runs; 22 ended with `COMMAND_APP_STOP` (the kernel asking the app to stop: USB mode, or an X app taking the screen) and
+  2 with no stop line (4 Dec 13:55 to 14:02 and 5 Dec 12:50 to 12:57, each within minutes of a USB connection and restarted by itself). No
+  `stop,no GUI` line: the first-load cause (2), the service giving up, never happened. **Every X Training session stopped the service and it came
+  back at the end**: tempo on 3 Dec (12:18 to 13:18) and the long run on 4 Dec (about 06:06 to 07:42, 95 minutes); each time the next read counted the
+  session (`sessions` 35 to 36 to 37) and the numbers moved: fitness 69 to 74 to 78, fatigue 94 to 122 to 139.
+- **The numbers decay as the model says**: at midnight 4 to 5 Dec fitness 78 to 76 (x 41/42) and fatigue 139 to 119 (x 6/7), form -61 to -43. To be
+  compared by Jon with Streak's Training load screen on one of those days (not yet done).
+- **The voice.** Every daytime view that was not the plan's word was **EASE OFF**, on all four days: Streak's word was `5` (Overreaching, the face's
+  EaseOff zone) throughout, with fatigue 1.4 to 1.8 times fitness. So **the status (2 OF 4), DONE, WEEK COMPLETE, ENGINE and FRESH LEGS have never
+  spoken on his wrist**, and after a session the plan's word is replaced by EASE OFF (rule 5 outranks rules 7 and 8). Not a bug: the order is the
+  one Jon agreed, and the zone is Streak's own. But with a heavy block the face says one word for days; for the owner to decide, perhaps after the
+  store install (a 1.0.1 could let DONE and WEEK COMPLETE speak for the hour after a session).
+- **The light.** 369 requests sent, 0 failed (the kernel accepted every one): 84, 104, 127 and 54 (part day) a day, at 3 s each 4 to 6 minutes of
+  backlight a day. Skipped: `quiet` 9, 58, 53 and 33 a day (the wrist moves in the night and the quiet hours held), `hidden` (another app in front)
+  75, 62, 5 and 9, `debounce` 13 to 25.
+- **The battery.** The log carries no battery reading except the three words: CHARGING at 91% (2 Dec 19:35), LOW BATTERY 7% (5 Dec 06:00) and
+  CHARGING at 5% (5 Dec 10:05). That is about 84 points in 58 hours, **1.4 to 1.5 points an hour (about a third a day)**, with a tempo, a 95-minute
+  long run and roughly 100 raises a day in it. The face's own share cannot be separated from those, so the listing still claims no figure. A
+  `batt=` on the tick and light lines would let the next log say; not in 1.0.0.
+
+**The store build's first log, 1.0.0 (Jon's `Logs/face_events.csv` from the store install, 5 December 12:57 to 18:08, 5 hours; read on 5 December):**
+- **It is the tagged build and it works from the store's folder.** `start,v1.0.0` (the version stamp from the tag), its own `history.txt` (`days_kept`
+  0 then 1), and the family's files read through `../SharedData` exactly as the development copy did: `acts=5/5 sessions=37 streak=ok plan=ok vo2=ok`
+  and the same `fit=76 fat=119 form=-43 word=5`. No `stop,no GUI`; the first start drew a frame (`gui_resume frames=1`) and decided
+  `head=WORK IS DONE line=Focus on recovery`, the first time those words were decided on a watch. Whether they fit the round face on the panel is
+  for Jon's eyes (the audit says they do).
+- **Both copies were installed**: the 0.1.3 and 1.0.0 services start and stop in turn at 12:57:48 to 12:58:05 (the watch face picker starting each
+  face as it is scrolled past). The USB copy's `.uapp` should be removed, as LISTING.md step 5 says.
+- **One service loss** with no stop line: last event 13:34:35, next start 13:57:30 (23 minutes), no new session counted; self-recovered. Cause unknown
+  (the F0 pattern: "not one app").
+- **Another app in front for about three hours**: no `gui_resume` between 15:08:57 and 18:07:55, 38 raises skipped as `hidden` (so the light rule "never
+  while another app is in front" held on the watch), and the service kept ticking every 10 minutes throughout, so it survived whatever was in front
+  (unknown which; no session was added to the count). The 25 lights sent (3 s each) were all accepted.
+- **The log ends at 18:08:00**: CHARGING at 100% then `COMMAND_APP_STOP` (the charger or USB).
+
 ## Phases
 
 | Phase | Work | Status |
