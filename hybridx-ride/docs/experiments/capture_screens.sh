@@ -215,6 +215,11 @@ for e, path, label in zip(act["a"], sys.argv[2:4], ("outdoor", "indoor")):
     check(e[0] == start, f"{label}: entry start {e[0]} == the .fit session's {start}")
     check(e[2] == timer, f"{label}: entry duration {e[2]} == the .fit's timer time {timer}")
     check(e[6] == 2, f"{label}: entry sport {e[6]} is 2 (ride)")
+    # Jon's ride (12 December 2026): an auto-resume made the timer 49.7 days. Paused time is
+    # never riding time, so the timer can never pass the elapsed time.
+    elapsed = s.get_value("total_elapsed_time")
+    check(0 < s.get_value("total_timer_time") <= elapsed,
+          f"{label}: timer time {s.get_value('total_timer_time')} s is within the elapsed {elapsed} s")
     if label == "outdoor":
         want = round(s.get_value("total_distance"))
         check(e[3] == want and e[3] > 0, f"outdoor: entry distance {e[3]} m == the .fit's {want} m")
