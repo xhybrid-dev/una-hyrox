@@ -797,8 +797,9 @@ change: `hybridx-ride/CHANGELOG.md` 1.1.1. Only X Ride changes.
   then X Workout's), which needs every call in time order. X Workout and X Sauna keep that model but are not exposed: their
   pause and resume come from the buttons, between ticks, and X Workout's plan end pauses with the tick's own reading.
 - **Nothing else changes:** the link's format, the screens and their words, the settings and the previews are as in 1.1.0.
-- **A ride saved with 1.1.0 or earlier after an auto-resume** stays wrong: its `.fit` (time and calories), its `act_ride.json`
-  entry (48 hours, load 65535) and X Streak's training load, which took that load once (NOTES section 7).
+- **A ride saved with 1.1.0 or earlier after an auto-resume** stays wrong: its `.fit` (timer 0, average speed 0.0, calories
+  65534), its `act_ride.json` entry (0 seconds, load 65535) and X Streak's training load, which took that load once (NOTES
+  section 7). Jon's ride of 12 December, replayed through 1.1.1's model, comes out right: 1:39:28 moving at 16.6 km/h.
 
 ### What's new (paste into the portal's release notes)
 

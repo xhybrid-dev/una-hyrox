@@ -408,11 +408,25 @@ file check passes (timer 88 s within the elapsed 96 s outdoors). Two earlier run
 alone: a fresh checkout had no `Software/Output` for its settings, then a dropped key press.
 `fit_check.sh`: the nine scenarios pass. The watch build compiles and packages (the local compile check).
 
-**A ride saved with the bug.** Its `.fit` carries the wrong timer time and calories, and its
-`act_ride.json` entry is capped at 48 hours with a load of 65535 (the link's caps). X Streak adds each
-session's load once, into its own state, so its fitness, fatigue and form carry that load until it
-ages out; putting it right needs Streak's state file as well as the link's entry. Nothing in the link
-or Streak checks that a load is possible for its duration (at most 5 points a minute, Edwards).
+**A ride saved with the bug.** The broken lap's active time is 4294967295 ms; with its paused time
+added the unsigned sum wraps, so `lapSeconds` gives an elapsed time of the pauses alone and a timer time
+of 0. The `.fit` then says timer 0, elapsed = the time spent paused, average speed about 6 mm/s and
+calories 65534 (FIT's cap), and its `act_ride.json` entry 0 seconds with a load of 65535 (the link's
+cap). X Streak adds each session's load once, into its own `state.json`, whatever its minutes, so its
+fitness, fatigue and form carry that load until it ages out; with Streak's 10-minute minimum the ride
+itself does not count towards the week. Putting it right needs Streak's state as well as the link's
+entry. Nothing in the link or Streak checks that a load is possible for its duration (at most 5 points
+a minute, Edwards).
+
+**Jon's file** (`una-cycling-20261212-1358.fit`, 13 December 2026). Session: timer 0, elapsed 10535 s,
+average speed 0.006 m/s, calories 65534, 27.50 km, one lap. Its 80 timer events: 39 auto-resumes, the
+first 6 s after Start (auto-paused at once, standing). From the events and the 5968 records (one a
+moving second): moving 1:39:28, paused 2:36:48, 13:58:02 to 18:14:18, so 16.6 km/h moving. The file's
+elapsed is the pauses plus 1127 s: End was pressed about 19 minutes after the last auto-pause. The UNA
+app's Duration (4:16:16) is the first to the last record, and its average speed (0.0) is the session's.
+Replayed through the models (the events and records, no positions; resume 3 ms after the tick's
+reading): 1.1.0 gives exactly the file's timer 0, 6 mm/s and 65534 kcal; 1.1.1, with or without the
+late resume, gives timer 5968 s, elapsed 15376 s and 4608 mm/s (16.6 km/h).
 
 **Not verified.** An auto-pause and auto-resume on a watch with the fix (Jon's next ride with stops).
 
