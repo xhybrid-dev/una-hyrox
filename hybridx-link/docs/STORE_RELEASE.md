@@ -36,7 +36,7 @@ the zips CI builds from the tags go to the portal.**
 | VO2max Glance | `Glance/HybridXRunGlance-<v>.zip` (`run-store-zip`) | the same tag | the portal's `A38E5C0975D2394A` |
 | X Trail | `HybridXTrail-<v>.zip` (`trail-store-zip`) | `trail-v1.0.0`, `trail-v1.0.1`; the update is `trail-v1.1.0` (`hybridx-trail/docs/SUBMISSION.md`) | the portal's `1C83FDDE4EA3C880` |
 | X Workout | `HybridXWorkout-<v>.zip` (`workout-store-zip`) | `workout-v1.0.0` | the portal's `B9171EBAF7066A30` |
-| X Ride | `HybridXRide-<v>.zip` (`ride-store-zip`) | `ride-v1.0.0` | the portal's `58F141AE44428F51` |
+| X Ride | `HybridXRide-<v>.zip` (`ride-store-zip`) | `ride-v1.0.0`, ..., `ride-v1.1.0`; the update is `ride-v1.1.1` (13 December) | the portal's `58F141AE44428F51` |
 | X Training (new) | `HybridXTraining-<v>.zip` (`training-store-zip`) | `training-v1.0.0` (published; the update is `training-v1.1.0`) | the portal's `C790FB2FDF322688` |
 | X Training Glance (later, TP6) | `Glance/HXTrainingGlance-<v>.zip` (`training-glance-store-zip`, a dry run for now) | with X Training 1.1.0 | not yet: the development `C4B5BAD6DC827E16` until Jon creates the listing |
 | Hybrid Clock (new, a watch face) | `HybridClock-<v>.zip` (`clock-store-zip`) | `clock-v1.0.0` | the portal's `31E3682E63589904` (Jon, 4 December 2026) |
@@ -783,3 +783,63 @@ zip, the previews' order and Jon's steps: `x-energy/docs/store/LISTING.md`. The 
 **Found while checking, not changed here:** the family card (`06-the-x-family.png`) of HybridX Race, X Run, X Ride, X Workout
 and X Streak still shows six apps (made on 9 November, before X Training joined), and Streak's cards 03 and 04 show its
 screens from before S9. `store_images.py` makes them afresh; they need uploading only at each listing's next update.
+
+## X Ride 1.1.1 (13 December 2026)
+
+A fix, alone: after an auto-pause, X Ride's times went to 99:59:59, the calories to 99999 and the lap average to 0.0 km/h
+(Jon's ride, 12 December 2026). Each auto-resume added about 49.7 days of riding: the service read the clock, auto-pause
+resumed the ride with a later reading, and the second's sample went in with the earlier one, so the unsigned difference
+wrapped. It has been in every release since 1.0.0. The cause and the fix: `hybridx-ride/docs/NOTES.md` section 7; the
+change: `hybridx-ride/CHANGELOG.md` 1.1.1. Only X Ride changes.
+
+- **Ours, not the SDK's.** The SDK's Cycling example counts whole UTC seconds once a tick, and its pause and resume take no
+  clock reading, so it cannot go back. We took its auto-pause detector and put it on our own millisecond model (X Sauna's,
+  then X Workout's), which needs every call in time order. X Workout and X Sauna keep that model but are not exposed: their
+  pause and resume come from the buttons, between ticks, and X Workout's plan end pauses with the tick's own reading.
+- **Nothing else changes:** the link's format, the screens and their words, the settings and the previews are as in 1.1.0.
+- **A ride saved with 1.1.0 or earlier after an auto-resume** stays wrong: its `.fit` (time and calories), its `act_ride.json`
+  entry (48 hours, load 65535) and X Streak's training load, which took that load once (NOTES section 7).
+
+### What's new (paste into the portal's release notes)
+
+**X Ride 1.1.1:**
+> Fixed: after an auto-pause, riding off could send the ride's time to 99:59:59 and the calories to 99999. Time,
+> calories, average speed and the training load sent to X Streak are right again.
+
+### The store images
+
+The family card (`hybridx-ride/docs/store/06-the-x-family.png`) is made afresh with X Training in it (it showed six apps,
+from 9 November). The banner and the other four cards came out byte-identical, so only the family card needs uploading,
+in place of the old one. The long description stands.
+
+### Checked on 12 and 13 December 2026, before the tag
+
+- **Host tests:** 114 pass (two new: the service's order of calls, across the clock wrap; both fail on 1.1.0's model with
+  4294967295 ms and 668106 kcal).
+- **`capture_screens.sh`:** an outdoor ride with an auto-pause and an auto-resume, a discarded ride and an indoor Intervals
+  session through the real service; every file check passes, with a new one: each file's timer time is within its elapsed
+  time (88 s of 96 s outdoors). **`fit_check.sh`:** the nine scenarios pass.
+- **The package:** built for the watch at `-DBUILD_VERSION=1.1.1` (Trail Quest's local recipe; a compile check, never for
+  a watch), and `pack-store-zip.sh --expect-version 1.1.1` passed: appVersion 1.1.1, App ID `58F141AE44428F51` in every
+  place, minKernelVersion 1.4.0; `--expect-version 1.1.0` was refused.
+- **The store images:** the contrast and edge check passes (70 text blocks).
+- **CI** green on the fix (`13afc10`: watch builds, every store package as a dry run, host tests).
+- **Not checked:** an auto-pause and auto-resume on a watch with the fix. That is the USB check below.
+
+### The tag (Jon's: this session may not push tags)
+
+On GitHub: the repository, **Releases**, **Draft a new release**. **Choose a tag**, type `ride-v1.1.1`, **Create new tag on
+publish**; **Target** the branch `claude/optimistic-pasteur-h357yv` at its newest commit (or `main`, once that branch is merged
+into it); the title **X Ride 1.1.1**; **Publish release**. Its *Watch builds* run (the **Actions** tab, about ten minutes)
+leaves `ride-store-zip` (`HybridXRide-1.1.1.zip`, the zip to upload) and `watch-apps` (`HybridXRide_1.1.1.uapp`, for the
+USB check).
+
+**Before uploading, the USB check** (release-day step 5): copy `HybridXRide_1.1.1.uapp` into `Apps/HybridXRide/` on the
+watch, as `FAMILY_WATCH_TEST.md` section 2 (delete an older `.uapp` there, keep the other files), and power-cycle. Ride
+outdoors with Auto-pause on and stop two or three times (lights, a junction). After each ride-off the time should carry on
+from where it was, the zones should add up to about the ride's time, and the calories should be in the hundreds. Save it,
+and open X Streak: the ride counts, with a load of a few hundred at most.
+
+**Then the upload** (release-day step 6): X Ride's **Version** tab, **Upload New**, the zip itself, **Release**, **Confirm
+and Publish**, with the release notes above; and the new family card in the listing's images. Before installing the update
+from the store, delete the USB copy's `.uapp` (release-day step 7).

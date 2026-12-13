@@ -383,6 +383,13 @@ right. In every release since 1.0.0 (auto-pause came with phase R). Not seen in 
 probably because its file writes are fast enough that the two readings fell in the same millisecond. Only Ride has an
 auto-pause that drives its model.
 
+**Ours, not the SDK's** (checked 13 December 2026). The SDK's Cycling example, where the auto-pause detector
+came from, counts whole UTC seconds once a tick (`mTimeCounter.add(utc)`), and its `pauseTrack()` takes no clock
+reading, so it cannot step back. The millisecond model is ours (X Sauna's, then X Workout's, then this one), and it
+needs its calls in time order; putting the detector's resume inside the tick broke that. X Workout and X Sauna keep
+the same model without the guard but are not exposed: their pause and resume come from the buttons, between ticks,
+and X Workout's plan end pauses with the tick's own reading.
+
 **Fix.**
 - The service reads the clock once a tick: `updateAutoPause(nowMs)`, `pauseBy(nowMs, ...)` and
   `resumeBy(nowMs, ...)` take the tick's reading (the rider's own pause and resume still read the
@@ -408,3 +415,6 @@ ages out; putting it right needs Streak's state file as well as the link's entry
 or Streak checks that a load is possible for its duration (at most 5 points a minute, Edwards).
 
 **Not verified.** An auto-pause and auto-resume on a watch with the fix (Jon's next ride with stops).
+
+**Released as 1.1.1** (prepared 13 December 2026): `hybridx-link/docs/STORE_RELEASE.md` "X Ride 1.1.1" (the notes, the
+checks, the tag and Jon's USB check before the upload).
