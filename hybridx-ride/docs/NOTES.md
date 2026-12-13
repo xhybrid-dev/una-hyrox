@@ -383,6 +383,13 @@ right. In every release since 1.0.0 (auto-pause came with phase R). Not seen in 
 probably because its file writes are fast enough that the two readings fell in the same millisecond. Only Ride has an
 auto-pause that drives its model.
 
+**Ours, not the SDK's** (checked 13 December 2026). The SDK's Cycling example, where the auto-pause detector
+came from, counts whole UTC seconds once a tick (`mTimeCounter.add(utc)`), and its `pauseTrack()` takes no clock
+reading, so it cannot step back. The millisecond model is ours (X Sauna's, then X Workout's, then this one), and it
+needs its calls in time order; putting the detector's resume inside the tick broke that. X Workout and X Sauna keep
+the same model without the guard but are not exposed: their pause and resume come from the buttons, between ticks,
+and X Workout's plan end pauses with the tick's own reading.
+
 **Fix.**
 - The service reads the clock once a tick: `updateAutoPause(nowMs)`, `pauseBy(nowMs, ...)` and
   `resumeBy(nowMs, ...)` take the tick's reading (the rider's own pause and resume still read the
@@ -401,10 +408,27 @@ file check passes (timer 88 s within the elapsed 96 s outdoors). Two earlier run
 alone: a fresh checkout had no `Software/Output` for its settings, then a dropped key press.
 `fit_check.sh`: the nine scenarios pass. The watch build compiles and packages (the local compile check).
 
-**A ride saved with the bug.** Its `.fit` carries the wrong timer time and calories, and its
-`act_ride.json` entry is capped at 48 hours with a load of 65535 (the link's caps). X Streak adds each
-session's load once, into its own state, so its fitness, fatigue and form carry that load until it
-ages out; putting it right needs Streak's state file as well as the link's entry. Nothing in the link
-or Streak checks that a load is possible for its duration (at most 5 points a minute, Edwards).
+**A ride saved with the bug.** The broken lap's active time is 4294967295 ms; with its paused time
+added the unsigned sum wraps, so `lapSeconds` gives an elapsed time of the pauses alone and a timer time
+of 0. The `.fit` then says timer 0, elapsed = the time spent paused, average speed about 6 mm/s and
+calories 65534 (FIT's cap), and its `act_ride.json` entry 0 seconds with a load of 65535 (the link's
+cap). X Streak adds each session's load once, into its own `state.json`, whatever its minutes, so its
+fitness, fatigue and form carry that load until it ages out; with Streak's 10-minute minimum the ride
+itself does not count towards the week. Putting it right needs Streak's state as well as the link's
+entry. Nothing in the link or Streak checks that a load is possible for its duration (at most 5 points
+a minute, Edwards).
+
+**Jon's file** (`una-cycling-20261212-1358.fit`, 13 December 2026). Session: timer 0, elapsed 10535 s,
+average speed 0.006 m/s, calories 65534, 27.50 km, one lap. Its 80 timer events: 39 auto-resumes, the
+first 6 s after Start (auto-paused at once, standing). From the events and the 5968 records (one a
+moving second): moving 1:39:28, paused 2:36:48, 13:58:02 to 18:14:18, so 16.6 km/h moving. The file's
+elapsed is the pauses plus 1127 s: End was pressed about 19 minutes after the last auto-pause. The UNA
+app's Duration (4:16:16) is the first to the last record, and its average speed (0.0) is the session's.
+Replayed through the models (the events and records, no positions; resume 3 ms after the tick's
+reading): 1.1.0 gives exactly the file's timer 0, 6 mm/s and 65534 kcal; 1.1.1, with or without the
+late resume, gives timer 5968 s, elapsed 15376 s and 4608 mm/s (16.6 km/h).
 
 **Not verified.** An auto-pause and auto-resume on a watch with the fix (Jon's next ride with stops).
+
+**Released as 1.1.1** (prepared 13 December 2026): `hybridx-link/docs/STORE_RELEASE.md` "X Ride 1.1.1" (the notes, the
+checks, the tag and Jon's USB check before the upload).

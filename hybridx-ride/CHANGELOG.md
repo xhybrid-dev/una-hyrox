@@ -11,6 +11,8 @@ prefix for the SDK's version script. The store release of the Streak family:
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-13
+
 ### Fixed
 
 - After an auto-pause, the ride's times went to 99:59:59, the calories to 99999 and the lap average
