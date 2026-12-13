@@ -1532,12 +1532,15 @@ X Energy **off the family card**, as Hybrid Clock.
 - **Previews:** `docs/experiments/store_previews.sh` picks eight of `capture_screens.sh`'s screens (Home, Last night, the
   night's detail, Today, Time asleep, Energy on waking, the check-in, Settings) and cuts each back to the bare 480 × 480
   screen (the captures sit on a 520 bezel). The glance's four come from `glance_preview.py --store`.
-- **Store images:** `store_images.py energy energy-glance` into `docs/store/` and `docs/store/glance/`: a banner, then five
-  cards (Energy all day, Sleep found by itself, Ready each morning, Your trends, Works with your X apps) and the glance's
-  three. The "links" card now takes its content from the listing (the clock's is unchanged, byte for byte), and the
+- **Store images:** `store_images.py energy energy-glance` into `docs/store/` and `docs/store/glance/`, all 1080 × 1080 (Jon
+  asked for square images, 11 December 2026): a square banner (as Hybrid Clock's; `01-banner-wide.png` is the 1920 × 1080
+  one), then five cards (Energy all day, Sleep found by itself, Ready each morning, Your trends, Works with your X apps) and
+  the glance's three. The square banner now takes the listing's badge and glance icon, an optional `"square_title"`, and
+  fails if its text runs into the icon (the glance's first try did: the icon goes on after the text is measured). The "links" card now takes its content from the listing (the clock's is unchanged, byte for byte), and the
   images' check now also fails on text within 8 px of a card's edge: the first links card ran off the right edge and the
   contrast check could not see it.
-- **The listing** `docs/store/LISTING.md` (finished: the zips' contents, the previews' order, Jon's steps), `CHANGELOG.md`
+- **The listing** `docs/store/LISTING.md`, paste-ready as Hybrid Clock's (each listing's name, descriptions and release
+  notes in plain-text boxes, the screenshots' and images' order, Jon's steps), `CHANGELOG.md`
   (1.0.0), `hybridx-link/docs/STORE_RELEASE.md` ("X Energy 1.0.0"), `WATCH_TEST.md` ("Gate SL5").
 
 ### Verified (here, 11 December 2026)
