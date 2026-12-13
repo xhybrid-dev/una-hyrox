@@ -363,3 +363,48 @@ is now in every place that names it: the watch build's `CMakeLists.txt`, `Resour
 and the simulator's `CMakeLists.txt`. X Ride `58F141AE44428F51` (was `250009C2B1049597`); `make_fit` writes it too. The packager still names the development ID,
 only to refuse it on a release. The CHANGELOG says 1.0.0. What is left: the tag `ride-v1.0.0`
 (Jon, on GitHub), then the upload.
+
+## 7. Every time at 99:59:59: the auto-resume bug (12 December 2026)
+
+**Seen (Jon, an outdoor ride, 12 December 2026; photos of the live faces).** Every time on the live faces
+read 99:59:59 (the lap, the zones Z1 to Z5, Totals), the calories 99999 (the text caps) and the lap
+average 0.0 km/h, while the distance (18.72 km) and climb (192 m) were right.
+
+**Cause.** `Service::tick()` read the clock (`nowMs`), then `updateAutoPause()` resumed the ride
+through `resumeBy()`, which read the clock again, a few milliseconds later (the log line and the
+FIT timer event come between). The sample then went into the model with the first reading, older
+than the model's last time: `nowMs - mLastMs` is unsigned and wrapped to about 4.29 billion ms
+(49.7 days), which saturated the ride's and the lap's active time and the zone the rider was in.
+Every auto-resume did it again, each time to the zone of the last sample before it, so on a ride
+with a few stops every zone filled up. Calories and
+the training load come from the zone times, so both went to their caps; the average speed is the
+distance over that time, so 0. Distance and climb come from the GPS, not the clock, so they were
+right. In every release since 1.0.0 (auto-pause came with phase R). Not seen in the simulator,
+probably because its file writes are fast enough that the two readings fell in the same millisecond. Only Ride has an
+auto-pause that drives its model.
+
+**Fix.**
+- The service reads the clock once a tick: `updateAutoPause(nowMs)`, `pauseBy(nowMs, ...)` and
+  `resumeBy(nowMs, ...)` take the tick's reading (the rider's own pause and resume still read the
+  clock when the message comes).
+- The model (`RideModel.hpp`, "Time") ignores a reading older than its last: no time is added and
+  the last stays the latest. A real step forward is never half the clock's range (24.8 days), so a
+  larger difference is a step back. `elapsedMs()` and the paused time use the same rule.
+- Tests: `RideModel.AnAutoResumeAtALaterReadingThanTheSampleAddsNoTime` (the service's order, at
+  the three starts including just before the clock wraps; it fails on the old model with 4294967295 ms
+  and 668106 kcal) and `RideModel.AnOlderReadingNeverShowsAsDays`. `capture_screens.sh` now also
+  checks that each file's timer time is within its elapsed time.
+
+**Verified (12 December 2026, in the container).** Host tests: 114 pass. `capture_screens.sh`: an
+outdoor ride with an auto-pause and an auto-resume, a discard and an indoor Intervals session, every
+file check passes (timer 88 s within the elapsed 96 s outdoors). Two earlier runs failed on the script
+alone: a fresh checkout had no `Software/Output` for its settings, then a dropped key press.
+`fit_check.sh`: the nine scenarios pass. The watch build compiles and packages (the local compile check).
+
+**A ride saved with the bug.** Its `.fit` carries the wrong timer time and calories, and its
+`act_ride.json` entry is capped at 48 hours with a load of 65535 (the link's caps). X Streak adds each
+session's load once, into its own state, so its fitness, fatigue and form carry that load until it
+ages out; putting it right needs Streak's state file as well as the link's entry. Nothing in the link
+or Streak checks that a load is possible for its duration (at most 5 points a minute, Edwards).
+
+**Not verified.** An auto-pause and auto-resume on a watch with the fix (Jon's next ride with stops).

@@ -105,6 +105,54 @@ TEST(RideModel, ElapsedFreezesAtStop)
     }
 }
 
+// Jon's ride (12 December 2026): every time read 99:59:59 and the calories 99999. The
+// service's tick read the clock, auto-pause then resumed the ride with a later reading,
+// and the sample went in with the first: the unsigned difference wrapped to 49.7 days.
+TEST(RideModel, AnAutoResumeAtALaterReadingThanTheSampleAddsNoTime)
+{
+    for (uint32_t s : kStarts) {
+        RideModel m;
+        RideConfig c = cfg();
+        c.outdoor = true;
+        m.start(s, c);
+        feed(m, s + 1000, s + 60000, 140);
+        ASSERT_TRUE(m.pause(s + 62000));            // stopped at the lights
+        const uint32_t tick = s + 90000;
+        ASSERT_TRUE(m.resume(tick + 3));             // a fresh read inside the tick
+        m.addSample(tick, 140, Motion{600, 0, 0, 6000});   // the tick's own read
+        EXPECT_EQ(m.activeMs(tick + 3), 62000u);
+        EXPECT_EQ(m.lapActiveMs(tick + 1003), 63000u);
+        m.addSample(tick + 1000, 140);               // the next second counts from the resume
+        EXPECT_EQ(m.activeMs(tick + 1000), 62997u);
+        EXPECT_EQ(m.current().pausedMs, 28003u);
+        EXPECT_LT(m.summary().kcalX10, 1000u);       // about a minute's riding, not 66810 kcal
+        EXPECT_GT(m.current().avgSpeedMmS(), 0u);
+    }
+}
+
+TEST(RideModel, AnOlderReadingNeverShowsAsDays)
+{
+    for (uint32_t s : kStarts) {
+        RideModel m;
+        m.start(s, cfg());
+        m.addSample(s + 10000, 120);
+        // Asked with a reading a moment before the last call: the time so far, not 49.7 days.
+        EXPECT_EQ(m.activeMs(s + 9998), 10000u);
+        EXPECT_EQ(m.lapActiveMs(s + 9998), 10000u);
+        m.addSample(s + 9999, 120);
+        EXPECT_EQ(m.activeMs(s + 10000), 10000u);
+        EXPECT_TRUE(m.pause(s + 20000));
+        EXPECT_TRUE(m.stop(s + 19990));             // stopped while paused, an older reading
+        EXPECT_EQ(m.current().pausedMs, 0u);
+        EXPECT_EQ(m.activeMs(s + 30000), 20000u);
+        uint32_t zoneSum = 0;
+        for (uint8_t z = 0; z < kZoneCount; ++z) {
+            zoneSum += m.current().zoneMs[z];
+        }
+        EXPECT_EQ(zoneSum, 20000u);
+    }
+}
+
 TEST(RideModel, LapCapRefusesThe65thAndChangesNothing)
 {
     RideModel m;

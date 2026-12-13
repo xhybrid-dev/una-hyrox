@@ -10,6 +10,12 @@
  * difference is an unsigned subtraction. "Active" time excludes pauses;
  * "elapsed" is wall time from the start to now (or to the stop). The model
  * only moves when it is called, so callers pass the same clock to every call.
+ * A reading older than the last one (a caller that read the clock, then let
+ * something else call in with a later reading) adds nothing: on its own the
+ * unsigned difference would wrap to about 49.7 days (Jon's ride, 12 December
+ * 2026: an auto-resume did it, and every time showed 99:59:59). A real step
+ * forward is never half the clock's range (24.8 days), so a difference that
+ * large is a step back.
  *
  * Samples arrive about once a second (addSample): heart rate in bpm (0: none),
  * and outdoors the motion since the last sample (Motion: distance, climb and
@@ -198,8 +204,10 @@ public:
             return false;
         }
         LapStats &cur = mLaps[mLapCount - 1];
-        cur.pausedMs  = sat(cur.pausedMs, nowMs - mPausedAt);
-        mLastMs = nowMs;
+        cur.pausedMs  = sat(cur.pausedMs, since(nowMs, mPausedAt));
+        if (!before(nowMs, mLastMs)) {
+            mLastMs = nowMs;   // else the last reading stays the latest
+        }
         mState  = RunState::Running;
         return true;
     }
@@ -213,7 +221,7 @@ public:
             advance(nowMs);
         } else {
             LapStats &cur = mLaps[mLapCount - 1];     // stopped while paused
-            cur.pausedMs  = sat(cur.pausedMs, nowMs - mPausedAt);
+            cur.pausedMs  = sat(cur.pausedMs, since(nowMs, mPausedAt));
         }
         mState  = RunState::Stopped;
         mStopMs = nowMs;
@@ -301,8 +309,8 @@ public:
     {
         switch (mState) {
         case RunState::Idle:    return 0;
-        case RunState::Stopped: return mStopMs - mStartMs;
-        default:                return nowMs - mStartMs;
+        case RunState::Stopped: return since(mStopMs, mStartMs);
+        default:                return since(nowMs, mStartMs);
         }
     }
 
@@ -349,17 +357,29 @@ private:
         return a > UINT32_MAX - b ? UINT32_MAX : a + b;
     }
 
+    /// Whether @p a is earlier than @p b on the wrapping clock (the Time note above).
+    static bool before(uint32_t a, uint32_t b)
+    {
+        return a - b > 0x7FFFFFFFu;
+    }
+
+    /// The time from @p then to @p now; 0 when @p now is the earlier.
+    static uint32_t since(uint32_t now, uint32_t then)
+    {
+        return before(now, then) ? 0u : now - then;
+    }
+
     /// Active time since the last call, while running.
     uint32_t pending(uint32_t nowMs) const
     {
-        return mState == RunState::Running ? nowMs - mLastMs : 0u;
+        return mState == RunState::Running ? since(nowMs, mLastMs) : 0u;
     }
 
     /// Bring the active clocks up to @p nowMs (running only).
     void advance(uint32_t nowMs)
     {
-        if (mState != RunState::Running) {
-            return;
+        if (mState != RunState::Running || before(nowMs, mLastMs)) {
+            return;   // an older reading: nothing to add, and the last stays the latest
         }
         const uint32_t dt = nowMs - mLastMs;
         mActiveMs = sat(mActiveMs, dt);

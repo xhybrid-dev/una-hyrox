@@ -127,11 +127,12 @@ private:
     void onCue(Ride::Cue cue);
     void sendLapEvent(uint8_t index, Ride::Cue cue);
     void buzzCue(Ride::Cue cue);
-    /// Outdoors, once a second: auto-pause and auto-resume on the GPS speed.
-    void updateAutoPause();
-    /// Pause or resume by auto-pause (true) or the rider (false).
-    void pauseBy(bool autoTrigger);
-    void resumeBy(bool autoTrigger);
+    /// Outdoors, once a second: auto-pause and auto-resume on the GPS speed, at the
+    /// tick's own @p nowMs (the sample that follows uses the same reading).
+    void updateAutoPause(uint32_t nowMs);
+    /// Pause or resume at @p nowMs, by auto-pause (true) or the rider (false).
+    void pauseBy(uint32_t nowMs, bool autoTrigger);
+    void resumeBy(uint32_t nowMs, bool autoTrigger);
 
     uint16_t currentHr(uint32_t nowMs) const;
 

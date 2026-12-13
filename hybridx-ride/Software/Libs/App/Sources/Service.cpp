@@ -455,7 +455,7 @@ void Service::pause()
         sendUpdate();
         return;
     }
-    pauseBy(false);
+    pauseBy(mKernel.sys.getTimeMs(), false);
 }
 
 void Service::resume()
@@ -465,12 +465,12 @@ void Service::resume()
         LOG_INFO("Resume refused: the plan is done\n");
         return;
     }
-    resumeBy(false);
+    resumeBy(mKernel.sys.getTimeMs(), false);
 }
 
-void Service::pauseBy(bool autoTrigger)
+void Service::pauseBy(uint32_t nowMs, bool autoTrigger)
 {
-    if (sModel.pause(mKernel.sys.getTimeMs())) {
+    if (sModel.pause(nowMs)) {
         mDistance.pause();
         mAltitude.pause();
         mSpeedNowMmS = 0;
@@ -480,9 +480,9 @@ void Service::pauseBy(bool autoTrigger)
     }
 }
 
-void Service::resumeBy(bool autoTrigger)
+void Service::resumeBy(uint32_t nowMs, bool autoTrigger)
 {
-    if (sModel.resume(mKernel.sys.getTimeMs())) {
+    if (sModel.resume(nowMs)) {
         mDistance.resume();
         mAltitude.resume();
         mAutoPaused = false;
@@ -491,7 +491,7 @@ void Service::resumeBy(bool autoTrigger)
     }
 }
 
-void Service::updateAutoPause()
+void Service::updateAutoPause(uint32_t nowMs)
 {
     if (!mAutoPauseOn || sRunner.done()) {
         return;
@@ -513,11 +513,11 @@ void Service::updateAutoPause()
     if (a == AP::Action::Pause) {
         ++mAutoPauses;
         LOG_INFO("Auto-pause: paused at %lu mm/s\n", static_cast<unsigned long>(mms));
-        pauseBy(true);
+        pauseBy(nowMs, true);
         buzz(V::STRONG_CLICK_100);
     } else if (a == AP::Action::Resume) {
         LOG_INFO("Auto-pause: resumed at %lu mm/s\n", static_cast<unsigned long>(mms));
-        resumeBy(true);
+        resumeBy(nowMs, true);
         auto vibro = SDK::make_msg<V>(mKernel);
         if (vibro) {
             vibro->notes[0].effect = V::STRONG_CLICK_100;
@@ -639,7 +639,10 @@ void Service::tick()
     const uint16_t hr = currentHr(nowMs);
 
     // Before the sample, as the SDK example: a ride that has just stopped records no more.
-    updateAutoPause();
+    // At this tick's nowMs, the sample's: a resume at a later reading of the clock left the
+    // model's last time ahead of the sample's, and the unsigned difference wrapped to 49.7
+    // days of active time (Jon's ride, 12 December 2026: 99:59:59 on every face).
+    updateAutoPause(nowMs);
 
     if (sModel.state() == Ride::RunState::Running) {
         // The sample first, so the record can carry the distance up to this second.

@@ -11,6 +11,12 @@ prefix for the SDK's version script. The store release of the Streak family:
 
 ## [Unreleased]
 
+### Fixed
+
+- After an auto-pause, the ride's times went to 99:59:59, the calories to 99999 and the lap average
+  to 0.0 km/h: each auto-resume added about 49.7 days of riding (NOTES section 7). The saved file and
+  the training load sent to X Streak were wrong in the same way. Distance and climb were right.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
