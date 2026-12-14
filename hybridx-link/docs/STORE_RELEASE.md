@@ -835,6 +835,10 @@ into it); the title **X Ride 1.1.1**; **Publish release**. Its *Watch builds* ru
 leaves `ride-store-zip` (`HybridXRide-1.1.1.zip`, the zip to upload) and `watch-apps` (`HybridXRide_1.1.1.uapp`, for the
 USB check).
 
+**Tagged** (Jon, 13 December 2026): `ride-v1.1.1` on `main` at `b5ae3fc` (pull request #92, the fix alone; this section,
+the CHANGELOG's date and the family card came after it, so the tagged CHANGELOG still says Unreleased, which no zip carries).
+Its *Watch builds* run passed, the X Ride store package step included (`--expect-version 1.1.1`, from the tag).
+
 **Before uploading, the USB check** (release-day step 5): copy `HybridXRide_1.1.1.uapp` into `Apps/HybridXRide/` on the
 watch, as `FAMILY_WATCH_TEST.md` section 2 (delete an older `.uapp` there, keep the other files), and power-cycle. Ride
 outdoors with Auto-pause on and stop two or three times (lights, a junction). After each ride-off the time should carry on
