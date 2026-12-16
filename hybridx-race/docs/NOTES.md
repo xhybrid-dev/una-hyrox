@@ -2350,3 +2350,96 @@ yet decided to move it.**
   `install` restarts the watch; a bad USB unmount can damage the watch's filesystem.
 - **Next:** Jon checks the watch's firmware and Developer entry; then the same script on the
   watch, `mem` across the family, and a decision on the pin. Read 5.21-5.28 and 5.34 before it.
+
+## Amendment — Una Watch 1.8.0 reviewed (SDK and kernel); pin not moved (16 December 2026)
+
+Read on 16 December 2026 from the SDK (`sdk-v1.8.0` = `apps-v1.8.0` = `15b0306e`, 13 December, also
+`origin/main`) and the kernel (`UNAWatch/una-kernel-public`, `v1.8.0` = `d1cac12`, 14 December), and
+from both repositories' GitHub release pages (read through a fetch tool that paraphrases). **The pin is
+unchanged (`sdk-v1.6.2`, `6bd43f04`)**: 1.7.0 and 1.8.0 are both new to us. No code changed.
+
+### 5.35 What is and is not new for apps
+
+- **No new kernel API.** `KERNEL_INTERFACE_VERSION` is still 3 and `abi_kernel_map.json` is unchanged,
+  so `minKernelVersion` stays 1.4.0 and no new sensor kinds exist (Ride's bike sensors, Velocity and
+  Energy's HRV are where they were). Public headers changed are: `RecordingMarker` (below),
+  `FirmwareVersion` and `JsonStreamReader` (`strtol` in place of `sscanf`/`atoi`, which the kernel does
+  not export, so they linked the toolchain's own C library into the app), `Logger_deinit`,
+  `FixedQueue` (a lock in the TouchGFX simulator only), and `lv_conf.h` (the simulator logs a failed
+  LVGL allocation).
+- **Kernel history** starts at 1.7.0 (the repository was imported then), so 1.6.2 to 1.7.0 is known
+  only from the release notes.
+
+**Watch users (release notes).** 1.7.0 (11 November): lift to wake (Settings > Backlight > Gesture),
+a backlight timeout of 5, 10 or 15 s, **Sleep mode** (lift to wake off and alerts muted, from the top
+menu or a daily schedule), and a lap from the pause menu in every UNA activity. 1.8.0 (15 December):
+Track Run (UNA's 400 m track app), Run Alerts (run/walk, pace and heart-rate limits), a Pace face and
+lap comparison in Run, more than one paired phone, the clock on the charging screen; fixes: files
+damaged on the USB drive, the drive not opening with the cable in at start-up, **heart rate recorded
+for up to 10 minutes after the watch came off**, the GPS start-up reference forgotten west and south
+of (0, 0).
+
+**Developers.** Developer mode (Settings > Device) and `una_watch.py` (install, kernel update,
+screenshots, buttons, sensor injection, `mem`); the glance simulator; scripted and headless simulator
+runs; the watch housing view; agent skills (`AGENTS.md`, `skills/`). The store now refuses any manifest
+key outside its list (`validate_app_config.py --check`); all seventeen of our manifests pass. Previews
+are no longer part of the package: they are added in the portal (our packagers still put a `previews/`
+folder in the zip, which 5.31 found harmless).
+
+### 5.36 Found in the 1.8 sources that affects our apps
+
+1. **Lift to wake now belongs to the kernel, and an app's light request overrides it.** Since 1.7
+   `Backend::updateLiftToWake()` lights the screen on any wrist motion with the user's timeout,
+   unless Gesture is off or Sleep mode is on. `REQUEST_BACKLIGHT_SET` (`Application.cpp`) is
+   honoured unconditionally: no check of Gesture or Sleep mode. Every app of ours that lights the
+   screen on `WRIST_MOTION` (Race, Run, Trail, Ride, Workout, X Training, Streak and Hybrid Clock)
+   therefore lights it even when the wearer has switched lift to wake off or is in Sleep mode.
+   Hybrid Clock matters most, because it is on screen all night: its F0b raise light now duplicates
+   the kernel's and defeats Sleep mode (outside its own quiet hours). Apps cannot read the Gesture or
+   Sleep settings (no API). Options: on firmware 1.7 or later, the face stops asking (the kernel does
+   it) and the activity apps keep asking only during a session; and ask UNA for a read of the two
+   settings, or for the kernel to gate app requests on Sleep mode.
+2. **Stale heart rate in the FIT records.** UNA's examples (`63ab7706`) now drop a reading older than
+   10 s and write 0; before, a sensor that went quiet left its last bpm in every record. Ours: Workout,
+   Ride and Sauna already age it (`skHrMaxAgeMs`, 5 s). **Run, X Training, Trail and Race do not**
+   (`mHrCounter.getCurrent()` straight into the record). A strap that drops at a high heart rate keeps
+   counting at that rate in the file, in the session's Edwards TRIMP (the family's training load and
+   Streak's form) and in Run's VO2max windows.
+3. **Crash recovery and discard** (`fb730c17`, `d348b7cd`): `RecordingMarker::markForDeletion()`. Our
+   seven FIT writers (Run, X Training, Trail, Workout, Ride, Race, Sauna) remove the marker, then close
+   and delete: a failed delete leaves an unfinished `.fit` in `Activity/` that nothing retries. UNA's
+   fix also moves the marker only while no write has failed, creates it at the first checkpoint that
+   succeeds, finishes a run that a failed save left before a new one starts, and writes longitude
+   +180 as -180 (our `degrees * 2^31 / 180` overflows `int32` there).
+4. **Other example fixes** our RunLVGL copies (Run, X Training, Trail) may share: a start the service
+   cannot open a file for, a second start over a running activity, the countdown running on after a
+   suspend, picker rounding (4.99999 shown as 4.95), the 500-lap cap in the summary file, and saves
+   that report failure to the GUI (`391fae4a`, `69d07dfb`, `49f7f59e`, `c5731f38`). Each needs a diff
+   against our copy before it is taken.
+5. **Time zones more than about 9 hours from UTC are wrong on 1.8.0.** The kernel kept the phone's UTC
+   offset in seconds in an `int16_t` (Sydney's +11:00 became -7:12, and the clock jumps 18 h 12 min
+   at a GPS fix). It is fixed on the kernel's `main` (`035b90b`, 16 December), **after** 1.8.0. Every
+   app of ours that uses the local day (Streak's weeks, X Energy's nights, Hybrid Clock, X Training's
+   calendar) is wrong there until the next firmware. The UK is unaffected.
+6. **Off-wrist heart rate** (kernel `76aa172`, `da68b99`): the watch's own daily average heart rate now
+   reads 0 once the watch is off. It is the kernel's daily health only; the sensor stream that X Energy
+   reads is unchanged, and X Energy already judges wear from the arm (Energy NOTES "Off the wrist").
+
+### 5.37 Opportunities
+
+- **Bump the pin to `sdk-v1.8.0`**, done the 5.28/5.34 way (scratch checkout, every app's host tests
+  and simulators, then the pin). It brings the JSON reader's smaller binaries, `markForDeletion()`,
+  scripted headless runs and the glance simulator. Nothing in our code is known to break.
+- **Port the three robustness fixes** (5.36 items 2 and 3, then 4) to the activity apps, with host
+  tests, and release them as point releases.
+- **Retire the Xvfb, xdotool and ImageMagick capture scripts** for scripted headless runs, and replace
+  the five glance mock-ups (`glance_preview.py`) with the real glance simulator. The pilot (above)
+  showed the first works; overriding the simulators' own GPS and heart-rate mocks is still unchecked.
+- **Developer mode on Jon's watch**: the November plan's step 3 (the same script on the watch, `mem`
+  across the family: Sauna's 36 KB LVGL pool, X Training's 56 KB) is now possible. It needs a
+  computer with the watch on USB.
+- **Sleep mode** is a signal X Energy and Hybrid Clock would use (the wearer's own bedtime), but apps
+  cannot read it. Ask UNA, together with the Gesture setting (5.36 item 1).
+- **Race and Run Alerts**: UNA's Run now has pace and heart-rate limit alerts and run/walk; X Run is a
+  copy of RunLVGL, so re-syncing would bring them (as 5.25 did for 1.6). Track Run overlaps nothing of
+  ours.
