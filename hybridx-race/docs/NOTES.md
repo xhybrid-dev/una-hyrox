@@ -2443,3 +2443,41 @@ folder in the zip, which 5.31 found harmless).
 - **Race and Run Alerts**: UNA's Run now has pace and heart-rate limit alerts and run/walk; X Run is a
   copy of RunLVGL, so re-syncing would bring them (as 5.25 did for 1.6). Track Run overlaps nothing of
   ours.
+
+### 5.38 Pin moved to sdk-v1.8.0 (20 December 2026)
+
+`UNA_SDK_REF` is now `15b0306e50d19e1fd97de60fb482c53af685c1cd` (`sdk-v1.8.0`, also `apps-v1.8.0`),
+up from `6bd43f04` (`sdk-v1.6.2`). Jon asked for "the latest SDK" on 20 December 2026. `sdk-v1.8.0`
+is the newest tag; `main` is four commits on (`1a27ae89`, 17 December): the experimental
+`RR_INTERVAL` sensor type (`8deff079`, `1d284263`; X Energy NOTES "SL6") and two docs commits. The
+pin stays on a tag, as 5.28 and 5.34 did; `RR_INTERVAL` has no firmware producer and UNA says not to
+ship against it, so nothing is lost by waiting for the tag that carries it. No app code changed.
+What 1.8.0 brings and what it means for our apps is 5.35-5.37.
+
+- **ABI:** `KERNEL_INTERFACE_VERSION` is still 3 and `abi_kernel_map.json` is unchanged, so
+  `minKernelVersion` stays 1.4.0. The SDK's licence is unchanged (MIT).
+- **LVGL:** the submodule is `85aa60d1` at both tags.
+
+**Verified here, against a scratch checkout of the tag** (LVGL borrowed from the pin, as 5.34), before
+the pin was edited:
+- **The CI's whole host-test job**, its 28 steps run as written (settings declarations, every app's
+  host tests, the copy checks), against 1.8.0: all passed. gtest counts: Race 145, Streak 217, Trail
+  172, Run 215, Weigh-in 130, Knitting 46, Trail Quest 200, Sauna 119, Ride 114, Workout 125,
+  X Training 236, X Energy 128, the link 71, Hybrid Clock 162, the Clock Probe 103, Intervals 113 and
+  its probe 8 (2,304 in all). Not run on the old pin in this session; CI's last green run on it is
+  the baseline.
+- **All 20 simulators built** (Ninja, Debug; libsdl2-dev installed in the container). Warnings: four
+  each, all in SDK files (the JSON reader and writer format strings, `WorkoutLibrary.cpp`), the same
+  four 5.34 found; Hybrid Clock has one more, its own (`Service.cpp`, a `-Wformat-truncation` on
+  ` word=`), not the SDK's.
+- **Each simulator ran headless** with 1.8.0's own scripted runs (`--headless --script --fs-root`, a
+  fresh empty folder each; a screenshot at 1.5 s, R2, L1, 7 s in all): every one exited 0 (no failed
+  step, no exhausted LVGL pool), and the twenty first screens show each app's empty start as
+  expected. The capture scripts were not run (they still use Xvfb and xdotool).
+
+**Not done locally:** the watch target. CI builds it with ST's toolchain on the push; its result is
+recorded below.
+
+**Still unproven:** nothing here has run on a watch. 5.36's findings stand and are separate work
+(the stale heart rate in four apps' records; the discard marker; lights on a raise in Sleep mode; the
+time-zone bug, which is the kernel's, not this SDK's).
