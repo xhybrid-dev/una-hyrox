@@ -2475,8 +2475,13 @@ the pin was edited:
   step, no exhausted LVGL pool), and the twenty first screens show each app's empty start as
   expected. The capture scripts were not run (they still use Xvfb and xdotool).
 
-**Not done locally:** the watch target. CI builds it with ST's toolchain on the push; its result is
-recorded below.
+**CI, run 50682056833 on `935460a`: green.** Every app built with ST's toolchain on the new pin
+(`watch-apps`, 8 min 12 s) and the host-test job passed (4 min 2 s). Artifacts against run 50680640940
+(`a5c03d3`, the old pin, the commit before): `watch-apps` 3,854,162 bytes against 4,008,450 (-154 KB).
+The activity apps' store zips fell by 17 to 20 KB each (Race 237,794 against 255,809; Run 373,842 against
+393,142; Trail, Ride, Workout and X Training likewise), the others by under 1.2 KB. That fits 5.35:
+`JsonStreamReader` now calls the kernel's `strtol`, so the toolchain's own `sscanf` is no longer linked
+into the app. The `.uapp` files were not unpacked or compared one by one.
 
 **Still unproven:** nothing here has run on a watch. 5.36's findings stand and are separate work
 (the stale heart rate in four apps' records; the discard marker; lights on a raise in Sleep mode; the
