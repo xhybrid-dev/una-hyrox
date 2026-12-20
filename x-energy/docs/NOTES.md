@@ -413,6 +413,7 @@ If `HEART_BEAT` gives beat times, a v2 adds:
 | SL3 | The glance and the family (`sleep_now.json`; Streak; X Training) | The family check extended |
 | SL4 | HRV, stress and HRV-based charging, **only if `HEART_BEAT` delivers** | Against a chest strap overnight |
 | SL5 | Store release (built 11 December 2026; "SL5" below) | Jon's week with the final build beside the store's X apps (WATCH_TEST "Gate SL5"); then the tag |
+| SL6 | After 1.0.0 (proposed 20 December 2026; "SL6" below): reference nights, the sleep rules refined, an HRV consumer for UNA's new `RR_INTERVAL` | Jon agrees the plan; then the reference nights |
 
 ## Questions for Jon
 
@@ -451,6 +452,12 @@ If `HEART_BEAT` gives beat times, a v2 adds:
    kernels keep allowing it?
 7. How much flash may an app use for logs?
 8. Could the UNA app sync a non-activity file (a sleep log) to the phone?
+9. `RR_INTERVAL` (0x44, on the SDK's `main` since 14 October 2026, not in a tag; "SL6" below):
+   - When will the firmware produce it from a chest strap, and in which firmware?
+   - Is the wrist sensor's version ("under evaluation") likely, and would it run at night?
+   - Which SDK tag will first carry the type?
+10. Heart rate floors at 40 bpm (Gate SL0): is that the watch's, and is the raw optical rate in
+    `HEART_RATE_EX` floored too?
 
 ## Sources
 
@@ -1566,3 +1573,95 @@ and the trends have gaps (the probe's nights without movement data). Real, not s
 - **Gate SL5** (WATCH_TEST): the final build for a week beside the store's X apps, and Gate SL3's six questions.
 - **UNA's answer on a full-time autostart service in the store** ("Questions for UNA", 6): worth asking before the upload.
 - The tag `energy-v1.0.0` and the two uploads are Jon's (this session may not push tags).
+
+## SL6: what next for sleep (proposed 20 December 2026; for Jon to agree)
+
+A review, after SL5, of what could improve the sleep figures, against the SDK as it now stands
+(`sdk-v1.8.0`, `15b0306e`, and `main` to `1a27ae89`, 17 December 2026). Nothing here is built. It
+comes after the `energy-v1.0.0` tag and starts in plan mode.
+
+### What changed in the SDK
+
+**`RR_INTERVAL` (0x44): beat-to-beat intervals, experimental.** Added on `main` by `8deff079`
+(14 October 2026) with `SensorDataParserRrInterval.hpp` and host tests; its contract settled in
+`1d284263` (12 December 2026). It is **in no tag**, `sdk-v1.8.0` included.
+- One interval per frame: `RR_MS` (float ms), `SOURCE` (`HeartRateEx::Source`: 0 unknown, 1
+  optical, 2 external strap) and `FLAGS` (bit 0 `DISCONTINUITY`, bit 1 `ARTIFACT_SUSPECT`).
+- The frame's timestamp is the instant the interval ended, so a lost frame can be noticed. A
+  non-finite or non-positive interval invalidates the whole frame.
+- Intervals come **unfiltered**: cleaning out bad beats is the app's job (UNA's reasoning: DFA
+  alpha1 depends on which correction is applied).
+- Subscribing starts no sensor. Frames come only while a source that reports intervals is already
+  running, such as a strap acquired with `RequestPrepare(HRM)`; receiving none is normal.
+- Each `SOURCE` is its own series, and `DISCONTINUITY` applies within it. A producer marks the first
+  interval of a series, and again after a reconnect.
+- **"There is no firmware producer yet, so do not ship against it"** (`Docs/SensorsLayer.md`). A
+  strap already sends the intervals in the notification the kernel decodes for its rate; a wrist
+  producer is "under evaluation" (the commit message).
+- `HEART_BEAT`, `PPG` and `SPO2` are unchanged: Gate SL0 found no handle for them on the watch.
+
+This is what Gate SL0 found missing ("no beat-to-beat timing"), and why SL4 was dropped. It does
+not bring SL4 back yet; it lets the consumer be written and tested now.
+
+**Tooling in `sdk-v1.8.0`** (Race NOTES 5.35-5.37; our pin is still `sdk-v1.6.2`, and a bump is
+Jon's decision):
+- scripted headless simulator runs (`--script`, `--headless`, `--fs-root`, with `hr`, `battery`,
+  `wrist` and button steps, screenshots, and an exit code when the LVGL pool runs out): a
+  replacement for `capture_screens.sh`'s Xvfb, xdotool and ImageMagick;
+- `una_watch.py` over USB (firmware 1.8.0, Developer mode on): `mem` gives the resident service's
+  real heap and stack figures, `log` and `run` could script `WATCH_TEST.md`. Its cautions are in
+  Race's NOTES (an injected `hr` reaches the watch's own record; switch Developer off afterwards).
+
+### The proposal
+
+**1. Reference nights (first, and the biggest lever).** Gate SL0's "a few nights against the
+Garmin or a diary" never happened, and SL1's rules were tuned on the probe nights alone.
+- Five to seven nights with X Energy and a reference (the Garmin's sleep, or a written diary of
+  lights out, waking and getting up), kept as fixtures with Jon's consent, as the probe week is.
+- A report per night: onset, wake, time asleep, awake in the night, against the reference.
+- No rule changes before this; each change after it is held to these nights and the two weeks we
+  have (the goldens).
+
+**2. The sleep rules, refined on those nights** (the published-or-ours table in "SL1" kept true):
+- **The early wakes.** Three of Gate SL2's five nights ended at 05:00, 05:00 and 04:56
+  (`golden/app_week_1.md`), and 6 December has 163 minutes awake at 66 % efficiency. Find out
+  whether that is Jon's sleep or a rule ending the window early.
+- **Lying awake but still.** Motion alone finds little of it (Cole-Kripke's specificity 0.33,
+  Marino 2013). Try counting still minutes in the window as awake when good heart rate sits well
+  above the night's sleeping level; keep it only if the reference nights agree.
+- **The night's window.** Compare ours (30-minute stretches 80 % still) with HDCZA's
+  (van Hees 2018: a threshold from the wearer's own angle changes, a percentile times a factor).
+  Its parameters could not be fetched during SL1; with web access now, fetch and compare.
+- **The 40 bpm floor.** Check in the fixtures whether `HEART_RATE_EX`'s raw optical rate is
+  floored too; compare our resting rate with `HEART_RATE_METRICS_DAILY`'s; ask UNA (question 10).
+
+**3. Readiness.**
+- The night's temperature against its 14-day normal is already kept (`Baselines`) but not used.
+  Offer it as a small part of readiness, as a change from normal only: never an illness claim.
+- Sleep debt led most mornings (SL1's question 4, Gate SL2's table). Let Jon say whether debt
+  should weigh less, or the need be set lower, before any change.
+
+**4. An HRV consumer in the core, behind a switch** (ready for `RR_INTERVAL`, shipping nothing):
+- pure and host-tested: series kept apart by `SOURCE`, restarted at every `DISCONTINUITY` or a
+  lost frame (from the timestamps), bad beats cleaned out by a stated published rule, then RMSSD
+  (and ln RMSSD) over settled sleep, against a 7-day normal, shown as a trend over days, never
+  one night against the last (the WHOOP finding, "Heart and body" #14);
+- tested on made-up series and, when a strap producer exists, on a recorded strap night;
+- then, by steps, each with its own gate:
+  - **strap first:** a two-minute morning HRV check with a strap (nobody sleeps in one);
+  - **wrist next**, only if UNA ships an optical producer: overnight HRV, HRV in readiness and in
+    how Energy charges (the old SL4);
+- the wellness rules stand: no stress or illness claims from HRV, no sleep stages.
+- It cannot ship until a tag carries the type and firmware produces it; the core can be written
+  against the parser header from `main`.
+
+**5. Smaller extras, each Jon's call:** an optional "going to bed" press (gives time to fall
+asleep, #3); the smart alarm (#9); scripted simulator nights once the pin is bumped.
+
+### For Jon to decide
+
+1. Agree SL6 as above, after the tag, starting with the reference nights.
+2. Which reference: the Garmin (if you still wear it), a diary, or both.
+3. Bump `UNA_SDK_REF` to `sdk-v1.8.0` for the tooling (Race NOTES 5.35-5.37), or wait for the tag
+   that carries `RR_INTERVAL`.
+4. Send UNA questions 9 and 10 ("Questions for UNA") with question 6 before the upload.
