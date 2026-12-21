@@ -13,7 +13,9 @@
  *   - the time, large; its colon is the HybridX blade X once a session has counted today;
  *   - one headline (Anton, set once) and one line under it, which say something only
  *     when a rule fires (FaceMood.hpp);
- *   - a form band and the VO2max with its trend.
+ *   - a form band and the VO2max with its trend;
+ *   - if X Energy is on the watch, an Energy gauge at six o'clock, and on a morning, in the VO2max
+ *     row's place, readiness, time asleep and the night's shortfall against the sleep need (F5).
  * Every text is made by FaceText.cpp and measured in the host tests to fit the disc.
  ******************************************************************************
  */
@@ -21,6 +23,7 @@
 #ifndef HYBRID_CLOCK_FACE_VIEW_HPP
 #define HYBRID_CLOCK_FACE_VIEW_HPP
 
+#include <climits>
 #include <cstdint>
 
 namespace HybridClock
@@ -46,7 +49,16 @@ enum class Tone : uint8_t { White = 0, Yellow = 1, Orange = 2, Red = 3, Green = 
 enum class Mood : uint8_t {
     Silent = 0, Charging, LowBattery, RaceWindow, EaseOff, Engine, WeekClosed, Done, PlanToday, StillOn, RestUp,
     ToGo, FreshLegs, FirstX, Status,
+    Rest,   ///< F5: Energy is drained (X Energy); appended so the other values keep theirs
 };
+
+/// What the bottom row shows: the VO2max with its trend, or the morning's sleep (F5).
+enum class BottomRow : uint8_t { Vo2 = 0, Morning = 1 };
+
+/// No figure, for the one-byte fields below.
+inline constexpr uint8_t kNoByte = 255;
+/// No shortfall (the need is not known).
+inline constexpr int16_t kNoShort = INT16_MIN;
 
 /// Form against fitness, in four zones (the family's thresholds: LoadMath::wordFor): ease off below -30%,
 /// building to -10%, steady within 10%, fresh above +10%.
@@ -73,8 +85,15 @@ struct FaceView {
     uint8_t trend[kTrendMax] = {}; ///< bar heights 2..20, oldest first
     uint8_t battery      = 255;    ///< percent, 255 = not known
     uint8_t charging     = 0;
+    // X Energy (F5): all absent when its file is missing or stale.
+    uint8_t energy       = kNoByte; ///< Energy now, 0..100; kNoByte = no gauge at all
+    uint8_t energyShown  = 0;       ///< 0: the gauge's track only (charging, off the wrist, no data)
+    uint8_t bottom       = 0;       ///< BottomRow
+    uint8_t readiness    = kNoByte; ///< this morning's readiness, 0..100
+    uint16_t asleepMin   = 0;       ///< last night's time asleep, minutes; 0 = no night
+    int16_t shortMin     = kNoShort; ///< the need minus time asleep, minutes (negative: over the need)
 };
-static_assert(sizeof(FaceView) == 88, "FaceView has no hidden padding (see pad0): update this if a field is added");
+static_assert(sizeof(FaceView) == 96, "FaceView has no hidden padding (see pad0): update this if a field is added");
 
 /// The local time, pushed by the service (and kept by the GUI itself in between: FaceClock.hpp).
 struct ClockData {

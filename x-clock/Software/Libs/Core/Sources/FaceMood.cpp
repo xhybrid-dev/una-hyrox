@@ -61,6 +61,7 @@ const char* moodName(Mood m)
         case Mood::FreshLegs:  return "fresh_legs";
         case Mood::FirstX:     return "first_x";
         case Mood::Status:     return "status";
+        case Mood::Rest:       return "rest";
     }
     return "?";
 }

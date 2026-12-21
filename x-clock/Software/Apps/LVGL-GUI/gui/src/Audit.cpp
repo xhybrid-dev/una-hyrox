@@ -141,6 +141,7 @@ double cornerMargin(const Rect& r)
 
 int  gFail = 0;
 int  gRows = 0;
+Rect gaugeRect;   // the gauge's bounding box below its ends (set by the gauge check, used in the overlaps)
 
 struct RowSpec {
     const char*          name;
@@ -314,7 +315,7 @@ int runTextAudit()
     }
     for (const char* t : {"CHARGING", "LOW BATTERY", "RACE DAY", "# DAYS OUT", "# DAY OUT", "WORK IS DONE", "ENGINE +#.#", "WEEK COMPLETE",
                           "DONE", "STILL ON", "REST UP", "# TO GO", "FRESH LEGS", "FIRST X", "# OF #", "## OF ##", "### OF ###", "# THIS WEEK",
-                          "## THIS WEEK", "# SESSION", "# SESSIONS", "## SESSIONS"}) {
+                          "## THIS WEEK", "# SESSION", "# SESSIONS", "## SESSIONS", "TIME FOR REST"}) {
         withDigits(heads, t);
     }
     audit({"headline", &anton_head, 0, LV_TEXT_ALIGN_CENTER, kHeadX, kHeadW, kHeadY, heads, true});
@@ -324,7 +325,7 @@ int runTextAudit()
     for (const char* t : {"###%", "Keep it easy.", "Go and enjoy it.", "Focus on recovery", "VO2max, from X Run", "Session logged.",
                           "Rest is training.", "###-week streak", "##### this week", "### of ### this week", "# days left this week",
                           "# day left this week", "Form +###", "this week", "Form +### steady", "Form -### building", "Form +### fresh",
-                          "Form -### ease off", "Learning: day ## of 14", "No load yet"}) {
+                          "Form -### ease off", "Learning: day ## of 14", "No load yet", "Energy ##, drained"}) {
         withDigits(lines, t);
     }
     {
@@ -389,6 +390,39 @@ int runTextAudit()
         gFail += ok ? 0 : 1;
         std::printf("%s  %-14s %4zu strings  widest %3d px with 8 bars  tightest on the disc %+5.1f px (\"%s\")\n", ok ? "PASS" : "FAIL",
                     "VO2 row", vo2.size(), widest, tightest, wt.c_str());
+    }
+
+    // ---- X Energy (F5): the morning row, in the VO2max row's place --------------------------------------------
+    // Readiness 0 to 100, a night up to 16 hours, a shortfall or surplus up to 12 hours (the need is 3 to 12 hours),
+    // every digit in every place; and each part alone, as a morning with less to say shows it.
+    std::vector<std::string> mornings;
+    for (const char* t : {"###  1#h##  -1#h##", "###  1#h##  +1#h##", "###  #h##  -#h##", "###", "1#h##", "1#h##  -1#h##",
+                          "###  1#h##"}) {
+        withDigits(mornings, t);
+    }
+    audit({"morning row", &sg_medium_14, 0, LV_TEXT_ALIGN_CENTER, kLineX, kLineW, kVo2Y, mornings});
+
+    // ---- X Energy (F5): the gauge, clear of the movement hairline and of every row above it ---------------------
+    {
+        // Its outer edge against the hairline's inner edge (kMoveOut - kMoveW = 100), with a pixel to spare.
+        const int outer = kGaugeR + (kGaugeW + 1) / 2;
+        const int inner = kGaugeR - kGaugeW / 2;
+        const bool clearRim = outer <= kMoveOut - kMoveW - 2;
+        ++gRows;
+        gFail += clearRim ? 0 : 1;
+        std::printf("%s  %-14s radius %d..%d, the hairline's inner edge %d\n", clearRim ? "PASS" : "FAIL", "gauge / rim", inner, outer,
+                    kMoveOut - kMoveW);
+        // The gauge's highest point is at its ends (kGaugeHalf from six o'clock, on the inner edge).
+        const double pi   = 3.14159265358979;
+        const double endY = 120.0 + inner * std::cos(kGaugeHalf * pi / 180.0);
+        const double endX = inner * std::sin(kGaugeHalf * pi / 180.0);
+        Rect g;
+        g.x0 = static_cast<int>(120.0 - endX - 2);
+        g.x1 = static_cast<int>(120.0 + endX + 2);
+        g.y0 = static_cast<int>(endY);
+        g.y1 = 120 + outer;
+        gaugeRect = g;
+        std::printf("      gauge: %d degrees either side of six o'clock; its ends at y %.1f, x +/-%.1f\n", kGaugeHalf, endY, endX);
     }
 
     // ---- the form band and its marker -------------------------------------------------------------------
@@ -459,6 +493,23 @@ int runTextAudit()
         pairCheck("headline / line", rHd, rLn, 0);
         pairCheck("line / form band", rLn, rBand, 0);
         pairCheck("form band / VO2 row", rBand, rVo2, 0);
+
+        // F5: the morning row sits where the VO2max row does; the gauge below both. The VO2 row at its widest (VO2 99.9 and
+        // eight bars) and the morning row at its widest, measured as the rows above.
+        const RowSpec mo{"", &sg_medium_14, 0, LV_TEXT_ALIGN_CENTER, kLineX, kLineW, kVo2Y, {}};
+        const Rect rMorning = rectOf(mo, "100  18h88  -18h88");
+        Rect rVo2Ink;
+        {
+            const Ink k = measure(&sg_medium_14, 0, "VO2 88.8");
+            const int total = k.width + kVo2Gap + 8 * kBarStep - (kBarStep - kBarW);
+            rVo2Ink.x0 = (240 - total) / 2;
+            rVo2Ink.x1 = rVo2Ink.x0 + total;
+            rVo2Ink.y0 = kVo2Y + k.top;
+            rVo2Ink.y1 = kVo2Y + 16;
+        }
+        pairCheck("form band / morning row", rBand, rMorning, 0);
+        pairCheck("VO2 row / gauge", rVo2Ink, gaugeRect, 1);
+        pairCheck("morning row / gauge", rMorning, gaugeRect, 1);
     }
 
     std::printf("\n%d checks, %d failed\n", gRows, gFail);

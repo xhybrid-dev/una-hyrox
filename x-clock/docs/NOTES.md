@@ -208,6 +208,67 @@ one `read` (`gui run`), none at `new day`. `LocalClockTest` (the year's end, no 
 `audit.sh`. **Not verified:** the half second on the watch, which the simulator's fast files cannot show. Jon's test: the
 face from the 1.0.1 store build, after an X app has run, and after a USB connection.
 
+## F5: Energy on the face (from 21 December 2026; plan agreed with Jon)
+
+**What Jon asked for** (20 and 21 December 2026), when X Energy is on the watch:
+- an Energy gauge all day;
+- on a morning, readiness, time asleep and the night's shortfall against the sleep need, in the VO2max row's
+  place, then the VO2max again;
+- readiness standing in for a sleep score until X Energy develops sleep further;
+- the shortfall for last night only, not the week's debt;
+- a headline when Energy is very low.
+
+**The plan:** `/root/.claude/plans/` in the session; its points are below and in DESIGN.md once built.
+
+- **The data:** X Energy's `energy_now.json` (the link's `EnergyNow.hpp`), read with the family every 10 minutes.
+  - A missing file, or one older than 45 minutes (`energyFresh`), draws nothing Energy-related.
+  - The sleep need is not in the file yet. X Energy will add an optional `"need"` (minutes); without it the
+    shortfall is left out.
+- **The gauge:** a short arc at six o'clock, not a ring.
+  - The rim fills radii 100 to 118 and the text everything inside 98.
+  - Centre-line radius 93, 4 px wide, 30 degrees either side of six o'clock.
+  - It fills from the left in X Energy's five level colours (its `Theme.hpp`), and is dimmed at night.
+  - Charging or off the wrist, it shows the track only.
+- **The morning row:** `74  6h32  -1h28`.
+  - Readiness is a bare number in its level's colour, then the night in silver.
+  - With the words, `Ready 74  6h32  -1h28` is 151 px. Where the row sits, the disc leaves about 140 px (the
+    audit: -3.2 px), so the words went.
+  - Alternatives that fit: `Ready 74  -1h28` (108 px, without time asleep) and `Slept 6h32 -1h28` (116 px,
+    without readiness).
+- **The voice:** **TIME FOR REST**, not "Rest Up", which rule 9 already says on X Training's rest days.
+  - It speaks when Energy is drained (under 20), with the line "Energy 14, drained".
+  - It ranks after X Training's day and before WORK IS DONE.
+
+### Gate F5a: the mock-up (21 December 2026)
+
+Drawn from four new demo states (`Demo.hpp` 10 to 13) in the simulator, not yet from real data:
+- 10: a Thursday morning with the plan's TEMPO;
+- 11: a drained afternoon;
+- 12: an evening, DONE;
+- 13: a long night over the need.
+
+The captures are `docs/screens/f5-demo10.png` to `f5-demo13.png`, and side by side in `f5-mockup.png`.
+
+**Verified:**
+- the audit passes, 29 checks:
+  - the morning row's worst case, `000  10h00  +10h00`, is 136 px, +2.5 px inside the disc;
+  - TIME FOR REST fits;
+  - the gauge (radius 91 to 95) is clear of the movement hairline (100), and its ends (y 198.8) are clear of
+    the VO2 row and the morning row;
+- every capture's pixels are on the panel's grid (demos 0 to 13);
+- the host tests pass (162 and 103).
+
+**For Jon to judge:**
+- the gauge's span and colours;
+- the bare readiness number, or one of the alternatives;
+- the words TIME FOR REST and "Energy 14, drained".
+
+**Seen in the captures:** on Thursdays today's white mark and Thursday's bar sit right outside the gauge
+(six o'clock is in Thursday's segment). The teal hairline separates them, but the bottom is busier that day.
+
+**Not yet built:** reading the file; the morning window (until 11:00, or 3 hours after waking, never after
+14:00); the rule in `FaceMood`; X Energy's `"need"`; the service's log; the tests for all of these.
+
 ## Phases
 
 | Phase | Work | Status |

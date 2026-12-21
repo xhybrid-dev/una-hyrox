@@ -55,6 +55,15 @@ constexpr int32_t kBarStep = 4;
 constexpr int32_t kBarMaxH = 12;
 constexpr int32_t kVo2Gap  = 6;     ///< between the figure and the bars
 
+// ---- X Energy (F5): the gauge at six o'clock, inside the movement hairline (its inner edge is 100) and clear of the
+// bottom row. TouchGFX angles: 0 at twelve o'clock, clockwise, so six o'clock is 180. It fills from the left (the
+// higher angle) towards the right, as a gauge reads.
+constexpr int32_t kGaugeR    = 93;    ///< centre-line radius: the arc runs 91 to 95
+constexpr int32_t kGaugeW    = 4;
+constexpr int32_t kGaugeHalf = 30;    ///< degrees either side of six o'clock
+constexpr int32_t kGaugeLeft  = 180 + kGaugeHalf;
+constexpr int32_t kGaugeRight = 180 - kGaugeHalf;
+
 // The label boxes the text sits in (x, width), for the screen and the audit.
 constexpr int32_t kDateX    = 40;
 constexpr int32_t kDateW    = 160;
