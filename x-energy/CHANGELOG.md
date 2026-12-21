@@ -11,7 +11,22 @@ releases both listings, the app and its glance. The store release: `docs/store/L
 
 ## [Unreleased]
 
-## [1.0.0] - not yet tagged
+## [1.0.1] - 2026-12-21
+
+Tag `energy-v1.0.1` (Jon's). The app's update; the glance's code is unchanged (its package is rebuilt at 1.0.1 by the same tag,
+and its upload is optional).
+
+### Added
+
+- **The sleep need in `energy_now.json`** (the optional `"need"`, in minutes), so Hybrid Clock 1.1.0 can show last night's
+  shortfall on a morning. Readers that do not know the key ignore it.
+
+### Changed
+
+- The glance's long description says "Until noon" (it said "Before noon"), as the glance behaves.
+- Built on UNA SDK 1.8.0 (from 1.6.2).
+
+## [1.0.0] - 2026-12-11
 
 First store release. It had been worn on Jon's wrist as development builds 0.1.0 (from 5 December 2026, Gates SL2 and SL3).
 Untagged builds are now 0.0.0-dev.
@@ -28,8 +43,7 @@ Untagged builds are now 0.0.0-dev.
 - **A check-in** each morning, optional: how you feel, and what might explain it.
 - **Settings:** Battery saver (heart rate one minute in five between 10:00 and 20:00 while you are moving) and the sleep need,
   on the watch and in the phone app.
-- **The X family:** X Energy leaves its figures in `energy_now.json` (with the sleep need, for Hybrid Clock's morning row,
-  21 December 2026); X Run, X Training, X Trail, X Workout, X Ride and
+- **The X family:** X Energy leaves its figures in `energy_now.json`; X Run, X Training, X Trail, X Workout, X Ride and
   HybridX Race save Energy at the start and end of each session and readiness (from their December 2026 releases), and
   X Streak shows Energy and readiness on Your numbers.
 - **The X Energy Glance**, its own listing: Energy, its word and the Energy you woke on; until noon, how long you slept and

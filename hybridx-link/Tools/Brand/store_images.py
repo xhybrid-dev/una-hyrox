@@ -190,6 +190,8 @@ LISTINGS = {
             (["WORKS WITH", "YOUR X APPS"], "@links", "@links", False),
             (["LIFT TO", "LIGHT"], "The screen lights for three seconds as you raise your wrist, and never between 22:00 and 06:00.",
              "previews/4-week.png", False),
+            (["YOUR", "ENERGY ON", "THE FACE"], "With X Energy: your Energy all day, and each morning your readiness and how long you slept.",
+             "previews/8-energy.png", True),
         ],
     },
     "training-glance": {
