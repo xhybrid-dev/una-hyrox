@@ -15,6 +15,7 @@
 
 #include "ActivityLink.hpp"
 #include "DayHistory.hpp"
+#include "EnergyNow.hpp"
 #include "FaceConfig.hpp"
 #include "FaceMood.hpp"
 #include "FaceView.hpp"
@@ -52,11 +53,19 @@ struct FaceInputs {
 
     const DayHistory* history = nullptr;   ///< required
 
+    /// X Energy's energy_now.json, or null (F5). Used only while fresh at @c nowUtc (HybridXLink::energyFresh).
+    const HybridXLink::EnergyNow* energy = nullptr;
+    uint32_t                      nowUtc = 0;   ///< the watch's UTC, 0 if not set
+
     uint8_t battery  = 255;
     bool    charging = false;
 };
 
 FaceView buildFace(const FaceInputs& in);
+
+/// F5: the minute of the day the morning row ends for a wake at @p wakeMinute: @p morningHour or three hours
+/// after waking, whichever is later, and never after kMorningLastHour.
+uint16_t morningEnd(uint16_t wakeMinute, uint8_t morningHour);
 
 /// The "utc" of X Run's vo2max.json (its latest run's end), 0 if absent. A plain scan: the file is X Run's own.
 bool vo2RunUtc(const char* text, size_t len, uint32_t& utc);

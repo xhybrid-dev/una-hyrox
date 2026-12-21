@@ -6,7 +6,7 @@
 #   sim_face.sh [scenario] [out-dir]
 #
 # scenario (what make_face_family builds): full (default), banked, plan, rest, ease, easeplan, status, engine, race,
-# closed, fresh, empty, bad. The simulator starts under Xvfb; the service reads the family, builds the face and logs the voice; a
+# closed, fresh, morning, drained, stale, charging (X Energy, F5), empty, bad. The simulator starts under Xvfb; the service reads the family, builds the face and logs the voice; a
 # screenshot is taken at the start, again a moment after the first wrist raise (key 5) while the wake flourish is
 # drawing, and again once it is whole; two more raises a second apart are debounced; then Escape stops it as USB
 # mode does, and the face's own Logs/face_events.csv is read and checked.
@@ -128,5 +128,19 @@ if [ $DEFAULT_TZ -eq 1 ] && [ $NIGHT -eq 0 ]; then
         empty|bad)  view "FIRST X, a watch with nothing yet" "first_x head=FIRST X" ;;
     esac
 fi
+# X Energy (F5): what the service built from energy_now.json, whatever the weekday.
+energy() { check "X Energy: $1" "grep -q \",energy,$2\" \"$EV\""; }
+case "$SCEN" in
+    morning)  energy "the gauge at 84, and last night in the bottom row (readiness 74, 6h32, 1h28 short)" \
+                     "84 shown=1 bottom=morning ready=74 asleep=392 short=88" ;;
+    drained)  energy "the gauge at 14, VO2max in the bottom row (no night in the file)" "14 shown=1 bottom=vo2"
+              [ $NIGHT -eq 0 ] && view "TIME FOR REST" "rest head=TIME FOR REST line=Energy 14; drained" ;;
+    stale)    energy "a file two hours old draws nothing" "none bottom=vo2"
+              check "the read saw it was stale" "grep -q 'energy=14(stale)' \"$EV\""
+              check "and no TIME FOR REST" "! grep -q 'head=TIME FOR REST' \"$EV\"" ;;
+    charging) energy "charging: the track only" "14 shown=0 bottom=vo2"
+              check "and no TIME FOR REST" "! grep -q 'head=TIME FOR REST' \"$EV\"" ;;
+    *)        energy "no X Energy, nothing of its own" "none bottom=vo2" ;;
+esac
 echo
 [ $fail -eq 0 ] && echo "ALL CHECKS PASSED" || { echo "SOME CHECKS FAILED (simulator log: $LOG)"; exit 1; }

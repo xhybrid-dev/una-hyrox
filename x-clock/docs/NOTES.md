@@ -266,8 +266,45 @@ The captures are `docs/screens/f5-demo10.png` to `f5-demo13.png`, and side by si
 **Seen in the captures:** on Thursdays today's white mark and Thursday's bar sit right outside the gauge
 (six o'clock is in Thursday's segment). The teal hairline separates them, but the bottom is busier that day.
 
-**Not yet built:** reading the file; the morning window (until 11:00, or 3 hours after waking, never after
-14:00); the rule in `FaceMood`; X Energy's `"need"`; the service's log; the tests for all of these.
+Jon approved the mock-up as drawn (21 December 2026: "This is good to fit everything in").
+
+### F5 built (21 December 2026)
+
+- **X Energy's file gains `"need"`** (the link's `EnergyNow`, `needMin`, 180 to 720 minutes, optional; an older reader
+  ignores it, a bad value is dropped alone). X Energy writes its setting (`mNeedMin`, 6 to 10 hours). Its
+  `sim_run.sh` checks it.
+- **The face's core:**
+  - `FamilyReader` reads `energy_now.json` with the rest (one more file on the cold start's single read);
+  - `buildFace` (`energyFrom`) takes it only while fresh (`energyFresh`, the watch's UTC against the file's): the gauge
+    (`energy`, `energyShown`), how long it stays fresh (`energyUntil`), and the morning row;
+  - the morning row needs last night to be the evening before today, the wearer awake, and the time between waking and
+    `morningEnd` (11:00, `morning` in face.txt; or wake + 3 h; never after 14:00);
+  - `FaceMood` rule 4a, TIME FOR REST: Energy shown and under 20 (Drained), not asleep, napping or awake in the night;
+  - `ViewAge`: the GUI drops the gauge (and TIME FOR REST) when the file would have gone stale, and the morning row at its
+    end, by its own clock, as it ages the headline when the service is dead;
+  - `FaceView` is 100 bytes (two fields added: `morningUntil`, `energyUntil`).
+- **The service** logs the file with the family read (`energy=68 need=480`, `(stale)`, `bad`, `none`), and an `energy`
+  event when the gauge's level, its track-only state or the bottom row changes.
+
+**Verified:**
+- host tests: the link 74, X Energy 128 (the goldens unchanged), the face 175 (13 new: the reader, freshness, charging and
+  off the wrist, the morning window's edges, a late wake, the shortfall's sign, a missing need or readiness, no night or a
+  nap, the rule's threshold and its order against the plan and WORK IS DONE, silence at night, `ViewAge`, `morning` in
+  face.txt) and the probe's 103;
+- the copy checks (the link in 10 apps; the face's 18 files);
+- `audit.sh` 29 of 29; `capture_face.sh`: demos 0 to 13 on the grid, and demos 10 to 13 identical, pixel for pixel, to
+  the approved mock-up; `load_check.sh` passes (the family still read once on a start);
+- `sim_face.sh` with four new pretend watches (`make_face_family` morning, drained, stale, charging), the real service
+  reading X Energy's file as its own encoder writes it: the gauge at 84 with last night in the bottom row; TIME FOR REST at
+  14; a two-hour-old file drawing nothing; charging drawing the track alone with no word; and `full` (no X Energy) drawing
+  nothing of its own. Captures: `docs/screens/f5-live-*.png`;
+- X Energy's `sim_run.sh`: 20 checks, `need` 480 in the file it writes;
+- the watch's compiler: `HybridClock_0.0.0-dev.uapp` and `XEnergy_0.0.0-dev.uapp` build with no new warning.
+
+**Not provable here (Gate F5, Jon's wrist with X Energy):** the gauge's colours on the panel; the morning row on a real
+wake (it needs X Energy to have settled a night: `n` for the evening before); TIME FOR REST on a real drained day; that
+the gauge follows Energy through the day (the face reads every 10 minutes, X Energy writes on a change and at least every
+30).
 
 ## Phases
 

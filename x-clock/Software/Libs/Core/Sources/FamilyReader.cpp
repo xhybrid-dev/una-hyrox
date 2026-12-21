@@ -115,6 +115,14 @@ void readFamily(IFileSystem& fs, char* scratch, size_t cap, int32_t today, Famil
             }
         }
     }
+    {
+        // X Energy (F5): taken as it stands; whether it is fresh is judged when the face is built.
+        const FileText t = readText(fs, HybridXLink::kEnergyNowPath, scratch, cap);
+        out.energyFound  = t.exists;
+        if (t.ok && HybridXLink::decodeEnergyNow(scratch, t.len, out.energy)) {
+            out.energyRead = true;
+        }
+    }
 }
 
 void applyFamily(const FamilyData& d, uint32_t nowUtc, FaceInputs& in)
@@ -130,6 +138,8 @@ void applyFamily(const FamilyData& d, uint32_t nowUtc, FaceInputs& in)
     in.vo2Ok      = d.vo2Ok;
     in.vo2        = d.vo2;
     in.vo2AgeSec  = ageSeconds(nowUtc, d.vo2RunUtc);
+    in.energy     = d.energyRead ? &d.energy : nullptr;
+    in.nowUtc     = nowUtc;
 }
 
 } // namespace HybridClock

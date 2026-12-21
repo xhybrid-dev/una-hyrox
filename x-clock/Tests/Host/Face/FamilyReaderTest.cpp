@@ -191,3 +191,29 @@ TEST(FamilyReader, TheWholeFamilyBuildsAFace)
     EXPECT_STREQ(v.head, "DONE");
     EXPECT_EQ(v.level[0] != 0, true);
 }
+
+TEST(FamilyReader, ReadsXEnergysFileAndPassesItOn)
+{
+    Watch w;
+    w.read();
+    EXPECT_FALSE(w.data.energyFound);
+    EXPECT_FALSE(w.data.energyRead);
+    FaceInputs in;
+    applyFamily(w.data, 1796900400u, in);
+    EXPECT_EQ(in.energy, nullptr);
+
+    w.put("energy_now.json", Fx::energyText(Fx::energyNow(1796900400u, Fx::kTue, 8 * 60, 68)));
+    w.read();
+    EXPECT_TRUE(w.data.energyFound);
+    ASSERT_TRUE(w.data.energyRead);
+    EXPECT_EQ(w.data.energy.energyX10, 680);
+    EXPECT_EQ(w.data.energy.needMin, 480);
+    applyFamily(w.data, 1796900700u, in);
+    ASSERT_EQ(in.energy, &w.data.energy);
+    EXPECT_EQ(in.nowUtc, 1796900700u);
+
+    w.put("energy_now.json", "{\"v\":1,\"utc\":");
+    w.read();
+    EXPECT_TRUE(w.data.energyFound);
+    EXPECT_FALSE(w.data.energyRead);
+}

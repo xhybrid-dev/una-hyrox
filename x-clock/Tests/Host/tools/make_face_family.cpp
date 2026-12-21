@@ -17,6 +17,10 @@
  *   race    the plan ends in three days
  *   closed  the week's goal (two sessions) is met
  *   fresh   fitness well above fatigue, no plan
+ *   morning as status, and X Energy woke the wearer an hour ago: the gauge, and last night in the bottom row (F5)
+ *   drained as status, and X Energy says Energy is 14: TIME FOR REST
+ *   stale   as drained, but X Energy's file is two hours old: nothing of X Energy's is drawn
+ *   charging as drained, but the watch was charging when X Energy wrote: the gauge's track only, no word
  *   empty   no shared folder at all (a watch where no HybridX app has run)
  *   bad     every family file is there and none of them reads
  *
@@ -106,7 +110,7 @@ XTraining::TodayData plan(int32_t monday, int32_t today, bool sessionToday, bool
 int main(int argc, char** argv)
 {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: make_face_family <SharedData dir> [full|banked|plan|rest|ease|easeplan|status|engine|race|closed|fresh|empty|bad]\n");
+        std::fprintf(stderr, "usage: make_face_family <SharedData dir> [full|banked|plan|rest|ease|easeplan|status|engine|race|closed|fresh|morning|drained|stale|charging|empty|bad]\n");
         return 2;
     }
     const fs::path root = argv[1];
@@ -186,5 +190,20 @@ int main(int argc, char** argv)
     std::snprintf(vo2, sizeof(vo2), "{\"v\":2,\"vo2maxX10\":%d,\"runs\":5,\"utc\":%lu,\"beforeX10\":%d,\"trend\":[498,505,507,%d]}",
                   engine ? 517 : 507, static_cast<unsigned long>(runUtc), engine ? 507 : 505, engine ? 517 : 507);
     write(hx / "vo2max.json", vo2);
+
+    // X Energy (F5), as its own encoder writes it, a minute ago (two hours ago when stale).
+    if (scen == "morning" || scen == "drained" || scen == "stale" || scen == "charging") {
+        const std::time_t t = static_cast<std::time_t>(nowUtc);
+        std::tm lt{};
+        localtime_r(&t, &lt);
+        const int nowMin = lt.tm_hour * 60 + lt.tm_min;
+        const uint32_t at = scen == "stale" ? nowUtc - 7200u : nowUtc - 60u;
+        const int wake = scen == "morning" ? (nowMin >= 60 ? nowMin - 60 : 0) : 6 * 60 + 40;
+        HybridXLink::EnergyNow e = Fx::energyNow(at, today, static_cast<uint16_t>(nowMin), scen == "morning" ? 84 : 14,
+                                                 static_cast<uint16_t>(wake), 392, 480);
+        e.charging = scen == "charging";
+        e.hasNight = scen == "morning";   // the others: no night yet, so the bottom row is VO2max at any hour
+        write(hx / "energy_now.json", Fx::energyText(e));
+    }
     return 0;
 }

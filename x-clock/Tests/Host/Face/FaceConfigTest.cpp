@@ -77,3 +77,12 @@ TEST(FaceConfig, JunkLinesAreIgnored)
     EXPECT_EQ(c.highX100, 350);
     EXPECT_EQ(c.lowX100, 20);
 }
+
+TEST(FaceConfig, TheMorningRowsHour)
+{
+    EXPECT_EQ(parse("").morningHour, 11);
+    EXPECT_EQ(parse("morning = 9").morningHour, 9);
+    EXPECT_EQ(parse("morning = 6").morningHour, 11);    // under 7
+    EXPECT_EQ(parse("morning = 14").morningHour, 11);   // over 13
+    EXPECT_EQ(parse("morning = soon").morningHour, 11);
+}

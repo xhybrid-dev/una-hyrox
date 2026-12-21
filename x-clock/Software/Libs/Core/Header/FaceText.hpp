@@ -84,10 +84,11 @@ inline void vo2Text(uint16_t vo2x10, char* out, size_t cap)
     std::snprintf(out, cap, "VO2 %u.%u", static_cast<unsigned>(vo2x10 / 10u), static_cast<unsigned>(vo2x10 % 10u));
 }
 
-/// "6h32": minutes as hours and minutes.
+/// "6h32": minutes as hours and minutes (at most "99h59": a night is never longer).
 inline void hoursText(uint16_t minutes, char* out, size_t cap)
 {
-    std::snprintf(out, cap, "%uh%02u", static_cast<unsigned>(minutes / 60u), static_cast<unsigned>(minutes % 60u));
+    const unsigned m = minutes > 99u * 60u + 59u ? 99u * 60u + 59u : minutes;
+    std::snprintf(out, cap, "%uh%02u", (m / 60u) % 100u, m % 60u);
 }
 
 /// The morning row (F5), in two parts so the GUI can colour readiness by its level: @p ready is readiness ("74"), and
@@ -108,7 +109,7 @@ inline void morningParts(const FaceView& v, char* ready, size_t readyCap, char* 
     if (v.asleepMin == 0) {
         return;
     }
-    char slept[12];
+    char slept[8];
     hoursText(v.asleepMin, slept, sizeof(slept));
     const char* gap = ready[0] != '\0' ? "  " : "";
     if (v.shortMin == kNoShort) {
@@ -116,7 +117,7 @@ inline void morningParts(const FaceView& v, char* ready, size_t readyCap, char* 
         return;
     }
     const int s = v.shortMin;
-    char by[12];
+    char by[8];
     hoursText(static_cast<uint16_t>(s > 0 ? s : -s), by, sizeof(by));
     std::snprintf(rest, restCap, "%s%s  %c%s", gap, slept, s > 0 ? '-' : '+', by);
 }

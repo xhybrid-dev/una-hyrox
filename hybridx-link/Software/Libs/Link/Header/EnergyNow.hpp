@@ -19,6 +19,10 @@
  *   chg  the watch was charging (0/1)
  *   ln   nights the normals are from (0 to 3; 3 learnt)
  * and, optional:
+ *   need the wearer's sleep need, minutes (180 to 720; X Energy's setting, 6 to 10 hours), so a
+ *        reader can set last night against it (Hybrid Clock F5, 21 December 2026). Older readers
+ *        ignore it; a reader of an older file has no need
+
  *   n    last night: [evening's day, bed and wake (local minutes of the day),
  *        minutes asleep, Energy on waking (tenths), settled 0/1]
  *   r    readiness: [the morning's day, readiness 0 to 100, its driver
@@ -49,6 +53,9 @@ inline constexpr uint32_t kEnergyNowRefreshSec  = 30u * 60u;
 /// A file up to this far in the future (a minute that has only just started) still reads as now.
 inline constexpr uint32_t kEnergyNowAheadSec    = 2u * 60u;
 inline constexpr size_t   kEnergyNowMaxBytes    = 192;
+/// The sleep need's range in the file (X Energy's own setting is narrower: 360 to 600).
+inline constexpr uint16_t kEnergyNeedMinMin     = 180;
+inline constexpr uint16_t kEnergyNeedMinMax     = 720;
 
 /// The minute's state: X Energy's XEnergy::Label codes (X Energy checks they agree).
 enum class EnergyState : uint8_t {
@@ -68,6 +75,7 @@ struct EnergyNow {
     uint8_t  state     = 0;       ///< EnergyState
     bool     charging  = false;
     uint8_t  learnNights = 0;
+    uint16_t needMin   = 0;       ///< the sleep need, minutes; 0 = not in the file
     // Last night (optional).
     bool     hasNight     = false;
     int32_t  nightDay     = 0;    ///< the evening's date

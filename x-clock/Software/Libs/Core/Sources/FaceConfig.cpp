@@ -132,6 +132,10 @@ FaceConfig parseFaceText(const char* text, size_t len)
                     c.light.timeoutMs = static_cast<uint16_t>(v < kLightTimeoutMinMs ? kLightTimeoutMinMs
                                                               : (v > kLightTimeoutMaxMs ? kLightTimeoutMaxMs : v));
                 }
+            } else if (wordIs(key, kn, "morning")) {
+                if (uintOf(val, vn, v) && v >= kMorningMinHour && v <= kMorningMaxHour) {
+                    c.morningHour = static_cast<uint8_t>(v);
+                }
             } else if (wordIs(key, kn, "quiet")) {
                 // "22-6" or "22 6"
                 size_t sep = 0;

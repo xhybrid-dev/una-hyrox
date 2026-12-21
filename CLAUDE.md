@@ -813,7 +813,11 @@ the app folder `HybridClock`, the portal's App ID `31E3682E63589904` (4 December
 contract and `NOTES.md` has the decisions and what is verified.** Layout: `x-clock/Software/Libs/Core` (pure; header-only for
 what the GUI uses: `FaceView.hpp`, `Demo.hpp`), `Libs/App` (service), `Apps/LVGL-GUI` (the screen, `gui/Palette.hpp` on the
 watch's grid), `Apps/HybridClock-CMake`; the probe stays in `Tools/Probe`. Fonts and the X image are **generated and
-committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node). Commands:
+committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node).
+**F5, Energy on the face** (21 December 2026; NOTES "F5"; 1.1.0, unreleased): with X Energy, a gauge at six o'clock,
+last night in the VO2max row's place on a morning (readiness, time asleep, the shortfall against the `"need"` X Energy
+now writes), and TIME FOR REST (rule 4a) when Energy is drained; `make_face_family` morning, drained, stale and charging
+for `sim_face.sh`. Commands:
 host tests `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && ctest --test-dir
 x-clock/build-tests` (two binaries: `x-clock-host-tests` for the probe, `hybrid-clock-host-tests` for the face); the simulator
 `x-clock/Software/Apps/LVGL-GUI/simulator` (Ninja, `build/bin/HybridClockSimulator`; `HYBRIDCLOCK_DEMO=n` draws a demo state);

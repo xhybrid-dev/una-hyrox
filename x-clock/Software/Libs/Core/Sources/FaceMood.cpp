@@ -185,6 +185,12 @@ MoodResult decideMood(const MoodContext& c)
         return speak(Mood::PlanToday, Tone::White, kindHead(c.planToday->kind), line);
     }
 
+    // 4a. Looking after the body, today: X Energy says Energy is drained (under 20), and the wearer is awake.
+    if (c.energy <= 100 && c.energy < kRestEnergy && !c.sleeping) {
+        restLine(c.energy, line, sizeof(line));
+        return speak(Mood::Rest, Tone::Orange, "TIME FOR REST", line);
+    }
+
     // 5. Looking after the body: form well below fitness (and no plan session due to say otherwise).
     if (c.zone == FormZone::EaseOff) {
         return speak(Mood::EaseOff, Tone::Orange, "WORK IS DONE", "Focus on recovery");

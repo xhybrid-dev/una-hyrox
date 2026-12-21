@@ -92,8 +92,10 @@ struct FaceView {
     uint8_t readiness    = kNoByte; ///< this morning's readiness, 0..100
     uint16_t asleepMin   = 0;       ///< last night's time asleep, minutes; 0 = no night
     int16_t shortMin     = kNoShort; ///< the need minus time asleep, minutes (negative: over the need)
+    uint16_t morningUntil = 0;      ///< local minute of the day the morning row ends (the GUI's own clock ends it)
+    uint16_t energyUntil  = 0;      ///< local minute of the day the file stops being fresh (1440: the day's end)
 };
-static_assert(sizeof(FaceView) == 96, "FaceView has no hidden padding (see pad0): update this if a field is added");
+static_assert(sizeof(FaceView) == 100, "FaceView has no hidden padding (see pad0): update this if a field is added");
 
 /// The local time, pushed by the service (and kept by the GUI itself in between: FaceClock.hpp).
 struct ClockData {

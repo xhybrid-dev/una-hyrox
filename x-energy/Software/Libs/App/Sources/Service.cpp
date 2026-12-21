@@ -757,6 +757,7 @@ bool Service::nowFigures(HybridXLink::EnergyNow& out) const
     out.state = static_cast<uint8_t>(mTracker.label(count - 1));
     out.charging = mCharging;
     out.learnNights = learnNights() > 3 ? 3 : learnNights();
+    out.needMin = mNeedMin;   // the sleep need, for a reader's "short of need" (Hybrid Clock F5)
 
     CustomMessage::NightData n;
     if (lastNight(n) && (n.flags & CustomMessage::kNightFound)) {

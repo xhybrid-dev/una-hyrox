@@ -167,7 +167,9 @@ inline FaceView demoView(int n)
             demoSet(v.line, sizeof(v.line), "20 min 4:16/km");
             v.energy = 84;
             v.energyShown = 1;
+            v.energyUntil = 1440;
             v.bottom = static_cast<uint8_t>(BottomRow::Morning);
+            v.morningUntil = 11 * 60;
             v.readiness = 74;
             v.asleepMin = 392;   // 6h32
             v.shortMin = 88;     // an 8 hour need: 1h28 short
@@ -184,6 +186,7 @@ inline FaceView demoView(int n)
             v.formMarker = 30;
             v.energy = 14;
             v.energyShown = 1;
+            v.energyUntil = 1440;
             break;
         }
         case 12: {  // an evening: DONE, the gauge Balanced, the VO2max row back
@@ -196,6 +199,7 @@ inline FaceView demoView(int n)
             demoSet(v.line, sizeof(v.line), "3 of 4 this week");
             v.energy = 46;
             v.energyShown = 1;
+            v.energyUntil = 1440;
             break;
         }
         case 13: {  // a long Friday night: over the need, the status headline
@@ -206,7 +210,9 @@ inline FaceView demoView(int n)
             demoSet(v.line, sizeof(v.line), "Form +4 steady");
             v.energy = 97;
             v.energyShown = 1;
+            v.energyUntil = 1440;
             v.bottom = static_cast<uint8_t>(BottomRow::Morning);
+            v.morningUntil = 11 * 60;
             v.readiness = 88;
             v.asleepMin = 500;   // 8h20
             v.shortMin = -20;    // 20 minutes over an 8 hour need

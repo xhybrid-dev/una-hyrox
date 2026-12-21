@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ActivityLink.hpp"
+#include "EnergyNow.hpp"
 #include "FaceBuilder.hpp"
 #include "FaceClock.hpp"
 #include "LoadHistory.hpp"
@@ -159,6 +160,39 @@ inline std::string planText(const XTraining::TodayData& d)
 
 inline const char* kVo2Json = "{\"v\":2,\"vo2maxX10\":523,\"runs\":4,\"utc\":1791000000,\"beforeX10\":519,"
                               "\"trend\":[505,512,519,523]}";
+
+/// X Energy's file as it stands at @p utc on local @p day and @p minute (F5): awake, Energy @p e points, last night
+/// the evening before (bed 23:10, wake at @p wakeMin, @p asleep minutes), readiness 74 for the morning, need @p need.
+inline HybridXLink::EnergyNow energyNow(uint32_t utc, int32_t day, uint16_t minute, uint8_t e, uint16_t wakeMin = 7 * 60,
+                                        uint16_t asleep = 392, uint16_t need = 480)
+{
+    HybridXLink::EnergyNow n;
+    n.utc          = utc;
+    n.day          = day;
+    n.minute       = minute;
+    n.energyX10    = static_cast<uint16_t>(e * 10u);
+    n.state        = static_cast<uint8_t>(HybridXLink::EnergyState::Awake);
+    n.learnNights  = 3;
+    n.needMin      = need;
+    n.hasNight     = true;
+    n.nightDay     = day - 1;
+    n.bedMinute    = 23 * 60 + 10;
+    n.wakeMinute   = wakeMin;
+    n.asleepMin    = asleep;
+    n.wakeEnergyX10 = 840;
+    n.nightSettled = true;
+    n.hasReadiness = true;
+    n.readinessDay = day;
+    n.readiness    = 74;
+    n.driver       = static_cast<uint8_t>(HybridXLink::EnergyDriver::ShortNight);
+    return n;
+}
+inline std::string energyText(const HybridXLink::EnergyNow& e)
+{
+    char buf[HybridXLink::kEnergyNowMaxBytes];
+    const size_t n = HybridXLink::encodeEnergyNow(e, buf, sizeof(buf));
+    return std::string(buf, n);
+}
 
 } // namespace Fx
 

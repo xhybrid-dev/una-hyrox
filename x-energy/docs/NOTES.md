@@ -1574,6 +1574,15 @@ and the trends have gaps (the probe's nights without movement data). Real, not s
 - **UNA's answer on a full-time autostart service in the store** ("Questions for UNA", 6): worth asking before the upload.
 - The tag `energy-v1.0.0` and the two uploads are Jon's (this session may not push tags).
 
+## The sleep need in energy_now.json (21 December 2026, for Hybrid Clock F5)
+
+Hybrid Clock's morning row sets last night's time asleep against the sleep need, which was only X Energy's setting. The
+file now carries it as an optional `"need"` (minutes, 180 to 720; X Energy writes `mNeedMin`, 360 to 600), after `"ln"`.
+The decoder looks keys up by name, so the glance, Streak and the activity apps ignore it; a bad value is dropped alone; the
+longest file still fits `kEnergyNowMaxBytes` (the link's `TheLongestFileFits`). Nothing else in X Energy changed: its
+goldens are unchanged, and `sim_run.sh` checks the need in the file it writes. Ships in 1.0.0 (not yet tagged). Hybrid
+Clock NOTES "F5".
+
 ## SL6: what next for sleep (proposed 20 December 2026; for Jon to agree)
 
 A review, after SL5, of what could improve the sleep figures, against the SDK as it now stands

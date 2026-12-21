@@ -14,7 +14,9 @@ Code lives in `x-clock/` (as `HybridXRun`'s files kept their names); the shown n
              DONE                    the headline: Anton 24, one or two words: the plan's session, or what a rule says, or the week's count
         3 of 4 this week             the line: Space Grotesk Medium 16 (or today's session from X Training)
         ▬ ▬ ▬▌▬▬ ▬                   the form band: four zones, the marker where form stands
-          VO2 50.7 ▂▃▅▆▇            VO2max from X Run, and its trend
+          VO2 50.7 ▂▃▅▆▇            VO2max from X Run, and its trend; on a morning with X Energy, last night
+                                     instead: "74  6h32  -1h28" (readiness in its level's colour, time asleep, the shortfall)
+            ╰─────╯                  the Energy gauge (X Energy): a 60 degree arc at six o'clock
 ```
 
 - **The rim is the week**, Monday at twelve o'clock, seven segments with a 3 degree gap. Each day is a **training bar**
@@ -22,6 +24,15 @@ Code lives in `x-clock/` (as `HybridXRun`'s files kept their names); the shown n
   5 px, high 10 px), **brightness** (low dim yellow, high the HybridX yellow) and **length** (the bar fills its segment in
   proportion to the day's score over "high"). Inside it a **teal hairline** is the watch's own all-day movement. **Today**
   wears a white mark outside the rim. A future day with a session planned in X Training shows a brighter hairline.
+- **Energy (F5, when X Energy is on the watch and its file is fresh, 45 minutes):** a 4 px arc at six o'clock, radius 93,
+  30 degrees either side, a slate track filled from the left in proportion to Energy, in its level's colour (X Energy's
+  five: Drained orange, Low amber, Balanced light cyan, Energised cyan, Fully charged green). Charging or off the wrist,
+  the track alone. No file, or a stale one: nothing, and the face is as it was without X Energy.
+- **The morning row (F5):** from waking until 11:00 (`morning` in face.txt, 7 to 13) or three hours after waking, whichever
+  is later, and never after 14:00, the VO2max row gives way to last night: readiness (a bare number in its level's colour:
+  "Ready" does not fit beside all three), time asleep and the shortfall against X Energy's sleep need, `-1h28` short or
+  `+0h20` over. Without a need in the file, no shortfall; without this morning's readiness, the night alone. The GUI ends it
+  by its own clock.
 - **Night (22:00 to 06:00):** the time and rim stay and every colour drops one level; no light.
 - **Nothing is small:** the smallest text is 14 px, and the brand's rule that yellow is never text on white does not arise
   on black.
@@ -42,6 +53,11 @@ The panel keeps two bits a channel: 0, 85, 170 or 255 (the code writes 0x00, 0x4
 | Red | 0xC04040 | 255 85 85 | the Engine's heart red |
 | Green | 0x40C040 | 85 255 85 | charging |
 | Teal | 0x008080 | 0 170 170 | the watch's own movement, the VO2max trend |
+| Amber | 0xC08000 | 255 170 0 | Energy Low |
+| Light cyan | 0x80C0C0 | 170 255 255 | Energy Balanced |
+| Cyan | 0x40C0C0 | 85 255 255 | Energy Energised |
+
+Energy Drained is the orange and Fully charged the green above; the five are X Energy's own (`Theme.hpp`).
 
 Night uses the same colours one level down on each channel (`Palette::dim`).
 
@@ -69,6 +85,7 @@ F1: `FaceMood`.)
 | 2 | CHARGING / LOW BATTERY | on the charger; or 15% or less |
 | 3 | n DAYS OUT / RACE DAY | X Training's plan end within 7 days (the line is the day's session if there is one) |
 | 4 | the plan's kind (TEMPO, LONG RUN...), or STILL ON | X Training has a session due today and not done (STILL ON from 19:00); the line is its pace |
+| 4a | TIME FOR REST | X Energy says Energy is drained (under 20) and the wearer is awake (not asleep or napping), and it is measured (not charging, on the wrist); the line is "Energy 14, drained" (F5) |
 | 5 | WORK IS DONE | (Streak calls it ease off; the line says "Focus on recovery") form below -30% of fitness, after the 14-day warm-up, and no plan session due |
 | 6 | ENGINE +x.x | X Run's VO2max rose in the last 24 hours |
 | 7 | WEEK COMPLETE | this week's target is met (the line says the streak) |

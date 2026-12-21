@@ -55,6 +55,66 @@ void trendFrom(FaceView& v, const RunVo2::Glance::View& g)
 
 } // namespace
 
+uint16_t morningEnd(uint16_t wakeMinute, uint8_t morningHour)
+{
+    uint32_t end = static_cast<uint32_t>(morningHour) * 60u;
+    const uint32_t afterWake = static_cast<uint32_t>(wakeMinute) + kMorningAfterWakeMin;
+    if (afterWake > end) {
+        end = afterWake;
+    }
+    const uint32_t last = static_cast<uint32_t>(kMorningLastHour) * 60u;
+    return static_cast<uint16_t>(end > last ? last : end);
+}
+
+namespace
+{
+
+/// X Energy's figures (F5): the gauge, the morning row and what the voice needs. Nothing from a file that is absent
+/// or no longer fresh, so a watch without X Energy (or with X Energy stopped) shows the face as before.
+void energyFrom(FaceView& v, MoodContext& m, const FaceInputs& in, int32_t today)
+{
+    if (in.energy == nullptr || !HybridXLink::energyFresh(*in.energy, in.nowUtc)) {
+        return;
+    }
+    const HybridXLink::EnergyNow& e = *in.energy;
+    const uint16_t nowMin = static_cast<uint16_t>(in.clock.hour * 60u + in.clock.minute);
+
+    const uint8_t points = HybridXLink::energyPoints(e.energyX10);
+    const bool    shown  = HybridXLink::energyLevelShown(e.state, e.charging);
+    v.energy      = points;
+    v.energyShown = shown ? 1 : 0;
+    // How long the file stays fresh, so the GUI can drop the gauge by its own clock if the service dies.
+    const uint32_t age  = e.utc > in.nowUtc ? 0u : in.nowUtc - e.utc;
+    const uint32_t left = age >= HybridXLink::kEnergyNowMaxAgeSec ? 0u : (HybridXLink::kEnergyNowMaxAgeSec - age) / 60u;
+    const uint32_t until = static_cast<uint32_t>(nowMin) + left;
+    v.energyUntil = static_cast<uint16_t>(until > 1440u ? 1440u : until);
+
+    m.energy   = shown ? points : kNoByte;
+    m.sleeping = e.state == static_cast<uint8_t>(HybridXLink::EnergyState::Asleep) ||
+                 e.state == static_cast<uint8_t>(HybridXLink::EnergyState::AwakeInNight) ||
+                 e.state == static_cast<uint8_t>(HybridXLink::EnergyState::Nap);
+
+    // The morning row: last night (the evening before today), from waking to its end, while awake.
+    if (!e.hasNight || e.nightDay != today - 1 || e.asleepMin == 0 || m.sleeping) {
+        return;
+    }
+    const uint16_t end = morningEnd(e.wakeMinute, in.cfg.morningHour);
+    if (nowMin < e.wakeMinute || nowMin >= end) {
+        return;
+    }
+    v.bottom       = static_cast<uint8_t>(BottomRow::Morning);
+    v.morningUntil = end;
+    v.asleepMin    = e.asleepMin;
+    if (e.hasReadiness && e.readinessDay == today && e.readiness <= 100) {
+        v.readiness = e.readiness;
+    }
+    if (e.needMin != 0) {
+        v.shortMin = static_cast<int16_t>(static_cast<int32_t>(e.needMin) - static_cast<int32_t>(e.asleepMin));
+    }
+}
+
+} // namespace
+
 FaceView buildFace(const FaceInputs& in)
 {
     FaceView v;
@@ -143,6 +203,8 @@ FaceView buildFace(const FaceInputs& in)
     m.planState = pick.state;
     m.planToday = pick.today;
     m.planNext  = pick.next;
+
+    energyFrom(v, m, in, today);
 
     const MoodResult r = decideMood(m);
     v.mood = static_cast<uint8_t>(r.mood);

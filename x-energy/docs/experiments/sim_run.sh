@@ -75,6 +75,7 @@ def check(cond, what):
     print(("PASS  " if cond else "FAIL  ") + what)
     ok = ok and cond
 check(f.get("v") == 1, "energy_now.json is version 1")
+check(360 <= f.get("need", 0) <= 600, f"it carries the sleep need ({f.get('need')} minutes; Hybrid Clock F5)")
 r = rows.get(f.get("utc"))
 check(r is not None, f"its minute ({f.get('utc')}) is in the ring")
 if r is not None:
