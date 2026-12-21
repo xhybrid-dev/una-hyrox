@@ -1,4 +1,4 @@
-# X Energy 1.0.0 and X Energy Glance 1.0.0: the store listings, paste-ready
+# X Energy 1.0.1 and X Energy Glance 1.0.1: the store listings, paste-ready
 
 For Jon, to copy into the portal. Drafted 11 December 2026 at Gate SL3, from Jon's request for a concise description,
 and finished at SL5 (NOTES "SL5"). Every claim was checked against the app as it is (NOTES "SL2", "SL3", "Energy's five
@@ -12,6 +12,29 @@ X apps.
 | X Energy Glance | `136B65C77CA54C9A` | `XEnergyGlance-1.0.0.zip` (`energy-glance-store-zip`) | X Energy |
 
 One tag, `energy-v1.0.0`, makes both packages.
+
+## The update, 1.0.1 (21 December 2026)
+
+Released 1.0.0 is tagged `energy-v1.0.0` (11 December). **1.0.1** adds one thing for Hybrid Clock 1.1.0: X Energy writes your sleep need
+into `energy_now.json`, so the face can show last night's shortfall each morning. Nothing on X Energy's own screens changes.
+
+1. **Tag** `energy-v1.0.1` on GitHub (Releases, Draft a new release, Create new tag on publish; **Target** branch `main` once this release's
+   pull request is merged, at the commit Claude names; **Title** "X Energy 1.0.1").
+2. **Wait about ten minutes** for *Watch builds* on that tag; download **energy-store-zip** (`XEnergy-1.0.1.zip`). The run fails rather
+   than make a package if the version is not 1.0.1.
+3. **No USB step is needed:** this is the code you have worn since F5 (21 December). After the store's update installs, look once over USB at
+   `SharedData/HybridX/energy_now.json`: it should hold `"need":480` (or your own need, in minutes).
+4. **Upload** on the X Energy listing: **Version** tab, **Upload New**, the zip itself, **Release**, **Confirm and Publish**. Release notes:
+
+```
+Your sleep need now reaches Hybrid Clock, so the face can show last night's shortfall each morning.
+```
+
+5. **The glance:** its code is the same as 1.0.0. The tag also makes `XEnergyGlance-1.0.1.zip` (**energy-glance-store-zip**), whose only
+   change is the long description ("Until noon" for "Before noon"). Uploading it is optional; if you do, release notes: `Wording only.`
+
+Do this before, or on the same day as, Hybrid Clock 1.1.0 (`x-clock/docs/store/LISTING.md`). The store images and screenshots are
+unchanged. The steps below are 1.0.0's, kept for the record.
 
 ## What Jon does (Claude's session cannot push tags, and the upload is yours)
 
@@ -73,6 +96,12 @@ Your energy, all day, with nothing to press.
 It learns your normal over the first three nights. It reads your heart rate all day: expect about a week per charge, and Battery saver reads it less often in the day. Your data stays on the watch.
 
 A wellness app, not a medical device. Made by HybridX.
+```
+
+## Release notes (1.0.1)
+
+```
+Your sleep need now reaches Hybrid Clock, so the face can show last night's shortfall each morning.
 ```
 
 ## Release notes (1.0.0)
@@ -138,7 +167,7 @@ First release.
 
 ## The four screenshots (in the zip, in this order)
 
-1. `1-morning` Before noon: Energy 81, slept 5h59, readiness 63
+1. `1-morning` Until noon: Energy 81, slept 5h59, readiness 63
 2. `2-afternoon` Energy 68, Energised, woke on 81
 3. `3-evening` Energy 42, Balanced
 4. `4-learning` The first nights: learning, night 2 of 3

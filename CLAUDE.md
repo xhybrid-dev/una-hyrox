@@ -814,7 +814,7 @@ contract and `NOTES.md` has the decisions and what is verified.** Layout: `x-clo
 what the GUI uses: `FaceView.hpp`, `Demo.hpp`), `Libs/App` (service), `Apps/LVGL-GUI` (the screen, `gui/Palette.hpp` on the
 watch's grid), `Apps/HybridClock-CMake`; the probe stays in `Tools/Probe`. Fonts and the X image are **generated and
 committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node).
-**F5, Energy on the face** (21 December 2026; NOTES "F5"; 1.1.0, unreleased): with X Energy, a gauge at six o'clock,
+**F5, Energy on the face** (21 December 2026; NOTES "F5"; 1.1.0, prepared for the store with X Energy 1.0.1, which writes the need; tags `clock-v1.1.0` and `energy-v1.0.1` are Jon's; STORE_RELEASE.md "Hybrid Clock 1.1.0 and X Energy 1.0.1"): with X Energy, a gauge at six o'clock,
 last night in the VO2max row's place on a morning (readiness, time asleep, the shortfall against the `"need"` X Energy
 now writes), and TIME FOR REST (rule 4a) when Energy is drained; `make_face_family` morning, drained, stale and charging
 for `sim_face.sh`. Commands:

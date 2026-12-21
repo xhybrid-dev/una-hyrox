@@ -848,3 +848,74 @@ and open X Streak: the ride counts, with a load of a few hundred at most.
 **Then the upload** (release-day step 6): X Ride's **Version** tab, **Upload New**, the zip itself, **Release**, **Confirm
 and Publish**, with the release notes above; and the new family card in the listing's images. Before installing the update
 from the store, delete the USB copy's `.uapp` (release-day step 7).
+
+## Hybrid Clock 1.1.0 and X Energy 1.0.1 (prepared 21 December 2026)
+
+F5, Energy on the face (`x-clock/docs/NOTES.md` "F5"; pull request #95, merged at `9397c2a`). Jon wore it with X Energy
+and said "the clock and energy updates are working well" (21 December 2026), which is Gate F5. Two listings update; the
+paste-ready text and Jon's steps are in each app's `docs/store/LISTING.md`.
+
+- **Hybrid Clock 1.1.0:** with X Energy, a gauge at six o'clock filled and coloured by Energy; each morning until 11:00
+  (or three hours after waking, never after 14:00) the bottom row shows readiness, time asleep and the shortfall against
+  the sleep need; TIME FOR REST when Energy is drained. Without X Energy the face is as 1.0.1.
+- **X Energy 1.0.1:** writes the sleep need (`"need"`, minutes) into `energy_now.json` for the face's shortfall. Its own
+  screens do not change. The glance's code is unchanged; the same tag rebuilds its package with the corrected long
+  description ("Until noon"), and its upload is optional.
+- **Order:** X Energy 1.0.1 before, or on the same day as, Hybrid Clock 1.1.0. With X Energy 1.0.0 the face's morning row
+  simply has no shortfall: nothing breaks.
+
+**Not released, and why.** Since their last tags (`3138dd4`, and Ride's `b5ae3fc`), X Run, X Training, X Trail, X Workout,
+X Ride, X Streak and HybridX Race changed only in their copy of the link library (`EnergyNow`'s new optional field, which
+none of them reads) and in being built on SDK 1.8.0. Nothing a wearer sees changes, so they wait for their next real
+change. X Weigh-in, Knitting and Trail Quest have not changed at all.
+
+### What's new (paste into the portal's release notes)
+
+**Hybrid Clock 1.1.0:**
+> Your Energy on the face, with X Energy.
+> - A gauge at six o'clock, filled and coloured by your Energy.
+> - Each morning until 11:00: readiness, how long you slept and your shortfall against your sleep need.
+> - TIME FOR REST when your Energy is drained.
+> Without X Energy the face is as before.
+
+**X Energy 1.0.1:**
+> Your sleep need now reaches Hybrid Clock, so the face can show last night's shortfall each morning.
+
+**X Energy Glance 1.0.1** (optional): `Wording only.`
+
+### The store images and previews
+
+- **Hybrid Clock:** two new previews in the zip, `8-energy` (a morning: TEMPO, the gauge nearly full, "74  6h32  -1h28")
+  and `9-rest` (TIME FOR REST, "Energy 14, drained"), from demo states 10 and 11 (`store_previews.sh` now takes nine; the
+  seven older ones came out byte-identical). One new listing card, `x-clock/docs/store/08-your-energy-on-the-face.png`
+  (YOUR ENERGY ON THE FACE); the banner and cards `02` to `07` are unchanged. The long description gains one bullet (in
+  LISTING.md); the short description stands.
+- **X Energy and its glance:** no image or screenshot changes.
+
+### Checked on 21 December 2026, before the tag
+
+- **CI** green on `main` at `9397c2a` (watch builds with every store package as a dry run, host tests).
+- **The packages:** built for the watch at `-DBUILD_VERSION=1.1.0` (Hybrid Clock) and `1.0.1` (X Energy and its glance)
+  with Trail Quest's local recipe (a compile check, never for a watch). `pack-store-zip.sh --expect-version` passed for
+  all three: appVersion 1.1.0 and 1.0.1, the App IDs `31E3682E63589904`, `A2D0E516924D45FE` and `136B65C77CA54C9A` in
+  every place, the clock's nine previews in its zip. A wrong version (`1.0.1` for the clock, `1.0.0` for X Energy) was
+  refused.
+- **The store card:** the contrast and edge check passes (108 text blocks on the clock's listing).
+- **Not checked:** the store-built binaries on a watch. They are the code Jon has worn since F5, rebuilt at the tag; X
+  Energy's file is checked once after the store update (its LISTING.md, step 3), the face by the USB check below.
+
+### The tags (Jon's: this session may not push tags)
+
+Once this section's pull request is merged, on GitHub: **Releases**, **Draft a new release**, **Choose a tag**, type the
+tag, **Create new tag on publish**, **Target** `main` at its newest commit, the title, **Publish release**. Two releases:
+
+1. `energy-v1.0.1`, "X Energy 1.0.1": its *Watch builds* run leaves `energy-store-zip` (`XEnergy-1.0.1.zip`) and
+   `energy-glance-store-zip` (`XEnergyGlance-1.0.1.zip`).
+2. `clock-v1.1.0`, "Hybrid Clock 1.1.0": `clock-store-zip` (`HybridClock-1.1.0.zip`) and `watch-apps`
+   (`HybridClock_1.1.0.uapp`).
+
+**The USB check** (the face only, once): in `Apps/HybridClock` on the watch delete the old `HybridClock_*.uapp` (keep
+`history.txt`, `face.txt` and `Logs`), copy `HybridClock_1.1.0.uapp` in, power-cycle, choose the face. With X Energy the
+gauge is at six o'clock; before 11:00 last night is in the bottom row. Then delete the USB copy before installing the
+store's update. **Then the uploads:** X Energy first, then Hybrid Clock (each listing's **Version** tab, **Upload New**,
+the zip itself, **Release**, **Confirm and Publish**, with the notes above), and the clock's new card `08` in its images.

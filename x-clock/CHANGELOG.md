@@ -11,7 +11,9 @@ Releases are tagged `clock-vX.Y.Z`; `Software/cmake/clock-version.cmake` strips 
 
 ## [Unreleased]
 
-Planned as 1.1.0 (tag `clock-v1.1.0`, Jon's), after Gate F5 on the wrist.
+## [1.1.0] - 2026-12-21
+
+Tag `clock-v1.1.0` (Jon's). Gate F5 passed on Jon's wrist with X Energy (21 December 2026: "working well").
 
 ### Added
 
@@ -26,8 +28,7 @@ Planned as 1.1.0 (tag `clock-v1.1.0`, Jon's), after Gate F5 on the wrist.
 
 ### Needs
 
-- X Energy with the sleep need in its file (the same release as X Energy 1.0.0); with an older X Energy the morning row has
-  no shortfall.
+- X Energy 1.0.1, which writes the sleep need into its file; with X Energy 1.0.0 the morning row has no shortfall.
 
 ## [1.0.1] - 2026-12-11
 
