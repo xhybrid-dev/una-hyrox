@@ -13,6 +13,8 @@
  *     light  = on      on, off or auto (auto: on for an odd local day, as the probe's light.txt did)
  *     light_ms = 3000  how long a raise lights the screen, 1000 to 10000
  *     quiet  = 22-6    the hours with no light, "from-to" (equal means none)
+ *     morning = 11     X Energy's night shows in the bottom row until this hour (or 3 hours after
+ *                      waking, if later; never after 14:00), then VO2max (7 to 13)
  * A bad value keeps that setting's default.
  ******************************************************************************
  */
@@ -28,10 +30,18 @@
 namespace HybridClock
 {
 
+inline constexpr uint8_t kMorningMinHour = 7;
+inline constexpr uint8_t kMorningMaxHour = 13;
+/// The morning row lasts at least this long after waking ...
+inline constexpr uint16_t kMorningAfterWakeMin = 180;
+/// ... and never past this hour.
+inline constexpr uint8_t kMorningLastHour = 14;
+
 struct FaceConfig {
     uint16_t    highX100 = 300;   ///< times fitness, hundredths
     uint16_t    lowX100  = 25;
     uint16_t    floorX10 = 15;    ///< points a minute, tenths
+    uint8_t     morningHour = 11; ///< the morning row's end, local hour (see kMorningAfterWakeMin)
     LightConfig light;            ///< the face lights on every raise (the probe alternated days to measure; the face does not)
 
     FaceConfig() { light.setting = LightSetting::On; }

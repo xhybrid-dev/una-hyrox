@@ -103,3 +103,33 @@ TEST(ViewAge, AClockThatWentBackChangesNothingButTheFlags)
     EXPECT_EQ(r.trained, 1);
     EXPECT_EQ(r.today, 1);
 }
+
+TEST(ViewAge, XEnergysFiguresEndWhenTheyWouldHave)
+{
+    FaceView v = wednesday();
+    v.energy       = 14;
+    v.energyShown  = 1;
+    v.energyUntil  = 16 * 60 + 45;
+    v.bottom       = static_cast<uint8_t>(BottomRow::Morning);
+    v.morningUntil = 11 * 60;
+    v.mood         = static_cast<uint8_t>(Mood::Rest);
+    std::snprintf(v.head, sizeof(v.head), "TIME FOR REST");
+
+    FaceView r = ageView(v, Fx::kWed, Fx::clockAt(Fx::kWed, 10, 59));
+    EXPECT_EQ(std::memcmp(&v, &r, sizeof(v)), 0);
+
+    r = ageView(v, Fx::kWed, Fx::clockAt(Fx::kWed, 11, 0));   // the morning is over by the GUI's own clock
+    EXPECT_EQ(r.bottom, static_cast<uint8_t>(BottomRow::Vo2));
+    EXPECT_EQ(r.energy, 14);
+    EXPECT_STREQ(r.head, "TIME FOR REST");
+
+    r = ageView(v, Fx::kWed, Fx::clockAt(Fx::kWed, 16, 45));  // the file would no longer be fresh
+    EXPECT_EQ(r.energy, kNoByte);
+    EXPECT_EQ(r.mood, static_cast<uint8_t>(Mood::Silent));
+    EXPECT_STREQ(r.head, "");
+
+    v.energyUntil = 1440;
+    r = ageView(v, Fx::kWed, Fx::clockAt(Fx::kThu, 9, 0));     // a later day: neither
+    EXPECT_EQ(r.energy, kNoByte);
+    EXPECT_EQ(r.bottom, static_cast<uint8_t>(BottomRow::Vo2));
+}

@@ -11,6 +11,24 @@ Releases are tagged `clock-vX.Y.Z`; `Software/cmake/clock-version.cmake` strips 
 
 ## [Unreleased]
 
+Planned as 1.1.0 (tag `clock-v1.1.0`, Jon's), after Gate F5 on the wrist.
+
+### Added
+
+- **Energy from X Energy** (when it is on the watch): a short gauge at six o'clock, filled and coloured by Energy's five
+  levels; the track alone while charging or off the wrist. Nothing at all without X Energy, or when its figures are more
+  than 45 minutes old.
+- **Last night, on a morning:** from waking until 11:00 (or three hours after waking; never after 14:00) the VO2max row
+  shows readiness, time asleep and the shortfall against your sleep need ("74  6h32  -1h28"). `morning = 9` in face.txt
+  moves the hour (7 to 13).
+- **TIME FOR REST** when Energy is drained (under 20) and you are awake, after X Training's session for the day and
+  before WORK IS DONE.
+
+### Needs
+
+- X Energy with the sleep need in its file (the same release as X Energy 1.0.0); with an older X Energy the morning row has
+  no shortfall.
+
 ## [1.0.1] - 2026-12-11
 
 ### Changed

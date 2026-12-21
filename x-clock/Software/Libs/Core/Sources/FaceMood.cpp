@@ -61,6 +61,7 @@ const char* moodName(Mood m)
         case Mood::FreshLegs:  return "fresh_legs";
         case Mood::FirstX:     return "first_x";
         case Mood::Status:     return "status";
+        case Mood::Rest:       return "rest";
     }
     return "?";
 }
@@ -182,6 +183,12 @@ MoodResult decideMood(const MoodContext& c)
             return speak(Mood::StillOn, Tone::Cyan, "STILL ON", line);
         }
         return speak(Mood::PlanToday, Tone::White, kindHead(c.planToday->kind), line);
+    }
+
+    // 4a. Looking after the body, today: X Energy says Energy is drained (under 20), and the wearer is awake.
+    if (c.energy <= 100 && c.energy < kRestEnergy && !c.sleeping) {
+        restLine(c.energy, line, sizeof(line));
+        return speak(Mood::Rest, Tone::Orange, "TIME FOR REST", line);
     }
 
     // 5. Looking after the body: form well below fitness (and no plan session due to say otherwise).

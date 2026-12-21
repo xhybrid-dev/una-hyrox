@@ -14,7 +14,7 @@ on:
 
 env:
   # The SDK commit these apps are built and tested against (README "Getting set up").
-  UNA_SDK_REF: 6bd43f041175b46536da949696ab1b2f0948da8d
+  UNA_SDK_REF: 15b0306e50d19e1fd97de60fb482c53af685c1cd
 
 jobs:
   watch-apps:

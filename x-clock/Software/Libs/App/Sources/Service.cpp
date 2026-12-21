@@ -315,8 +315,18 @@ bool Service::readFamilyNow(const char* why, uint32_t minGapMs)
     const ClockData c = clockNow(&utc);
     readFamily(mKernel.fs, mScratch, sizeof(mScratch), c.valid ? c.day : -1, mFamily);
     mFamilyRead = true;
-    char d[144];
-    char formText[40];
+    char d[200];
+    char formText[64];
+    char energyText[40];
+    if (mFamily.energyRead) {
+        // whole points, and whether it is fresh now (a stale file draws nothing)
+        std::snprintf(energyText, sizeof(energyText), "energy=%u%s need=%u",
+                      static_cast<unsigned>(HybridXLink::energyPoints(mFamily.energy.energyX10)),
+                      HybridXLink::energyFresh(mFamily.energy, utc) ? "" : "(stale)",
+                      static_cast<unsigned>(mFamily.energy.needMin));
+    } else {
+        std::snprintf(energyText, sizeof(energyText), "energy=%s", mFamily.energyFound ? "bad" : "none");
+    }
     if (mFamily.hasFigures) {
         // whole points, as Streak's own Training load screen shows them: the number to compare with it
         std::snprintf(formText, sizeof(formText), "fit=%lu fat=%lu form=%ld word=%u",
@@ -326,11 +336,11 @@ bool Service::readFamilyNow(const char* why, uint32_t minGapMs)
     } else {
         std::snprintf(formText, sizeof(formText), "form=none");
     }
-    std::snprintf(d, sizeof(d), "%s: acts=%u/%u sessions=%u streak=%s plan=%s vo2=%s %s", why,
+    std::snprintf(d, sizeof(d), "%s: acts=%u/%u sessions=%u streak=%s plan=%s vo2=%s %s %s", why,
                   static_cast<unsigned>(mFamily.actRead), static_cast<unsigned>(mFamily.actFound),
                   static_cast<unsigned>(mFamily.entryCount), mFamily.streakRead ? "ok" : (mFamily.streakFound ? "bad" : "none"),
                   mFamily.hasPlan ? "ok" : (mFamily.planFound ? "bad" : "none"),
-                  mFamily.vo2Ok ? "ok" : (mFamily.vo2Found ? "bad" : "none"), formText);
+                  mFamily.vo2Ok ? "ok" : (mFamily.vo2Found ? "bad" : "none"), formText, energyText);
     event("read", d);
     return true;
 }
@@ -520,6 +530,23 @@ void Service::sendView(bool force)
             std::snprintf(d, sizeof(d), "%s head=%s line=%s", moodName(static_cast<Mood>(v.mood)), v.head, v.line);
             event("view", d);
         }
+        // X Energy's part (F5), when what it shows changes kind: the gauge's level, the track alone, the bottom row.
+        const uint8_t level = v.energy > 100 ? 255 : HybridXLink::energyLevel(v.energy);
+        const uint32_t key  = (static_cast<uint32_t>(level) << 16) | (static_cast<uint32_t>(v.energyShown) << 8) | v.bottom;
+        if (key != mLoggedEnergy) {
+            mLoggedEnergy = key;
+            char d[96];
+            if (v.energy > 100) {
+                std::snprintf(d, sizeof(d), "none bottom=%s", v.bottom == static_cast<uint8_t>(BottomRow::Morning) ? "morning" : "vo2");
+            } else {
+                std::snprintf(d, sizeof(d), "%u shown=%u bottom=%s ready=%d asleep=%u short=%d", static_cast<unsigned>(v.energy),
+                              static_cast<unsigned>(v.energyShown),
+                              v.bottom == static_cast<uint8_t>(BottomRow::Morning) ? "morning" : "vo2",
+                              v.readiness > 100 ? -1 : static_cast<int>(v.readiness), static_cast<unsigned>(v.asleepMin),
+                              v.shortMin == kNoShort ? 0 : static_cast<int>(v.shortMin));
+            }
+            event("energy", d);
+        }
     }
 }
 
@@ -541,7 +568,7 @@ void Service::sendWake()
 void Service::event(const char* what, const char* detail, bool flushNow)
 {
     // The detail is one CSV field: no comma or line break inside it ("100 min, 20 fast" becomes "100 min; 20 fast").
-    char clean[112];
+    char clean[200];
     std::snprintf(clean, sizeof(clean), "%s", detail != nullptr ? detail : "");
     for (char* p = clean; *p != '\0'; ++p) {
         if (*p == ',') {
@@ -550,7 +577,7 @@ void Service::event(const char* what, const char* detail, bool flushNow)
             *p = ' ';
         }
     }
-    char line[176];
+    char line[248];
     const int n = std::snprintf(line, sizeof(line), "%lu,%lu,%s,%s\n", static_cast<unsigned long>(std::time(nullptr)),
                                 static_cast<unsigned long>(static_cast<uint32_t>(mKernel.sys.getTimeMs() - mStartMs) / 1000u),
                                 what, clean);

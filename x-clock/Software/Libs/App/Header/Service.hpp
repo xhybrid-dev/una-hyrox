@@ -109,6 +109,7 @@ private:
     bool                    mSentView    = false;
     uint8_t                 mLoggedMood  = 255;   ///< the voice last written to the log, so it is written when it changes
     char                    mLoggedHead[HybridClock::kHeadChars] = {};
+    uint32_t                mLoggedEnergy = 0xFFFFFFFFu;   ///< X Energy's part last written to the log (F5)
 
     // The GUI and the light.
     bool                     mGuiStarted = false;

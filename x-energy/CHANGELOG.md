@@ -28,7 +28,8 @@ Untagged builds are now 0.0.0-dev.
 - **A check-in** each morning, optional: how you feel, and what might explain it.
 - **Settings:** Battery saver (heart rate one minute in five between 10:00 and 20:00 while you are moving) and the sleep need,
   on the watch and in the phone app.
-- **The X family:** X Energy leaves its figures in `energy_now.json`; X Run, X Training, X Trail, X Workout, X Ride and
+- **The X family:** X Energy leaves its figures in `energy_now.json` (with the sleep need, for Hybrid Clock's morning row,
+  21 December 2026); X Run, X Training, X Trail, X Workout, X Ride and
   HybridX Race save Energy at the start and end of each session and readiness (from their December 2026 releases), and
   X Streak shows Energy and readiness on Your numbers.
 - **The X Energy Glance**, its own listing: Energy, its word and the Energy you woke on; until noon, how long you slept and

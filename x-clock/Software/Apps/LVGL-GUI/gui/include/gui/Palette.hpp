@@ -29,6 +29,19 @@ constexpr uint32_t kGreen  = 0x40C040;   //  85 255  85
 constexpr uint32_t kTeal   = 0x008080;   //   0 170 170: all-day movement
 constexpr uint32_t kTealD  = 0x004040;
 
+// Energy's five levels, as X Energy's app and glance colour them (its Theme.hpp; hybridx-link's energyLevel).
+constexpr uint32_t kDrained   = 0xC04000;   // 255  85   0: under 20
+constexpr uint32_t kLow       = 0xC08000;   // 255 170   0: 20 to 39
+constexpr uint32_t kBalanced  = 0x80C0C0;   // 170 255 255: 40 to 59
+constexpr uint32_t kEnergised = 0x40C0C0;   //  85 255 255: 60 to 79
+constexpr uint32_t kFull      = 0x40C040;   //  85 255  85: 80 and over
+
+/// Energy's colour by its level (the thresholds are the link's energyLevel: 20, 40, 60, 80).
+constexpr uint32_t energy(uint8_t e)
+{
+    return e >= 80 ? kFull : (e >= 60 ? kEnergised : (e >= 40 ? kBalanced : (e >= 20 ? kLow : kDrained)));
+}
+
 /// One level down on every channel (a channel of 0x00 stays): the night's colours.
 constexpr uint32_t dim(uint32_t c)
 {

@@ -21,6 +21,7 @@
 
 #include "ActivityLink.hpp"
 #include "FaceBuilder.hpp"
+#include "EnergyNow.hpp"
 #include "GlanceView.hpp"
 #include "LoadHistory.hpp"
 #include "StreakNow.hpp"
@@ -36,6 +37,7 @@ inline constexpr size_t kFamilyScratch = 1664;
 static_assert(kFamilyScratch > XTraining::TodayFile::kMaxJsonBytes, "the plan is the largest file");
 static_assert(kFamilyScratch > HybridXLink::kMaxBytes, "an activity summary must fit");
 static_assert(kFamilyScratch > HybridXLink::kStreakNowMaxBytes, "streak_now.json must fit");
+static_assert(kFamilyScratch > HybridXLink::kEnergyNowMaxBytes, "energy_now.json must fit");
 
 struct FamilyData {
     static constexpr size_t kMaxEntries = static_cast<size_t>(HybridXLink::kSlotCount) * HybridXLink::kMaxEntries;
@@ -56,6 +58,9 @@ struct FamilyData {
     RunVo2::Glance::View vo2;
     uint32_t             vo2RunUtc = 0;
 
+    bool                  energyRead = false;   ///< energy_now.json decoded (fresh or not)
+    HybridXLink::EnergyNow energy;
+
     // What was there, for the log.
     uint8_t actFound   = 0;   ///< activity summaries that exist
     uint8_t actRead    = 0;   ///< ... and decoded
@@ -63,6 +68,7 @@ struct FamilyData {
     bool    streakRead  = false;
     bool    planFound   = false;
     bool    vo2Found    = false;
+    bool    energyFound = false;
 };
 
 /// Read everything. @p today is the local day number, or a negative number while the watch has no date (Streak's

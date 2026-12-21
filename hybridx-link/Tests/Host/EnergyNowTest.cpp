@@ -132,6 +132,74 @@ TEST(EnergyNow, ABadOptionalPartIsDroppedAlone)
     EXPECT_FALSE(e.hasReadiness);   // 163
 }
 
+TEST(EnergyNow, TheSleepNeedIsOptional)
+{
+    // Hybrid Clock F5: X Energy adds the wearer's sleep need, so a reader can set last night against it.
+    EnergyNow e = afternoon();
+    e.needMin = 480;
+    const std::string text = encoded(e);
+    EXPECT_EQ(text, "{\"v\":1,\"utc\":1796915100,\"day\":20797,\"min\":905,\"e\":683,\"lab\":5,\"chg\":0,\"ln\":3,"
+                    "\"need\":480,\"n\":[20796,1369,441,359,810,1],\"r\":[20797,63,4,0]}");
+    EnergyNow back;
+    ASSERT_TRUE(decodeEnergyNow(text.data(), text.size(), back));
+    EXPECT_EQ(back.needMin, 480);
+    EXPECT_FALSE(energyNowDiffers(e, back));
+    // A change of need alone is worth a write.
+    EnergyNow other = e;
+    other.needMin = 450;
+    EXPECT_TRUE(energyNowDiffers(e, other));
+    // An older file has no need, and reads as before.
+    const std::string old = encoded(afternoon());
+    EXPECT_EQ(old.find("need"), std::string::npos);
+    ASSERT_TRUE(decodeEnergyNow(old.data(), old.size(), back));
+    EXPECT_EQ(back.needMin, 0);
+    EXPECT_TRUE(back.hasNight);
+}
+
+TEST(EnergyNow, AnOutOfRangeNeedIsDroppedAlone)
+{
+    char buf[kEnergyNowMaxBytes];
+    EnergyNow e = afternoon();
+    e.needMin = 179;
+    EXPECT_EQ(encodeEnergyNow(e, buf, sizeof(buf)), 0u);
+    e.needMin = 721;
+    EXPECT_EQ(encodeEnergyNow(e, buf, sizeof(buf)), 0u);
+    const char* t = "{\"v\":1,\"utc\":1796915100,\"day\":20797,\"min\":905,\"e\":683,\"lab\":5,\"chg\":0,\"ln\":3,"
+                    "\"need\":9999,\"n\":[20796,1369,441,359,810,1]}";
+    EnergyNow back;
+    ASSERT_TRUE(decodeEnergyNow(t, std::strlen(t), back));
+    EXPECT_EQ(back.needMin, 0);
+    EXPECT_TRUE(back.hasNight);
+}
+
+TEST(EnergyNow, TheLongestFileFits)
+{
+    // Every field at its widest: the file must still fit kEnergyNowMaxBytes.
+    EnergyNow e;
+    e.utc = 0xFFFFFFFFu;
+    e.day = 49999;
+    e.minute = 1439;
+    e.energyX10 = 1000;
+    e.state = kEnergyStateCount - 1;
+    e.charging = true;
+    e.learnNights = 3;
+    e.needMin = 720;
+    e.hasNight = true;
+    e.nightDay = 49999;
+    e.bedMinute = 1439;
+    e.wakeMinute = 1439;
+    e.asleepMin = 1440;
+    e.wakeEnergyX10 = 1000;
+    e.nightSettled = true;
+    e.hasReadiness = true;
+    e.readinessDay = 49999;
+    e.readiness = 100;
+    e.driver = kEnergyDriverCount - 1;
+    e.soFar = true;
+    char buf[kEnergyNowMaxBytes];
+    EXPECT_GT(encodeEnergyNow(e, buf, sizeof(buf)), 0u);
+}
+
 TEST(EnergyNow, DiffersIgnoresTheClock)
 {
     const EnergyNow a = afternoon();

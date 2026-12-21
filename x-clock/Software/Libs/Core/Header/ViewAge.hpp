@@ -10,7 +10,9 @@
  *   - today's mark follows the GUI's own weekday;
  *   - on a later day, "today's" facts are dropped: the headline, the line and the X (a session
  *     that counted yesterday does not count today), and a plan notch for a day that has passed;
- *   - in a later week, the whole rim is cleared, because it was last week's.
+ *   - in a later week, the whole rim is cleared, because it was last week's;
+ *   - X Energy's figures (F5) end when they would have: the gauge (and TIME FOR REST) once the file it came
+ *     from would no longer be fresh, the morning row at its end; both on a later day.
  * Header-only (the GUI uses it) and pure, so the host tests run it.
  ******************************************************************************
  */
@@ -58,6 +60,19 @@ inline FaceView ageView(const FaceView& v, int32_t viewDay, const ClockData& now
         r.mood    = static_cast<uint8_t>(Mood::Silent);
         std::memset(r.head, 0, sizeof(r.head));
         std::memset(r.line, 0, sizeof(r.line));
+    }
+    const uint16_t nowMin = static_cast<uint16_t>(now.hour * 60u + now.minute);
+    if (laterDay || nowMin >= r.morningUntil) {
+        r.bottom = static_cast<uint8_t>(BottomRow::Vo2);
+    }
+    if (r.energy != kNoByte && (laterDay || nowMin >= r.energyUntil)) {
+        r.energy      = kNoByte;
+        r.energyShown = 0;
+        if (r.mood == static_cast<uint8_t>(Mood::Rest)) {
+            r.mood = static_cast<uint8_t>(Mood::Silent);
+            std::memset(r.head, 0, sizeof(r.head));
+            std::memset(r.line, 0, sizeof(r.line));
+        }
     }
     if (r.night) {
         // The night is silent whatever the service last said.

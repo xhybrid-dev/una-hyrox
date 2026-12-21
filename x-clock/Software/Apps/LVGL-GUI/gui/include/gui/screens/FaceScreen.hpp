@@ -44,6 +44,7 @@ private:
     void drawRim(const HybridClock::FaceView& v, bool night);
     void drawTime(const HybridClock::ClockData& c, const HybridClock::FaceView& v, bool night);
     void drawBottom(const HybridClock::FaceView& v, bool night);
+    void drawEnergy(const HybridClock::FaceView& v, bool night);
 
     Model&    mModel;
     lv_obj_t* mRoot = nullptr;
@@ -74,6 +75,11 @@ private:
     lv_obj_t* mMarker    = nullptr;
     lv_obj_t* mVo2       = nullptr;
     lv_obj_t* mTrend[HybridClock::kTrendMax] = {};
+    // X Energy (F5)
+    lv_obj_t* mGaugeTrack = nullptr;
+    lv_obj_t* mGaugeFill  = nullptr;
+    lv_obj_t* mMorning    = nullptr;   ///< the night: time asleep and the shortfall
+    lv_obj_t* mReady      = nullptr;   ///< readiness, coloured by its level
 };
 
 #endif // FACE_SCREEN_HPP

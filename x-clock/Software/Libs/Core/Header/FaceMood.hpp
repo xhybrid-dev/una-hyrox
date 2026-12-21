@@ -34,6 +34,8 @@ namespace HybridClock
 inline constexpr uint8_t kStillOnHour = 19;
 /// The battery at or below which the face says so.
 inline constexpr uint8_t kLowBattery = 15;
+/// TIME FOR REST under this Energy (X Energy's Drained level, HybridXLink::energyLevel 0).
+inline constexpr uint8_t kRestEnergy = 20;
 /// A VO2max that rose within this long is news.
 inline constexpr uint32_t kEngineWindowSec = 86400;
 /// A plan that ends within this many days is a race window.
@@ -60,6 +62,10 @@ struct MoodContext {
     const XTraining::TodayDay*  planToday = nullptr;
     const XTraining::TodayDay*  planNext  = nullptr;
     int16_t  raceDays   = -1;         ///< days to the plan's last day, 0..kRaceWindowDays, or -1
+    /// X Energy (F5): Energy now in whole points, kNoByte with no fresh file or while it is not shown
+    /// (charging, off the wrist); and whether the wearer is asleep or napping now.
+    uint8_t  energy     = kNoByte;
+    bool     sleeping   = false;
 };
 
 struct MoodResult {

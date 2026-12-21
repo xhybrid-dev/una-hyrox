@@ -37,6 +37,9 @@ bool inRange(const EnergyNow& e)
         e.state >= kEnergyStateCount || e.learnNights > 3) {
         return false;
     }
+    if (e.needMin != 0 && (e.needMin < kEnergyNeedMinMin || e.needMin > kEnergyNeedMinMax)) {
+        return false;
+    }
     if (e.hasNight && (e.nightDay < 0 || e.nightDay > kMaxDay || e.bedMinute >= kMinutes ||
                        e.wakeMinute >= kMinutes || e.asleepMin > kMinutes || e.wakeEnergyX10 > 1000)) {
         return false;
@@ -69,6 +72,9 @@ size_t encodeEnergyNow(const EnergyNow& e, char* buf, size_t cap)
     w.add("lab", e.state);
     w.add("chg", static_cast<uint8_t>(e.charging ? 1 : 0));
     w.add("ln", e.learnNights);
+    if (e.needMin != 0) {
+        w.add("need", e.needMin);
+    }
     if (e.hasNight) {
         w.startArray("n");
         w.add(static_cast<uint32_t>(e.nightDay));
@@ -129,6 +135,9 @@ bool decodeEnergyNow(const char* text, size_t len, EnergyNow& out)
     }
 
     // Each optional part is all or nothing, on its own.
+    if (readInt(r, "need", kEnergyNeedMinMin, kEnergyNeedMinMax, v)) {
+        e.needMin = static_cast<uint16_t>(v);
+    }
     size_t n = 0;
     if (r.getArrayLength("n", n) && n == 6) {
         int64_t day = 0, bed = 0, wake = 0, asleep = 0, ew = 0, settled = 0;
@@ -163,7 +172,8 @@ bool decodeEnergyNow(const char* text, size_t len, EnergyNow& out)
 bool energyNowDiffers(const EnergyNow& a, const EnergyNow& b)
 {
     if (a.energyX10 != b.energyX10 || a.state != b.state || a.charging != b.charging ||
-        a.learnNights != b.learnNights || a.hasNight != b.hasNight || a.hasReadiness != b.hasReadiness) {
+        a.learnNights != b.learnNights || a.needMin != b.needMin || a.hasNight != b.hasNight ||
+        a.hasReadiness != b.hasReadiness) {
         return true;
     }
     if (a.hasNight && (a.nightDay != b.nightDay || a.bedMinute != b.bedMinute || a.wakeMinute != b.wakeMinute ||

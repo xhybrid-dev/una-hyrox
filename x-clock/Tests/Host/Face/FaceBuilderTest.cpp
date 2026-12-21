@@ -390,3 +390,162 @@ TEST(FaceBuilder, AgeInSeconds)
     EXPECT_EQ(ageSeconds(0, 400), kNever);       // no UTC yet
     EXPECT_EQ(ageSeconds(1000, 0), kNever);      // no run
 }
+
+// ---- X Energy (F5): the gauge, the morning row and TIME FOR REST --------------------------------------------
+
+namespace
+{
+constexpr uint32_t kUtc = 1796900400u;   // any UTC: freshness is the file's utc against the watch's
+
+/// World at @p hour:@p minute on Tuesday, with X Energy's file written @p ageMin minutes before.
+struct EnergyWorld : World {
+    HybridXLink::EnergyNow e;
+    EnergyWorld(uint8_t hour, uint8_t minute, uint8_t energy, uint32_t ageMin = 5) : World(Fx::kTue, hour)
+    {
+        in.clock  = Fx::clockAt(Fx::kTue, hour, minute);
+        in.nowUtc = kUtc + ageMin * 60u;
+        e         = Fx::energyNow(kUtc, Fx::kTue, static_cast<uint16_t>(hour * 60 + minute), energy);
+        in.energy = &e;
+    }
+};
+} // namespace
+
+TEST(FaceBuilderEnergy, WithoutXEnergyTheFaceIsAsBefore)
+{
+    World w(Fx::kTue, 8);
+    const FaceView v = w.build();
+    EXPECT_EQ(v.energy, kNoByte);
+    EXPECT_EQ(v.bottom, static_cast<uint8_t>(BottomRow::Vo2));
+    EXPECT_EQ(v.readiness, kNoByte);
+    EXPECT_EQ(v.shortMin, kNoShort);
+}
+
+TEST(FaceBuilderEnergy, TheGaugeShowsAFreshFileOnly)
+{
+    EnergyWorld w(15, 0, 68, 5);
+    FaceView v = w.build();
+    EXPECT_EQ(v.energy, 68);
+    EXPECT_EQ(v.energyShown, 1);
+    EXPECT_EQ(v.energyUntil, 15 * 60 + 40);   // fresh for 45 minutes from the file's minute
+
+    w.in.nowUtc = kUtc + HybridXLink::kEnergyNowMaxAgeSec + 60u;   // X Energy has stopped
+    v = w.build();
+    EXPECT_EQ(v.energy, kNoByte);
+    EXPECT_EQ(v.bottom, static_cast<uint8_t>(BottomRow::Vo2));
+
+    w.in.nowUtc = 0;   // no clock: nothing can be fresh
+    EXPECT_EQ(w.build().energy, kNoByte);
+}
+
+TEST(FaceBuilderEnergy, ChargingOrOffTheWristShowsTheTrackOnly)
+{
+    EnergyWorld w(15, 0, 12);
+    w.e.charging = true;
+    FaceView v = w.build();
+    EXPECT_EQ(v.energy, 12);
+    EXPECT_EQ(v.energyShown, 0);
+    EXPECT_NE(v.mood, static_cast<uint8_t>(Mood::Rest));   // not measured: nothing to say about it
+
+    w.e.charging = false;
+    w.e.state    = static_cast<uint8_t>(HybridXLink::EnergyState::OffWrist);
+    v = w.build();
+    EXPECT_EQ(v.energyShown, 0);
+    EXPECT_NE(v.mood, static_cast<uint8_t>(Mood::Rest));
+}
+
+TEST(FaceBuilderEnergy, TheMorningRowFromWakingToItsEnd)
+{
+    // Woken at 07:00: the row until 11:00 (the default), then VO2max.
+    for (const auto& c : {std::pair<int, bool>{6 * 60 + 59, false}, {7 * 60, true}, {10 * 60 + 59, true}, {11 * 60, false}}) {
+        EnergyWorld w(static_cast<uint8_t>(c.first / 60), static_cast<uint8_t>(c.first % 60), 80);
+        const FaceView v = w.build();
+        EXPECT_EQ(v.bottom, static_cast<uint8_t>(c.second ? BottomRow::Morning : BottomRow::Vo2)) << c.first;
+        if (c.second) {
+            EXPECT_EQ(v.morningUntil, 11 * 60);
+            EXPECT_EQ(v.readiness, 74);
+            EXPECT_EQ(v.asleepMin, 392);
+            EXPECT_EQ(v.shortMin, 88);
+        }
+    }
+}
+
+TEST(FaceBuilderEnergy, TheMorningRowEndsThreeHoursAfterALateWakeButNeverAfterTwo)
+{
+    EXPECT_EQ(morningEnd(7 * 60, 11), 11 * 60);
+    EXPECT_EQ(morningEnd(9 * 60 + 30, 11), 12 * 60 + 30);
+    EXPECT_EQ(morningEnd(12 * 60, 11), 14 * 60);
+    EXPECT_EQ(morningEnd(6 * 60, 9), 9 * 60);
+    EXPECT_EQ(morningEnd(5 * 60, 7), 8 * 60);
+
+    EnergyWorld w(12, 0, 70);
+    w.e.wakeMinute = 9 * 60 + 30;
+    EXPECT_EQ(w.build().bottom, static_cast<uint8_t>(BottomRow::Morning));
+    w.in.cfg.morningHour = 9;
+    EXPECT_EQ(w.build().morningUntil, 12 * 60 + 30);
+}
+
+TEST(FaceBuilderEnergy, TheShortfallsSignAndWhatIsLeftOut)
+{
+    EnergyWorld w(8, 0, 90);
+    w.e.asleepMin = 500;
+    EXPECT_EQ(w.build().shortMin, -20);   // over the need
+    w.e.needMin = 0;                      // an older X Energy: no need in the file
+    EXPECT_EQ(w.build().shortMin, kNoShort);
+    w.e.readinessDay = Fx::kMon;          // yesterday's readiness is not this morning's
+    FaceView v = w.build();
+    EXPECT_EQ(v.readiness, kNoByte);
+    EXPECT_EQ(v.bottom, static_cast<uint8_t>(BottomRow::Morning));
+    EXPECT_EQ(v.asleepMin, 500);
+}
+
+TEST(FaceBuilderEnergy, NoMorningRowWithoutLastNightOrWhileAsleep)
+{
+    EnergyWorld w(8, 0, 90);
+    w.e.nightDay = Fx::kMon - 1;   // the night before last
+    EXPECT_EQ(w.build().bottom, static_cast<uint8_t>(BottomRow::Vo2));
+    w.e.nightDay = Fx::kMon;
+    w.e.hasNight = false;
+    EXPECT_EQ(w.build().bottom, static_cast<uint8_t>(BottomRow::Vo2));
+    w.e.hasNight = true;
+    w.e.state    = static_cast<uint8_t>(HybridXLink::EnergyState::Nap);
+    EXPECT_EQ(w.build().bottom, static_cast<uint8_t>(BottomRow::Vo2));
+}
+
+TEST(FaceBuilderEnergy, TimeForRestWhenDrainedAndAwake)
+{
+    EnergyWorld w(16, 20, 14);
+    FaceView v = w.build();
+    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Rest));
+    EXPECT_STREQ(v.head, "TIME FOR REST");
+    EXPECT_STREQ(v.line, "Energy 14, drained");
+    EXPECT_EQ(v.tone, static_cast<uint8_t>(Tone::Orange));
+
+    w.e.energyX10 = 200;   // 20 is Low, not Drained
+    EXPECT_NE(w.build().mood, static_cast<uint8_t>(Mood::Rest));
+    w.e.energyX10 = 140;
+    w.e.state = static_cast<uint8_t>(HybridXLink::EnergyState::Nap);
+    EXPECT_NE(w.build().mood, static_cast<uint8_t>(Mood::Rest));
+}
+
+TEST(FaceBuilderEnergy, TimeForRestRanksAfterThePlanAndBeforeWorkIsDone)
+{
+    EnergyWorld w(16, 20, 10);
+    w.in.figures = Fx::figures(4000, 6000);   // form far below fitness: WORK IS DONE without X Energy
+    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::Rest));
+    w.in.energy = nullptr;
+    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::EaseOff));
+
+    w.in.energy = &w.e;
+    w.plan    = Fx::planFile();
+    Fx::addDay(w.plan, Fx::kTue, Kind::Tempo, TodayStatus::ToCome, "20 min", "4:16/km");
+    w.hasPlan = true;
+    EXPECT_EQ(w.build().mood, static_cast<uint8_t>(Mood::PlanToday));   // the plan has its own rules for fatigue
+}
+
+TEST(FaceBuilderEnergy, SilentAtNight)
+{
+    EnergyWorld w(23, 0, 5);
+    const FaceView v = w.build();
+    EXPECT_EQ(v.mood, static_cast<uint8_t>(Mood::Silent));
+    EXPECT_EQ(v.energy, 5);   // the gauge stays, dimmed by the GUI
+}

@@ -7,9 +7,9 @@ This workspace holds two folders:
   and sets `UNA_SDK`; bump the SDK there and new sessions follow.
 - `hybridx-race/`: our app, a HYROX-format race timer for the UNA Watch.
 
-SDK status: pinned at `sdk-v1.6.2` (`6bd43f04`) since 26 October 2026 (`sdk-v1.6.0`
-from 14 October). See `hybridx-race/docs/NOTES.md` 5.21-5.28 and 5.34 before any SDK or
-firmware-compatibility work.
+SDK status: pinned at `sdk-v1.8.0` (`15b0306e`) since 20 December 2026 (`sdk-v1.6.2` from
+26 October, `sdk-v1.6.0` from 14 October). See `hybridx-race/docs/NOTES.md` 5.21-5.28 and
+5.34-5.38 before any SDK or firmware-compatibility work.
 
 ## Before any work
 1. Read `hybridx-race/docs/HYBRIDX_RACE_BRIEF.md` in full at the start of each phase.
@@ -725,7 +725,8 @@ charged** (`HybridXLink::energyLevelWord`, header-only in the link's `EnergyNow.
 Streak's row. **SL5, the store release, is built and at its gate** (11 December 2026, NOTES "SL5"): the **Charge** colourway
 (lime on night black, sleep lavender; a crescent moon and a bolt), off the family card as Hybrid Clock; untagged builds are
 `0.0.0-dev`; Gate SL5 is Jon's week with the final build beside the store's X apps (`docs/WATCH_TEST.md`), then the tag
-`energy-v1.0.0` (Jon's) releases both listings. SL4 (HRV) is dropped.
+`energy-v1.0.0` (Jon's) releases both listings. SL4 (HRV) is dropped. **SL6** (proposed 20 December 2026, not agreed; NOTES "SL6"): reference nights, the sleep rules
+refined, and an HRV consumer for the SDK's experimental `RR_INTERVAL` (on `main`, in no tag, no firmware producer yet).
 - **Docs:** the desk study, the metric catalogue, Gate SL0, SL1, SL2 and the phases: `x-energy/docs/NOTES.md`;
   the probe's step-by-step: `PROBE.md`; the app's two weeks on the wrist: `WATCH_TEST.md`. Read `NOTES.md` at the start of each phase, and work only on it.
 - **Rules:** the same standing rules as Race apply. Also:
@@ -812,7 +813,11 @@ the app folder `HybridClock`, the portal's App ID `31E3682E63589904` (4 December
 contract and `NOTES.md` has the decisions and what is verified.** Layout: `x-clock/Software/Libs/Core` (pure; header-only for
 what the GUI uses: `FaceView.hpp`, `Demo.hpp`), `Libs/App` (service), `Apps/LVGL-GUI` (the screen, `gui/Palette.hpp` on the
 watch's grid), `Apps/HybridClock-CMake`; the probe stays in `Tools/Probe`. Fonts and the X image are **generated and
-committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node). Commands:
+committed** (`Software/Apps/LVGL-GUI/assets/gen_assets.py`; needs `pip install pillow fonttools pypng lz4` and Node).
+**F5, Energy on the face** (21 December 2026; NOTES "F5"; 1.1.0, unreleased): with X Energy, a gauge at six o'clock,
+last night in the VO2max row's place on a morning (readiness, time asleep, the shortfall against the `"need"` X Energy
+now writes), and TIME FOR REST (rule 4a) when Energy is drained; `make_face_family` morning, drained, stale and charging
+for `sim_face.sh`. Commands:
 host tests `cmake -S x-clock/Tests/Host -B x-clock/build-tests && cmake --build x-clock/build-tests && ctest --test-dir
 x-clock/build-tests` (two binaries: `x-clock-host-tests` for the probe, `hybrid-clock-host-tests` for the face); the simulator
 `x-clock/Software/Apps/LVGL-GUI/simulator` (Ninja, `build/bin/HybridClockSimulator`; `HYBRIDCLOCK_DEMO=n` draws a demo state);

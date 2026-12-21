@@ -223,6 +223,9 @@ last night and this morning's readiness. It is the file's only writer, and rewri
   app should show each as a card ("Energy start", "Energy end", "Readiness"). X Run's parked run
   keeps its first start's figures in its journal (Run NOTES "Resume later").
 - **Streak** reads it for Your numbers (an Energy row and, in the morning, a Readiness row).
+- **Hybrid Clock** (F5, 21 December 2026) reads it with the family: an Energy gauge, last night on a morning, and TIME
+  FOR REST when Energy is drained. For the night's shortfall the file carries an optional `"need"` (the sleep need,
+  minutes, 180 to 720; X Energy's setting), which older readers ignore (Hybrid Clock NOTES "F5").
 - The format, the write policy and the glance: X Energy NOTES "SL3".
 
 ## Family check (the simulator)

@@ -91,6 +91,16 @@ FaceScreen::FaceScreen(Model& model)
         Draw::setHidden(mTrend[i], true);
     }
 
+    // X Energy (F5): the gauge at six o'clock, and the morning row in the VO2max row's place.
+    mGaugeTrack = Draw::arc(mRoot, cx, cy, kGaugeR, kGaugeW, kGaugeRight, kGaugeLeft, Palette::kSlate, false);
+    mGaugeFill  = Draw::arc(mRoot, cx, cy, kGaugeR, kGaugeW, kGaugeRight, kGaugeLeft, Palette::kFull, false);
+    Draw::setHidden(mGaugeTrack, true);
+    Draw::setHidden(mGaugeFill, true);
+    mReady   = Draw::label(mRoot, &sg_medium_14, "", kLineX, kVo2Y, 40, LV_TEXT_ALIGN_LEFT, Palette::kSilver);
+    mMorning = Draw::label(mRoot, &sg_medium_14, "", kLineX, kVo2Y, kLineW, LV_TEXT_ALIGN_LEFT, Palette::kSilver);
+    Draw::setHidden(mReady, true);
+    Draw::setHidden(mMorning, true);
+
     mModel.bind(this);
     draw();
 }
@@ -132,6 +142,27 @@ void FaceScreen::draw()
     drawRim(v, night);
     drawTime(c, v, night);
     drawBottom(v, night);
+    drawEnergy(v, night);
+}
+
+void FaceScreen::drawEnergy(const FaceView& v, bool night)
+{
+    const bool gauge = v.energy <= 100;
+    Draw::setHidden(mGaugeTrack, !gauge);
+    if (!gauge || v.energyShown == 0 || v.energy == 0) {
+        Draw::setHidden(mGaugeFill, true);
+    } else {
+        // From the left end towards the right, in proportion to Energy; at least a degree so 1 still shows.
+        int32_t span = (2 * kGaugeHalf * v.energy + 50) / 100;
+        span = span < 1 ? 1 : span;
+        Draw::setArc(mGaugeFill, kGaugeLeft - span, kGaugeLeft);
+        const uint32_t col = Palette::energy(v.energy);
+        Draw::setArcColor(mGaugeFill, night ? Palette::dim(col) : col);
+        Draw::setHidden(mGaugeFill, false);
+    }
+    if (gauge) {
+        Draw::setArcColor(mGaugeTrack, night ? Palette::dim(Palette::kSlate) : Palette::kSlate);
+    }
 }
 
 void FaceScreen::drawRim(const FaceView& v, bool night)
@@ -235,6 +266,35 @@ void FaceScreen::drawBottom(const FaceView& v, bool night)
         const int32_t total = 4 * kBandW + 3 * kBandGap;
         lv_obj_set_pos(mMarker, kBandX + (total * v.formMarker) / 100 - 1, kBandY - 4);
     }
+
+    // On a morning with X Energy (F5) the bottom row is the night's sleep instead of the VO2max.
+    if (v.bottom == static_cast<uint8_t>(BottomRow::Morning)) {
+        // Readiness in its level's colour, then the night in silver, the pair centred on the disc.
+        char a[8], b[kLineChars];
+        morningParts(v, a, sizeof(a), b, sizeof(b));
+        lv_point_t sa{0, 0}, sb{0, 0};
+        lv_text_get_size(&sa, a, &sg_medium_14, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        lv_text_get_size(&sb, b, &sg_medium_14, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        const int32_t left = (240 - (sa.x + sb.x)) / 2;
+        lv_label_set_text(mReady, a);
+        lv_label_set_text(mMorning, b);
+        lv_obj_set_pos(mReady, left, kVo2Y);
+        lv_obj_set_width(mReady, sa.x + 2);
+        lv_obj_set_pos(mMorning, left + sa.x, kVo2Y);
+        lv_obj_set_width(mMorning, sb.x + 2);
+        const uint32_t readyInk = Palette::energy(v.readiness);
+        lv_obj_set_style_text_color(mReady, Draw::rgb(night ? Palette::dim(readyInk) : readyInk), LV_PART_MAIN);
+        lv_obj_set_style_text_color(mMorning, Draw::rgb(night ? Palette::kSlate : Palette::kSilver), LV_PART_MAIN);
+        Draw::setHidden(mReady, a[0] == '\0');
+        Draw::setHidden(mMorning, b[0] == '\0');
+        Draw::setHidden(mVo2, true);
+        for (uint8_t i = 0; i < kTrendMax; ++i) {
+            Draw::setHidden(mTrend[i], true);
+        }
+        return;
+    }
+    Draw::setHidden(mReady, true);
+    Draw::setHidden(mMorning, true);
 
     // The VO2max row: "VO2 50.7" in yellow if it rose since the run before (orange if it fell), then its trend,
     // the pair centred on the disc.
